@@ -1,0 +1,306 @@
+package com.example.ui.viewmodel
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.model.BloodBooking
+import com.example.data.model.CallbackInquiry
+import com.example.data.model.DiagnosticTest
+import com.example.data.model.SultanganjDiagnosticCatalog
+import com.example.data.model.TestCategory
+import com.example.data.model.UiState
+import com.example.data.remote.SultanganjLabRepository
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class CatalogUiState(
+    val searchQuery: String = "",
+    val selectedCategory: TestCategory = TestCategory.ALL,
+    val fastingOnly: Boolean = false,
+    val selectedTestIds: Set<String> = emptySet(),
+    val filteredTests: List<DiagnosticTest> = SultanganjDiagnosticCatalog.allTests,
+    val selectedTests: List<DiagnosticTest> = emptyList(),
+    val totalAmountInr: Int = 0
+)
+
+class SultanganjLabViewModel(
+    private val repository: SultanganjLabRepository,
+    private val currentUserId: String
+) : ViewModel() {
+
+    private val _searchQuery = MutableStateFlow("")
+    private val _selectedCategory = MutableStateFlow(TestCategory.ALL)
+    private val _fastingOnly = MutableStateFlow(false)
+    private val _selectedTestIds = MutableStateFlow<Set<String>>(emptySet())
+
+    val catalogState: StateFlow<CatalogUiState> = combine(
+        _searchQuery,
+        _selectedCategory,
+        _fastingOnly,
+        _selectedTestIds
+    ) { query, category, fasting, selectedIds ->
+        val trimmed = query.trim().lowercase()
+        val filtered = SultanganjDiagnosticCatalog.allTests.filter { test ->
+            val matchesCategory = category == TestCategory.ALL || test.category == category
+            val matchesFasting = !fasting || test.fastingRequired
+            val matchesQuery = trimmed.isEmpty() ||
+                test.name.lowercase().contains(trimmed) ||
+                test.shortHindiHint.lowercase().contains(trimmed) ||
+                test.description.lowercase().contains(trimmed)
+            matchesCategory && matchesFasting && matchesQuery
+        }
+        val selectedTests = SultanganjDiagnosticCatalog.allTests.filter { it.id in selectedIds }
+        CatalogUiState(
+            searchQuery = query,
+            selectedCategory = category,
+            fastingOnly = fasting,
+            selectedTestIds = selectedIds,
+            filteredTests = filtered,
+            selectedTests = selectedTests,
+            totalAmountInr = selectedTests.sumOf { it.priceInr }
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = CatalogUiState()
+    )
+
+    val bookingsState: StateFlow<UiState<List<BloodBooking>>> = repository.observeBookings(currentUserId)
+        .map<List<BloodBooking>, UiState<List<BloodBooking>>> { UiState.Success(it) }
+        .catch { error ->
+            val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            val rootError = firestoreError ?: error
+            Log.w(TAG, "Error observing bookings", rootError)
+            emit(UiState.Error(rootError.localizedMessage ?: "Failed to load bookings"))
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = UiState.Loading
+        )
+
+    val inquiriesState: StateFlow<UiState<List<CallbackInquiry>>> = repository.observeInquiries(currentUserId)
+        .map<List<CallbackInquiry>, UiState<List<CallbackInquiry>>> { UiState.Success(it) }
+        .catch { error ->
+            val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            val rootError = firestoreError ?: error
+            Log.w(TAG, "Error observing inquiries", rootError)
+            emit(UiState.Error(rootError.localizedMessage ?: "Failed to load inquiries"))
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = UiState.Loading
+        )
+
+    private val _isSubmitting = MutableStateFlow(false)
+    val isSubmitting: StateFlow<Boolean> = _isSubmitting.asStateFlow()
+
+    private val _statusMessage = MutableStateFlow<String?>(null)
+    val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
+
+    private val _lastBookedCode = MutableStateFlow<String?>(null)
+    val lastBookedCode: StateFlow<String?> = _lastBookedCode.asStateFlow()
+
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun selectCategory(category: TestCategory) {
+        _selectedCategory.value = category
+    }
+
+    fun toggleFastingFilter() {
+        _fastingOnly.update { !it }
+    }
+
+    fun toggleTestSelection(testId: String) {
+        _selectedTestIds.update { current ->
+            if (testId in current) current - testId else current + testId
+        }
+    }
+
+    fun selectOnlyTest(testId: String) {
+        _selectedTestIds.value = setOf(testId)
+    }
+
+    fun clearSelectedTests() {
+        _selectedTestIds.value = emptySet()
+    }
+
+    fun clearStatusMessage() {
+        _statusMessage.value = null
+    }
+
+    fun clearLastBookedCode() {
+        _lastBookedCode.value = null
+    }
+
+    fun submitBooking(
+        patientName: String,
+        patientAgeText: String,
+        patientGender: String,
+        phone: String,
+        locality: String,
+        address: String,
+        collectionType: String,
+        preferredDate: String,
+        timeSlot: String,
+        notes: String?,
+        onSuccess: (String) -> Unit
+    ) {
+        val selectedTests = catalogState.value.selectedTests
+        if (selectedTests.isEmpty()) {
+            _statusMessage.value = "Please select at least one blood test or health package."
+            return
+        }
+        val parsedAge = patientAgeText.trim().toIntOrNull()
+        if (parsedAge == null || parsedAge !in 0..120) {
+            _statusMessage.value = "Enter a valid age between 0 and 120."
+            return
+        }
+        val digitsPhone = phone.filter { it.isDigit() }
+        if (digitsPhone.length != 10) {
+            _statusMessage.value = "Enter a valid 10-digit mobile number."
+            return
+        }
+        if (patientName.trim().length !in 2..60) {
+            _statusMessage.value = "Patient name must be 2 to 60 characters."
+            return
+        }
+        if (address.trim().length !in 3..200) {
+            _statusMessage.value = "Enter a Sultanganj address (3 to 200 characters)."
+            return
+        }
+
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.createBooking(
+                patientName = patientName,
+                patientAge = parsedAge,
+                patientGender = patientGender,
+                phone = digitsPhone,
+                locality = locality,
+                address = address,
+                collectionType = collectionType,
+                preferredDate = preferredDate,
+                timeSlot = timeSlot,
+                testIds = selectedTests.map { it.id },
+                testNames = selectedTests.map { it.name },
+                totalAmount = selectedTests.sumOf { it.priceInr },
+                notes = notes
+            )
+            _isSubmitting.value = false
+            result.onSuccess { code ->
+                _selectedTestIds.value = emptySet()
+                _lastBookedCode.value = code
+                _statusMessage.value = "Booking confirmed! Reference ID: $code"
+                onSuccess(code)
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not confirm booking. Please try again."
+            }
+        }
+    }
+
+    fun rescheduleBooking(
+        bookingId: String,
+        preferredDate: String,
+        timeSlot: String,
+        locality: String,
+        address: String,
+        collectionType: String,
+        notes: String?,
+        onSuccess: () -> Unit
+    ) {
+        if (address.trim().length < 3) {
+            _statusMessage.value = "Enter complete Sultanganj address."
+            return
+        }
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.rescheduleBooking(
+                bookingId = bookingId,
+                preferredDate = preferredDate,
+                timeSlot = timeSlot,
+                locality = locality,
+                address = address,
+                collectionType = collectionType,
+                notes = notes
+            )
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Collection slot updated successfully."
+                onSuccess()
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not update slot."
+            }
+        }
+    }
+
+    fun cancelBooking(bookingId: String) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.cancelBooking(bookingId)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Booking cancelled."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not cancel booking."
+            }
+        }
+    }
+
+    fun submitInquiry(
+        name: String,
+        phone: String,
+        locality: String,
+        message: String,
+        onSuccess: () -> Unit
+    ) {
+        val digitsPhone = phone.filter { it.isDigit() }
+        if (name.trim().length < 2) {
+            _statusMessage.value = "Please enter your name."
+            return
+        }
+        if (digitsPhone.length < 10 || digitsPhone.length > 15) {
+            _statusMessage.value = "Please enter a valid 10-digit mobile number."
+            return
+        }
+        if (message.trim().length < 3) {
+            _statusMessage.value = "Please write your question or callback note."
+            return
+        }
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.submitInquiry(name, digitsPhone, locality, message)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Callback request sent! Sultanganj desk will call you shortly."
+                onSuccess()
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not send request."
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "SultanganjLabVM"
+        const val STOP_TIMEOUT_MILLIS = 5000L
+    }
+}

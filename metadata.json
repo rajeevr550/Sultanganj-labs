@@ -1,0 +1,6 @@
+{
+  "name": "Sultanganj Labs",
+  "description": "Online blood collection booking, complete diagnostic test directory, and local contact support for Sultanganj.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,368 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.EditCalendar
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.HomeWork
+import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.data.model.BloodBooking
+import com.example.data.model.UiState
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.SuccessGreenContainer
+
+@Composable
+fun BookingsScreen(
+    bookingsState: UiState<List<BloodBooking>>,
+    isSubmitting: Boolean,
+    onReschedule: (BloodBooking) -> Unit,
+    onCancelBooking: (String) -> Unit,
+    onBrowseTests: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var pendingCancelBooking by remember { mutableStateOf<BloodBooking?>(null) }
+
+    when (bookingsState) {
+        is UiState.Loading -> {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = modifier.fillMaxSize()
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        is UiState.Error -> {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(24.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(48.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Unable to load bookings",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = bookingsState.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        is UiState.Success -> {
+            val bookings = bookingsState.data
+            if (bookings.isEmpty()) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = modifier
+                        .fillMaxSize()
+                        .padding(24.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_health_checkup_1797503047157),
+                        contentDescription = "No bookings yet",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(180.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Text(
+                        text = "No Blood Test Bookings Yet",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Select any blood test or health package to schedule doorstep collection in Sultanganj.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = onBrowseTests,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("empty_browse_tests_button")
+                    ) {
+                        Text("Explore All Tests")
+                    }
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = modifier.fillMaxSize()
+                ) {
+                    items(bookings, key = { it.id.ifBlank { it.bookingCode } }) { booking ->
+                        BookingHistoryCard(
+                            booking = booking,
+                            isSubmitting = isSubmitting,
+                            onReschedule = { onReschedule(booking) },
+                            onCancelClick = { pendingCancelBooking = booking },
+                            onShareSlip = {
+                                val slip = buildString {
+                                    appendLine("Sultanganj Labs - Blood Collection Slip")
+                                    appendLine("Ref ID: ${booking.bookingCode}")
+                                    appendLine("Patient: ${booking.patientName} (${booking.patientAge} yrs, ${booking.patientGender})")
+                                    appendLine("Phone: ${booking.phone}")
+                                    appendLine("Mode: ${if (booking.collectionType == "HOME") "Home Sample Collection" else "Station Road Lab Visit"}")
+                                    appendLine("Area: ${booking.locality}")
+                                    appendLine("Address: ${booking.address}")
+                                    appendLine("Slot: ${booking.preferredDate} • ${booking.timeSlot}")
+                                    appendLine("Tests: ${booking.testNames.joinToString(", ")}")
+                                    appendLine("Total Fee: ₹${booking.totalAmount}")
+                                    append("Status: ${booking.status}")
+                                }
+                                safeShareText(
+                                    context = context,
+                                    subject = "Booking Slip ${booking.bookingCode}",
+                                    text = slip
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val targetCancel = pendingCancelBooking
+    if (targetCancel != null) {
+        AlertDialog(
+            onDismissRequest = { pendingCancelBooking = null },
+            title = { Text("Cancel Booking ${targetCancel.bookingCode}?") },
+            text = {
+                Text("Are you sure you want to cancel this blood collection booking for ${targetCancel.patientName}?")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onCancelBooking(targetCancel.id)
+                        pendingCancelBooking = null
+                    },
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text("Yes, Cancel")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingCancelBooking = null },
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text("Keep Booking")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun BookingHistoryCard(
+    booking: BloodBooking,
+    isSubmitting: Boolean,
+    onReschedule: () -> Unit,
+    onCancelClick: () -> Unit,
+    onShareSlip: () -> Unit
+) {
+    val isConfirmed = booking.status == "CONFIRMED"
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("booking_card_${booking.bookingCode}")
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    Text(
+                        text = booking.bookingCode,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "${booking.patientName} • ${booking.patientAge} yrs, ${booking.patientGender}",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isConfirmed) SuccessGreenContainer else MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Text(
+                        text = if (isConfirmed) "Confirmed" else "Cancelled",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isConfirmed) SuccessGreen else MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = if (booking.collectionType == "HOME") Icons.Filled.HomeWork else Icons.Filled.LocalHospital,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = if (booking.collectionType == "HOME") {
+                        "Home Collection • ${booking.locality}"
+                    } else {
+                        "Centre Visit • Station Road, Sultanganj"
+                    },
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Slot: ${booking.preferredDate} • ${booking.timeSlot}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "Address: ${booking.address} (Ph: ${booking.phone})",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+
+            Text(
+                text = "Tests (${booking.testNames.size}): ${booking.testNames.joinToString(", ")}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Total Diagnostic Fee: ₹${booking.totalAmount}",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedButton(
+                    onClick = onShareSlip,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Slip")
+                }
+                if (isConfirmed) {
+                    OutlinedButton(
+                        onClick = onReschedule,
+                        enabled = !isSubmitting,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.EditCalendar,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Slot")
+                    }
+                    OutlinedButton(
+                        onClick = onCancelClick,
+                        enabled = !isSubmitting,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Cancel,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Cancel")
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,167 @@
+const {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} = require("@firebase/rules-unit-testing");
+const { test, before, after, beforeEach } = require("node:test");
+const fs = require("node:fs");
+
+let testEnv;
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const ALICE_UID = "alice_sgt_123";
+const BOB_UID = "bob_sgt_456";
+
+const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+function validBookingPayload(uid, timestamp = new Date(Date.now() - 1000)) {
+  return {
+    userId: uid,
+    bookingCode: "SGT-1042",
+    patientName: "Rajeev Kumar",
+    patientAge: 34,
+    patientGender: "Male",
+    phone: "9801234567",
+    locality: "Station Road & Railway Chowk",
+    address: "Near Station Chowk, Ward 12, Sultanganj",
+    collectionType: "HOME",
+    preferredDate: "Tomorrow",
+    timeSlot: "6:00 AM - 8:00 AM (Fasting)",
+    testIds: ["cbc", "thyroid_profile"],
+    testNames: ["Complete Blood Count (CBC)", "Thyroid Profile (T3, T4, TSH)"],
+    totalAmount: 750,
+    status: "CONFIRMED",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+function validInquiryPayload(uid, timestamp = new Date(Date.now() - 1000)) {
+  return {
+    userId: uid,
+    name: "Rajeev Kumar",
+    phone: "9801234567",
+    locality: "Ajgaibinath Mandir Road",
+    message: "Need home blood collection tomorrow morning at 7 AM.",
+    status: "SUBMITTED",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+before(async () => {
+  const rules = fs.readFileSync("./firestore.rules", "utf8");
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules,
+      host: emulatorHost,
+      port: emulatorPort,
+    },
+  });
+});
+
+after(async () => {
+  if (testEnv) {
+    await testEnv.cleanup();
+  }
+});
+
+beforeEach(async () => {
+  if (testEnv) {
+    await testEnv.clearFirestore();
+  }
+});
+
+test("Unauthenticated user cannot read or write bookings or inquiries", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("bookings").get());
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("bookings").doc("b1").set(validBookingPayload(ALICE_UID))
+  );
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("inquiries").doc("inq1").set(validInquiryPayload(ALICE_UID))
+  );
+});
+
+test("Owner can create, list, reschedule, and cancel Sultanganj booking; terminal & immutable guards enforced", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const created = new Date(Date.now() - 10000);
+  const bookingRef = aliceDb.collection("users").doc(ALICE_UID).collection("bookings").doc("booking_1");
+
+  await assertSucceeds(bookingRef.set(validBookingPayload(ALICE_UID, created)));
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("bookings").get());
+
+  // Partial update: reschedule slot
+  await assertSucceeds(
+    bookingRef.update({
+      timeSlot: "8:00 AM - 10:00 AM",
+      updatedAt: new Date(Date.now() - 2000),
+    })
+  );
+
+  // Reject extra @DocumentId 'id' field on create
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("bookings").doc("booking_2").set({
+      ...validBookingPayload(ALICE_UID, created),
+      id: "booking_2",
+    })
+  );
+
+  // Reject immutable createdAt modification
+  await assertFails(
+    bookingRef.update({
+      createdAt: new Date(Date.now() - 500),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Cancel booking
+  await assertSucceeds(
+    bookingRef.update({
+      status: "CANCELLED",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Terminal state lock: cannot update after CANCELLED
+  await assertFails(
+    bookingRef.update({
+      timeSlot: "10:00 AM - 12:00 PM",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+});
+
+test("Cross-user access to bookings and inquiries is denied", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await db.collection("users").doc(BOB_UID).collection("bookings").doc("b_bob").set(validBookingPayload(BOB_UID));
+    await db.collection("users").doc(BOB_UID).collection("inquiries").doc("i_bob").set(validInquiryPayload(BOB_UID));
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await assertFails(aliceDb.collection("users").doc(BOB_UID).collection("bookings").get());
+  await assertFails(aliceDb.collection("users").doc(BOB_UID).collection("bookings").doc("b_bob").get());
+  await assertFails(aliceDb.collection("users").doc(BOB_UID).collection("inquiries").get());
+  await assertFails(
+    aliceDb.collection("users").doc(BOB_UID).collection("bookings").doc("b_bob").update({
+      status: "CANCELLED",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+});
+
+test("Owner can submit callback inquiry and future timestamps are rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const inqRef = aliceDb.collection("users").doc(ALICE_UID).collection("inquiries").doc("inq_1");
+
+  await assertSucceeds(inqRef.set(validInquiryPayload(ALICE_UID)));
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("inquiries").get());
+
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("inquiries").doc("inq_bad").set(
+      validInquiryPayload(ALICE_UID, new Date(Date.now() + 60000))
+    )
+  );
+});

@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "BloodBooking": {
+      "title": "BloodBooking",
+      "description": "Online blood sample collection or centre visit booking for Sultanganj Diagnostics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the patient/user who created the booking."
+        },
+        "bookingCode": {
+          "type": "string",
+          "description": "Human-friendly booking reference code (e.g. SGT-4821)."
+        },
+        "patientName": {
+          "type": "string",
+          "description": "Full name of the patient."
+        },
+        "patientAge": {
+          "type": "integer",
+          "description": "Age of the patient in years."
+        },
+        "patientGender": {
+          "type": "string",
+          "enum": ["Male", "Female", "Other"],
+          "description": "Gender of the patient."
+        },
+        "phone": {
+          "type": "string",
+          "description": "10-digit Indian mobile number for phlebotomist coordination."
+        },
+        "locality": {
+          "type": "string",
+          "description": "Locality or ward inside Sultanganj (Pin 813213)."
+        },
+        "address": {
+          "type": "string",
+          "description": "Full house/landmark address in Sultanganj."
+        },
+        "collectionType": {
+          "type": "string",
+          "enum": ["HOME", "CENTRE"],
+          "description": "HOME for doorstep sample collection in Sultanganj, CENTRE for Station Road lab visit."
+        },
+        "preferredDate": {
+          "type": "string",
+          "description": "Preferred sample collection date."
+        },
+        "timeSlot": {
+          "type": "string",
+          "description": "Preferred collection time window."
+        },
+        "testIds": {
+          "type": "array",
+          "description": "List of selected diagnostic test IDs."
+        },
+        "testNames": {
+          "type": "array",
+          "description": "List of selected diagnostic test names."
+        },
+        "totalAmount": {
+          "type": "integer",
+          "description": "Total diagnostic fee in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONFIRMED", "CANCELLED"],
+          "description": "Booking lifecycle status."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional patient or doctor notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when booking was created (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when booking was last updated (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "bookingCode",
+        "patientName",
+        "patientAge",
+        "patientGender",
+        "phone",
+        "locality",
+        "address",
+        "collectionType",
+        "preferredDate",
+        "timeSlot",
+        "testIds",
+        "testNames",
+        "totalAmount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CallbackInquiry": {
+      "title": "CallbackInquiry",
+      "description": "Direct callback or lab support inquiry for Sultanganj Diagnostics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the requester."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the contact person."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact mobile number."
+        },
+        "locality": {
+          "type": "string",
+          "description": "Sultanganj locality."
+        },
+        "message": {
+          "type": "string",
+          "description": "Question or callback request message."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUBMITTED", "RESOLVED"],
+          "description": "Inquiry status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when inquiry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when inquiry was updated."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "phone",
+        "locality",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/BloodBooking"
+      },
+      "description": "User-owned blood sample collection bookings in Sultanganj."
+    },
+    "/users/{userId}/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/CallbackInquiry"
+      },
+      "description": "User-owned callback and lab support inquiries."
+    }
+  }
+}

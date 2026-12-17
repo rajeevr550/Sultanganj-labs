@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidBooking(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.bookingCode is string &&
+             data.bookingCode.size() >= 4 &&
+             data.bookingCode.size() <= 20 &&
+             data.patientName is string &&
+             data.patientName.size() >= 2 &&
+             data.patientName.size() <= 60 &&
+             data.patientAge is int &&
+             data.patientAge >= 0 &&
+             data.patientAge <= 120 &&
+             data.patientGender in ['Male', 'Female', 'Other'] &&
+             data.phone is string &&
+             data.phone.size() >= 10 &&
+             data.phone.size() <= 15 &&
+             data.locality is string &&
+             data.locality.size() >= 2 &&
+             data.locality.size() <= 80 &&
+             data.address is string &&
+             data.address.size() >= 3 &&
+             data.address.size() <= 200 &&
+             data.collectionType in ['HOME', 'CENTRE'] &&
+             data.preferredDate is string &&
+             data.preferredDate.size() >= 4 &&
+             data.preferredDate.size() <= 30 &&
+             data.timeSlot is string &&
+             data.timeSlot.size() >= 4 &&
+             data.timeSlot.size() <= 50 &&
+             data.testIds is list &&
+             data.testIds.size() >= 1 &&
+             data.testIds.size() <= 40 &&
+             data.testIds[0] is string &&
+             data.testNames is list &&
+             data.testNames.size() >= 1 &&
+             data.testNames.size() <= 40 &&
+             data.testNames[0] is string &&
+             data.totalAmount is int &&
+             data.totalAmount >= 0 &&
+             data.totalAmount <= 200000 &&
+             data.status in ['CONFIRMED', 'CANCELLED'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidInquiry(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string &&
+             data.name.size() >= 2 &&
+             data.name.size() <= 60 &&
+             data.phone is string &&
+             data.phone.size() >= 10 &&
+             data.phone.size() <= 15 &&
+             data.locality is string &&
+             data.locality.size() >= 2 &&
+             data.locality.size() <= 80 &&
+             data.message is string &&
+             data.message.size() >= 3 &&
+             data.message.size() <= 400 &&
+             data.status in ['SUBMITTED', 'RESOLVED'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/bookings/{bookingId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(bookingId);
+      allow list: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(bookingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'bookingCode', 'patientName', 'patientAge',
+                         'patientGender', 'phone', 'locality', 'address',
+                         'collectionType', 'preferredDate', 'timeSlot',
+                         'testIds', 'testNames', 'totalAmount', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'bookingCode', 'patientName', 'patientAge',
+                         'patientGender', 'phone', 'locality', 'address',
+                         'collectionType', 'preferredDate', 'timeSlot',
+                         'testIds', 'testNames', 'totalAmount', 'status',
+                         'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().status == 'CONFIRMED' &&
+                       isValidBooking(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().bookingCode == existing().bookingCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status != 'CANCELLED' &&
+                       (
+                         (incoming().status == 'CONFIRMED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'preferredDate', 'timeSlot', 'locality', 'address',
+                            'collectionType', 'notes', 'updatedAt'
+                          ])) ||
+                         (incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(bookingId);
+    }
+
+    match /users/{userId}/inquiries/{inquiryId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(inquiryId);
+      allow list: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(inquiryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'phone', 'locality',
+                         'message', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'phone', 'locality',
+                         'message', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().status == 'SUBMITTED' &&
+                       isValidInquiry(incoming());
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(inquiryId);
+    }
+  }
+}
