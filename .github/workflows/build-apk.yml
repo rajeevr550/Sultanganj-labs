@@ -54,12 +54,35 @@ jobs:
           elif [ -f app/google-services.json ]; then
             echo "Using committed app/google-services.json"
           else
-            echo "WARNING: No app/google-services.json and GOOGLE_SERVICES_JSON secret is empty!"
+            echo "::error::No app/google-services.json and GOOGLE_SERVICES_JSON secret is empty!"
+            exit 1
           fi
-          if [ -f app/google-services.json ]; then
-            grep -q "com.aistudio.sultanganjlab.krtmvx" app/google-services.json && echo "Verified package_name in google-services.json" || echo "WARNING: package_name mismatch in google-services.json"
-            grep -q "client_type\": 3" app/google-services.json && echo "Verified Web OAuth client_type 3 present" || echo "WARNING: client_type 3 missing in google-services.json"
-          fi
+          KS_SHA1=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep "SHA1:" | head -n 1 | awk '{print $2}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          python3 - "$KS_SHA1" <<'PY'
+          import json, sys
+          ks_sha1 = sys.argv[1]
+          pkg = "com.aistudio.sultanganjlab.krtmvx"
+          with open("app/google-services.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+          matches = [c for c in data.get("client", []) if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == pkg]
+          if not matches:
+              print(f"::error::package_name {pkg} not found in app/google-services.json")
+              sys.exit(1)
+          oauth = matches[0].get("oauth_client", [])
+          has_web = any(o.get("client_type") == 3 for o in oauth)
+          hashes = [o.get("android_info", {}).get("certificate_hash", "").lower() for o in oauth if o.get("client_type") == 1]
+          print(f"Verified package_name: {pkg}")
+          print(f"Web OAuth client_type 3 present: {has_web}")
+          print(f"Registered SHA-1 hashes: {hashes}")
+          print(f"Keystore SHA-1 hash: {ks_sha1}")
+          if not has_web:
+              print("::error::client_type 3 (Web OAuth client) missing in google-services.json")
+              sys.exit(1)
+          if ks_sha1 and ks_sha1 not in hashes:
+              print(f"::warning::Keystore SHA-1 {ks_sha1} does NOT match registered hashes {hashes}! Google Sign-In will fail.")
+          else:
+              print("SHA-1 MATCH CONFIRMED!")
+          PY
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -68,6 +91,10 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --no-build-cache
+          echo "Checking generated Google Services values.xml..."
+          GEN_VALUES="app/build/generated/res/processDebugGoogleServices/values/values.xml"
+          test -f "$GEN_VALUES" && grep -q "default_web_client_id" "$GEN_VALUES" && echo "Verified default_web_client_id generated" || (echo "::error::default_web_client_id missing in $GEN_VALUES" && exit 1)
+          test -f "$GEN_VALUES" && grep -q "google_app_id" "$GEN_VALUES" && echo "Verified google_app_id generated" || (echo "::error::google_app_id missing in $GEN_VALUES" && exit 1)
           cp app/build/outputs/apk/debug/app-debug.apk sultanganj-labs.apk
 
       - name: Upload APK Artifact
