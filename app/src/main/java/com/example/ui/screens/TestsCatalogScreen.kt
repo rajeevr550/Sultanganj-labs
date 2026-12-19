@@ -3,12 +3,15 @@ package com.example.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.DiagnosticTest
 import com.example.data.model.LiveSiteConfig
@@ -66,7 +70,13 @@ fun TestsCatalogScreen(
             OutlinedTextField(
                 value = catalogState.searchQuery,
                 onValueChange = onSearchChange,
-                placeholder = { Text("Search janch: CBC, Thyroid, Sugar, Bukhar...") },
+                placeholder = {
+                    Text(
+                        text = "Search CBC, Thyroid, Sugar...",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.Search,
@@ -212,11 +222,12 @@ fun TestsCatalogScreen(
                     Button(
                         onClick = onProceedToBook,
                         shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("proceed_to_book_button")
                     ) {
-                        Text("Book Online")
+                        Text("Book Online", maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -224,6 +235,7 @@ fun TestsCatalogScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DiagnosticTestCard(
     test: DiagnosticTest,
@@ -280,7 +292,8 @@ private fun DiagnosticTestCard(
                 text = test.description,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -289,8 +302,9 @@ private fun DiagnosticTestCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     TagBadge(text = "${test.parametersCount} Param")
@@ -300,13 +314,14 @@ private fun DiagnosticTestCard(
                     }
                 }
                 if (enableBooking) {
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     if (isSelected) {
                         Button(
                             onClick = onToggle,
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("toggle_test_${test.id}")
                         ) {
                             Icon(
@@ -315,14 +330,15 @@ private fun DiagnosticTestCard(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Added")
+                            Text("Added", maxLines = 1, softWrap = false)
                         }
                     } else {
                         OutlinedButton(
                             onClick = onToggle,
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("toggle_test_${test.id}")
                         ) {
                             Icon(
@@ -331,7 +347,7 @@ private fun DiagnosticTestCard(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Add")
+                            Text("Add", maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -353,6 +369,9 @@ private fun TagBadge(text: String, highlighted: Boolean = false) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             color = if (highlighted) {
                 MaterialTheme.colorScheme.onTertiaryContainer
             } else {

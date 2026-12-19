@@ -27,10 +27,23 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isLabAdmin() {
+    function isSuperAdmin() {
       return isSignedIn() &&
              request.auth.token.email_verified == true &&
              request.auth.token.email == 'rajeevr550@gmail.com';
+    }
+
+    function isAppAdmin() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/app_admins/$(request.auth.uid)) &&
+             exists(/databases/$(database)/documents/admin_settings/app_access) &&
+             get(/databases/$(database)/documents/admin_settings/app_access).data.enabled == true &&
+             get(/databases/$(database)/documents/app_admins/$(request.auth.uid)).data.codeHash ==
+               get(/databases/$(database)/documents/admin_settings/app_access).data.codeHash;
+    }
+
+    function isLabStaff() {
+      return isSuperAdmin() || isAppAdmin();
     }
 
     function isValidBooking(data) {
@@ -258,10 +271,10 @@ service cloud.firestore {
     }
 
     // Create-only public web booking dropbox: anyone can submit a valid booking slip
-    // from sultanganjlab.online, but ONLY the verified lab admin can read/manage it.
+    // from sultanganjlab.online, but ONLY verified lab staff (owner or app-code admin) can read/manage it.
     match /web_bookings/{bookingId} {
-      allow get: if isLabAdmin() && isValidId(bookingId);
-      allow list: if isLabAdmin();
+      allow get: if isLabStaff() && isValidId(bookingId);
+      allow list: if isLabStaff();
 
       allow create: if isValidId(bookingId) &&
                        incoming().keys().hasAll([
@@ -279,7 +292,7 @@ service cloud.firestore {
                        incoming().status == 'NEW' &&
                        isValidWebBooking(incoming());
 
-      allow update: if isLabAdmin() &&
+      allow update: if isLabStaff() &&
                        isValidId(bookingId) &&
                        isValidWebBooking(incoming()) &&
                        incoming().bookingCode == existing().bookingCode &&
@@ -289,16 +302,16 @@ service cloud.firestore {
                          'status', 'reportId', 'paymentStatus', 'updatedAt'
                        ]);
 
-      allow delete: if isLabAdmin() && isValidId(bookingId);
+      allow delete: if isLabStaff() && isValidId(bookingId);
     }
 
-    // Lab diagnostic reports: ONLY verified lab admin can list/upload/update/delete.
+    // Lab diagnostic reports: ONLY verified lab staff can list/upload/update/delete.
     // Customers fetch ONLY their own report bundle & listed fileIds via unguessable >=16-char reportId.
     match /reports/{reportId} {
       allow get: if isValidId(reportId) && reportId.size() >= 16;
-      allow list: if isLabAdmin();
+      allow list: if isLabStaff();
 
-      allow create: if isLabAdmin() &&
+      allow create: if isLabStaff() &&
                        isValidId(reportId) &&
                        reportId.size() >= 16 &&
                        incoming().keys().hasAll([
@@ -311,7 +324,7 @@ service cloud.firestore {
                        ]) &&
                        isValidReport(incoming());
 
-      allow update: if isLabAdmin() &&
+      allow update: if isLabStaff() &&
                        isValidId(reportId) &&
                        reportId.size() >= 16 &&
                        incoming().keys().hasAll([
@@ -325,13 +338,13 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        isValidReport(incoming());
 
-      allow delete: if isLabAdmin() && isValidId(reportId);
+      allow delete: if isLabStaff() && isValidId(reportId);
 
       match /files/{fileId} {
         allow get: if isValidId(reportId) && reportId.size() >= 16 && isValidId(fileId);
-        allow list: if isLabAdmin() && isValidId(reportId);
+        allow list: if isLabStaff() && isValidId(reportId);
 
-        allow create: if isLabAdmin() &&
+        allow create: if isLabStaff() &&
                          isValidId(reportId) &&
                          reportId.size() >= 16 &&
                          isValidId(fileId) &&
@@ -343,7 +356,7 @@ service cloud.firestore {
                          ]) &&
                          isValidReportFile(incoming());
 
-        allow update: if isLabAdmin() &&
+        allow update: if isLabStaff() &&
                          isValidId(reportId) &&
                          reportId.size() >= 16 &&
                          isValidId(fileId) &&
@@ -356,7 +369,7 @@ service cloud.firestore {
                          incoming().createdAt == existing().createdAt &&
                          isValidReportFile(incoming());
 
-        allow delete: if isLabAdmin() && isValidId(reportId) && isValidId(fileId);
+        allow delete: if isLabStaff() && isValidId(reportId) && isValidId(fileId);
       }
     }
 
@@ -370,19 +383,19 @@ service cloud.firestore {
              data.updatedAt <= request.time;
     }
 
-    // Live website config: publicly readable single doc ('public') so Admin Panel edits
-    // update sultanganjlab.online for every visitor instantly without re-uploading to GitHub.
+    // Live website config: publicly readable single doc ('public'); writable ONLY by Super Admin
+    // (app-code staff CANNOT edit website branding, pricing, or toggles).
     match /site_config/{configId} {
       allow get: if configId == 'public';
       allow list: if false;
 
-      allow create, update: if isLabAdmin() &&
+      allow create, update: if isSuperAdmin() &&
                                configId == 'public' &&
                                incoming().keys().hasAll(['configJson', 'version', 'updatedAt']) &&
                                incoming().keys().hasOnly(['configJson', 'version', 'updatedAt']) &&
                                isValidSiteConfig(incoming());
 
-      allow delete: if isLabAdmin() && configId == 'public';
+      allow delete: if isSuperAdmin() && configId == 'public';
     }
 
     function isValidReportLookup(data) {
@@ -398,18 +411,18 @@ service cloud.firestore {
     }
 
     // Privacy-preserving Booking ID + Mobile lookup index: key is SHA-256('CODE|LAST10PHONE').
-    // No public list; only verified lab admin writes pointers when uploading reports.
+    // No public list; only verified lab staff write pointers when uploading reports.
     match /report_lookups/{lookupId} {
       allow get: if lookupId.matches('^lkp_[a-f0-9]{32}$');
       allow list: if false;
 
-      allow create, update: if isLabAdmin() &&
+      allow create, update: if isLabStaff() &&
                                lookupId.matches('^lkp_[a-f0-9]{32}$') &&
                                incoming().keys().hasAll(['reportId', 'bookingCode', 'updatedAt']) &&
                                incoming().keys().hasOnly(['reportId', 'bookingCode', 'updatedAt']) &&
                                isValidReportLookup(incoming());
 
-      allow delete: if isLabAdmin() && lookupId.matches('^lkp_[a-f0-9]{32}$');
+      allow delete: if isLabStaff() && lookupId.matches('^lkp_[a-f0-9]{32}$');
     }
 
     function isValidPrescription(data) {
@@ -442,10 +455,10 @@ service cloud.firestore {
     }
 
     // Create-only public prescription (parchi) upload dropbox.
-    // ONLY verified lab admin can view, manage, or delete uploaded prescriptions.
+    // ONLY verified lab staff can view, manage, or delete uploaded prescriptions.
     match /prescriptions/{rxId} {
-      allow get: if isLabAdmin() && isValidId(rxId);
-      allow list: if isLabAdmin();
+      allow get: if isLabStaff() && isValidId(rxId);
+      allow list: if isLabStaff();
 
       allow create: if isValidId(rxId) &&
                        incoming().keys().hasAll([
@@ -461,13 +474,67 @@ service cloud.firestore {
                        incoming().status == 'NEW' &&
                        isValidPrescription(incoming());
 
-      allow update: if isLabAdmin() &&
+      allow update: if isLabStaff() &&
                        isValidId(rxId) &&
                        isValidPrescription(incoming()) &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
 
-      allow delete: if isLabAdmin() && isValidId(rxId);
+      allow delete: if isLabStaff() && isValidId(rxId);
+    }
+
+    function isValidAdminAppAccess(data) {
+      return data.codeHash is string &&
+             data.codeHash.matches('^[a-f0-9]{64}$') &&
+             data.enabled is bool &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // Super-admin-only App Admin Access Code config ('app_access').
+    // Never readable by customers or app staff; prevents hash leakage and code tampering.
+    match /admin_settings/{settingId} {
+      allow get: if isSuperAdmin() && settingId == 'app_access';
+      allow list: if false;
+
+      allow create, update: if isSuperAdmin() &&
+                               settingId == 'app_access' &&
+                               incoming().keys().hasAll(['codeHash', 'enabled', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['codeHash', 'enabled', 'updatedAt']) &&
+                               isValidAdminAppAccess(incoming());
+
+      allow delete: if isSuperAdmin() && settingId == 'app_access';
+    }
+
+    function isValidAppAdmin(data) {
+      return data.uid is string &&
+             data.uid == request.auth.uid &&
+             data.email is string &&
+             data.email.size() <= 120 &&
+             data.displayName is string &&
+             data.displayName.size() <= 80 &&
+             data.codeHash is string &&
+             data.codeHash.matches('^[a-f0-9]{64}$') &&
+             data.grantedAt is timestamp &&
+             data.grantedAt <= request.time;
+    }
+
+    // App-only admin staff grants. Signed-in user can create/update their own grant ONLY when
+    // app_access is enabled and incoming().codeHash exactly matches the server-stored hash.
+    match /app_admins/{userId} {
+      allow get: if (isOwner(userId) || isSuperAdmin()) && isValidId(userId);
+      allow list: if isSuperAdmin();
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(userId) &&
+                               incoming().keys().hasAll(['uid', 'email', 'displayName', 'codeHash', 'grantedAt']) &&
+                               incoming().keys().hasOnly(['uid', 'email', 'displayName', 'codeHash', 'grantedAt']) &&
+                               isValidAppAdmin(incoming()) &&
+                               exists(/databases/$(database)/documents/admin_settings/app_access) &&
+                               get(/databases/$(database)/documents/admin_settings/app_access).data.enabled == true &&
+                               incoming().codeHash == get(/databases/$(database)/documents/admin_settings/app_access).data.codeHash;
+
+      allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(userId);
     }
   }
 }

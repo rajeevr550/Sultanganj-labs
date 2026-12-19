@@ -346,4 +346,150 @@ test("SiteConfig: public can get 'public' doc; only verified lab admin can write
   await assertSucceeds(adminDb.collection("site_config").doc("public").delete());
 });
 
+test("App Admin Code: super-admin sets hash; valid staff unlocks app-only admin; wrong hash, disabled, rotated, and web config edits are denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "staff.bob@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "customer@example.com",
+    email_verified: true,
+  }).firestore();
+  const adminDb = testEnv.authenticatedContext("admin_uid", {
+    email: "rajeevr550@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  const validHash = "a".repeat(64);
+  const wrongHash = "b".repeat(64);
+  const rotatedHash = "c".repeat(64);
+
+  // Non-super-admin cannot write or read admin_settings/app_access
+  await assertFails(
+    bobDb.collection("admin_settings").doc("app_access").set({
+      codeHash: validHash,
+      enabled: true,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Before code is set, Bob cannot unlock app_admins/bob
+  await assertFails(
+    bobDb.collection("app_admins").doc(BOB_UID).set({
+      uid: BOB_UID,
+      email: "staff.bob@gmail.com",
+      displayName: "Bob Staff",
+      codeHash: validHash,
+      grantedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Super Admin sets hashed App Admin Code
+  await assertSucceeds(
+    adminDb.collection("admin_settings").doc("app_access").set({
+      codeHash: validHash,
+      enabled: true,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Staff / public cannot read admin_settings/app_access or list app_admins
+  await assertFails(unauthDb.collection("admin_settings").doc("app_access").get());
+  await assertFails(bobDb.collection("admin_settings").doc("app_access").get());
+  await assertFails(bobDb.collection("app_admins").get());
+
+  // Wrong code hash fails
+  await assertFails(
+    bobDb.collection("app_admins").doc(BOB_UID).set({
+      uid: BOB_UID,
+      email: "staff.bob@gmail.com",
+      displayName: "Bob Staff",
+      codeHash: wrongHash,
+      grantedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Impersonating another UID fails
+  await assertFails(
+    bobDb.collection("app_admins").doc(ALICE_UID).set({
+      uid: ALICE_UID,
+      email: "staff.bob@gmail.com",
+      displayName: "Bob Staff",
+      codeHash: validHash,
+      grantedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Valid code hash succeeds for Bob
+  await assertSucceeds(
+    bobDb.collection("app_admins").doc(BOB_UID).set({
+      uid: BOB_UID,
+      email: "staff.bob@gmail.com",
+      displayName: "Bob Staff",
+      codeHash: validHash,
+      grantedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Bob (app staff) can now manage web_bookings & upload reports, while Alice still cannot
+  await assertSucceeds(unauthDb.collection("web_bookings").doc("wb_staff_1").set(validWebBookingPayload()));
+  await assertSucceeds(bobDb.collection("web_bookings").get());
+  await assertSucceeds(
+    bobDb.collection("web_bookings").doc("wb_staff_1").update({
+      status: "CONFIRMED",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  const staffRptId = "rpt_staff_1234567890abcdef";
+  await assertSucceeds(bobDb.collection("reports").doc(staffRptId).set(validReportPayload()));
+  await assertFails(aliceDb.collection("web_bookings").get());
+
+  // CRITICAL: Bob (app-code staff) STILL CANNOT modify site_config/public or admin_settings/app_access
+  await assertFails(
+    bobDb.collection("site_config").doc("public").set({
+      configJson: JSON.stringify({ branding: { name: "Hacked" }, tests: [] }),
+      version: 99,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(bobDb.collection("admin_settings").doc("app_access").get());
+
+  // Super Admin disables code -> Bob immediately loses access
+  await assertSucceeds(
+    adminDb.collection("admin_settings").doc("app_access").update({
+      enabled: false,
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+  await assertFails(bobDb.collection("web_bookings").get());
+  await assertFails(bobDb.collection("reports").doc("rpt_staff_blocked_987654321").set(validReportPayload()));
+
+  // Super Admin rotates code & re-enables -> Bob's old grant stays invalid until he enters new code
+  await assertSucceeds(
+    adminDb.collection("admin_settings").doc("app_access").update({
+      codeHash: rotatedHash,
+      enabled: true,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+  await assertFails(bobDb.collection("web_bookings").get());
+
+  // Bob updates his grant with rotatedHash -> access restored; Super Admin can list & revoke
+  await assertSucceeds(
+    bobDb.collection("app_admins").doc(BOB_UID).set({
+      uid: BOB_UID,
+      email: "staff.bob@gmail.com",
+      displayName: "Bob Staff",
+      codeHash: rotatedHash,
+      grantedAt: new Date(Date.now() - 200),
+    })
+  );
+  await assertSucceeds(bobDb.collection("web_bookings").get());
+  await assertSucceeds(adminDb.collection("app_admins").get());
+  await assertSucceeds(adminDb.collection("app_admins").doc(BOB_UID).delete());
+  await assertFails(bobDb.collection("web_bookings").get());
+});
+
+
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.CallbackInquiry
 import com.example.data.model.SultanganjAreas
@@ -176,14 +178,15 @@ fun ContactScreen(
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
+                                        .weight(0.85f)
+                                        .heightIn(min = 48.dp)
                                         .testTag("contact_call_button")
                                 ) {
                                     Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Call")
+                                    Text("Call", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             if (liveConfig.enableWhatsappButtons) {
@@ -197,14 +200,15 @@ fun ContactScreen(
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
+                                        .weight(1.3f)
+                                        .heightIn(min = 48.dp)
                                         .testTag("contact_whatsapp_button")
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("WhatsApp")
+                                    Text("WhatsApp", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             if (liveConfig.enableMapButtons) {
@@ -217,14 +221,15 @@ fun ContactScreen(
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
+                                        .weight(0.85f)
+                                        .heightIn(min = 48.dp)
                                         .testTag("contact_map_button")
                                 ) {
                                     Icon(Icons.Filled.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Map")
+                                    Text("Map", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -332,12 +337,12 @@ fun ContactScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("submit_inquiry_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (isSubmitting) "Sending..." else "Send Callback Request")
+                        Text(if (isSubmitting) "Sending..." else "Send Callback Request", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

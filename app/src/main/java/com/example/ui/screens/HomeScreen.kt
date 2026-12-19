@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -179,14 +180,16 @@ fun HomeScreen(
                                         Button(
                                             onClick = onOpenAllTests,
                                             shape = RoundedCornerShape(14.dp),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("home_book_test_button")
                                         ) {
                                             Text(
                                                 text = liveConfig.heroPrimaryCta,
                                                 maxLines = 1,
+                                                softWrap = false,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
@@ -207,9 +210,10 @@ fun HomeScreen(
                                                 )
                                             },
                                             shape = RoundedCornerShape(14.dp),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                             modifier = Modifier
                                                 .then(if (!liveConfig.enableBooking) Modifier.weight(1f) else Modifier)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("home_call_button")
                                         ) {
                                             Icon(
@@ -218,7 +222,7 @@ fun HomeScreen(
                                                 modifier = Modifier.size(18.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Call")
+                                            Text("Call", maxLines = 1, softWrap = false)
                                         }
                                     }
                                 }
@@ -572,9 +576,10 @@ private fun PackageHighlightCard(
                     OutlinedButton(
                         onClick = onToggle,
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(
                             imageVector = if (isSelected) Icons.Filled.Check else Icons.Filled.Add,
@@ -582,17 +587,18 @@ private fun PackageHighlightCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (isSelected) "Added" else "Add")
+                        Text(if (isSelected) "Added" else "Add", maxLines = 1, softWrap = false)
                     }
                     Button(
                         onClick = onQuickBook,
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
-                        Text("Book")
+                        Text("Book", maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -644,9 +650,10 @@ private fun CompactTestRowCard(
                     FilledTonalButton(
                         onClick = onToggle,
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(48.dp)
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text(if (isSelected) "Added" else "Add")
+                        Text(if (isSelected) "Added" else "Add", maxLines = 1, softWrap = false)
                     }
                 }
             }

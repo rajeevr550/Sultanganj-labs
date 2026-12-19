@@ -766,6 +766,39 @@
             </div>
 
             <div class="card">
+              <div class="card-head">
+                <h2>Android App Staff Access Code</h2>
+                <span class="snav-pill" id="appAccessStatusBadge">Not Set</span>
+              </div>
+              <p class="muted">
+                Give staff admin access <strong>only inside the Android app</strong> (Web Orders, Bills, Parchi &amp; Reports). Staff sign in with their Google account in the app and enter this code — they <strong>never</strong> get access to this Website Admin Panel.
+              </p>
+              <form id="appAccessForm" class="stack-form" novalidate>
+                <label class="switch-row">
+                  <span>Enable App Admin Code Login</span>
+                  <input type="checkbox" id="appAccessEnabled" />
+                  <span class="switch-ui" aria-hidden="true"></span>
+                </label>
+                <label class="field">
+                  <span>Access Code (min 6 characters — leave blank to keep existing code)</span>
+                  <input type="text" id="appAccessCodeInput" maxlength="40" placeholder="e.g. LabStaff@2026" autocomplete="off" />
+                </label>
+                <p class="form-error hidden" id="appAccessError"></p>
+                <p class="muted hidden" id="appAccessSuccess" style="color:#0A6C74;font-weight:600;"></p>
+                <div class="btn-row">
+                  <button class="btn btn-primary btn-sm" id="appAccessSaveBtn" type="submit">Save App Access Code</button>
+                  <button class="btn btn-outline btn-sm" id="appAdminsRefreshBtn" type="button">Refresh Staff List</button>
+                </div>
+              </form>
+              <div style="margin-top:14px;border-top:1px solid var(--outline);padding-top:12px;">
+                <strong style="display:block;margin-bottom:8px;font-size:0.9rem;">Active App Staff Sessions</strong>
+                <div id="appAdminsList" class="stack-form">
+                  <p class="muted">No staff unlocked via code yet.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
               <div class="card-head"><h2>Local Device Admin PIN (Optional)</h2></div>
               <p class="muted">
                 Locks <code>admin.html</code> inside this browser only (stored as a SHA-256 hash in localStorage). This is a convenience lock, not server authentication.
@@ -912,6 +945,6 @@
 
   <script src="site-config.js?v=20261220c"></script>
   <script src="admin.js?v=20261220c"></script>
-  <script type="module" src="admin-reports.js?v=20261220c"></script>
+  <script type="module" src="admin-reports.js?v=20261220d"></script>
 </body>
 </html>

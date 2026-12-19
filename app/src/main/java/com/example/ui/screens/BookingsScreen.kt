@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.BloodBooking
@@ -69,6 +71,8 @@ fun BookingsScreen(
     modifier: Modifier = Modifier,
     liveConfig: LiveSiteConfig = LiveSiteConfig(),
     isLabAdmin: Boolean = false,
+    isSuperAdmin: Boolean = false,
+    onOpenAdminCodeDialog: () -> Unit = {},
     webBookingsState: UiState<List<WebBooking>> = UiState.Success(emptyList()),
     prescriptionsState: UiState<List<Prescription>> = UiState.Success(emptyList()),
     showWebOrdersTab: Boolean = false,
@@ -159,6 +163,8 @@ fun BookingsScreen(
                 webBookingsState = webBookingsState,
                 notificationsGranted = notificationsGranted,
                 isSubmitting = isSubmitting,
+                isSuperAdmin = isSuperAdmin,
+                onOpenAdminCodeDialog = onOpenAdminCodeDialog,
                 onRequestNotifications = onRequestNotifications,
                 onUpdateStatus = onUpdateWebBookingStatus,
                 onDelete = onDeleteWebBooking,
@@ -429,9 +435,10 @@ private fun BookingHistoryCard(
                 OutlinedButton(
                     onClick = onShareSlip,
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Share,
@@ -439,16 +446,17 @@ private fun BookingHistoryCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Slip")
+                    Text("Slip", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 if (isConfirmed) {
                     OutlinedButton(
                         onClick = onReschedule,
                         enabled = !isSubmitting,
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.EditCalendar,
@@ -456,15 +464,16 @@ private fun BookingHistoryCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Slot")
+                        Text("Slot", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = onCancelClick,
                         enabled = !isSubmitting,
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Cancel,
@@ -472,7 +481,7 @@ private fun BookingHistoryCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Cancel")
+                        Text("Cancel", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

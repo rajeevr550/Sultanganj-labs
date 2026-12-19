@@ -12,16 +12,20 @@ import com.example.data.model.SultanganjDiagnosticCatalog
 import com.example.data.model.TestCategory
 import com.example.data.model.UiState
 import com.example.data.model.WebBooking
+import com.example.data.remote.AppAdminSettingsState
+import com.example.data.remote.AppAdminStaffSession
 import com.example.data.remote.SultanganjLabRepository
 import com.example.ui.screens.PreparedReportFile
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -38,11 +42,61 @@ data class CatalogUiState(
     val totalAmountInr: Int = 0
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SultanganjLabViewModel(
     private val repository: SultanganjLabRepository,
     private val currentUserId: String,
-    val isLabAdmin: Boolean = false
+    val isSuperAdmin: Boolean = false,
+    private val userEmail: String = "",
+    private val userDisplayName: String = ""
 ) : ViewModel() {
+
+    private val hasAppAdminGrant: StateFlow<Boolean> = if (isSuperAdmin) {
+        MutableStateFlow(false)
+    } else {
+        repository.observeHasAppAdminGrant(currentUserId)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = false
+            )
+    }
+
+    val isLabAdminState: StateFlow<Boolean> = hasAppAdminGrant
+        .map { granted -> isSuperAdmin || granted }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = isSuperAdmin
+        )
+
+    val ownerAppAccessState: StateFlow<AppAdminSettingsState> = if (isSuperAdmin) {
+        repository.observeOwnerAppAdminSettings()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = AppAdminSettingsState()
+            )
+    } else {
+        MutableStateFlow(AppAdminSettingsState())
+    }
+
+    val ownerStaffSessionsState: StateFlow<List<AppAdminStaffSession>> = if (isSuperAdmin) {
+        combine(
+            repository.observeOwnerAppAdminsList { "" },
+            ownerAppAccessState
+        ) { sessions, access ->
+            sessions.map { s ->
+                s.copy(isCurrentCode = access.codeHash.isBlank() || s.codeHash == access.codeHash)
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = emptyList()
+        )
+    } else {
+        MutableStateFlow(emptyList())
+    }
 
     val liveConfigState: StateFlow<LiveSiteConfig> = repository.observeLiveSiteConfig()
         .stateIn(
@@ -124,57 +178,63 @@ class SultanganjLabViewModel(
             initialValue = UiState.Loading
         )
 
-    val webBookingsState: StateFlow<UiState<List<WebBooking>>> = if (isLabAdmin) {
-        repository.observeWebBookings(currentUserId)
-            .map<List<WebBooking>, UiState<List<WebBooking>>> { UiState.Success(it) }
-            .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing web bookings", rootError)
-                emit(UiState.Error(rootError.localizedMessage ?: "Failed to load web bookings"))
+    val webBookingsState: StateFlow<UiState<List<WebBooking>>> = isLabAdminState
+        .flatMapLatest { isAdmin ->
+            if (!isAdmin) {
+                flowOf(UiState.Success(emptyList()))
+            } else {
+                repository.observeWebBookings(currentUserId)
+                    .map<List<WebBooking>, UiState<List<WebBooking>>> { UiState.Success(it) }
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError == null && error is CancellationException) throw error
+                        val rootError = firestoreError ?: error
+                        Log.w(TAG, "Error observing web bookings", rootError)
+                        if (!isSuperAdmin && firestoreError?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            repository.exitAppAdminMode()
+                            _statusMessage.value = "Admin Code expired ya Lab Owner ne band kiya hai. Naya code dalein."
+                            emit(UiState.Success(emptyList()))
+                        } else {
+                            emit(UiState.Error(rootError.localizedMessage ?: "Failed to load web bookings"))
+                        }
+                    }
             }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.Eagerly,
-                initialValue = UiState.Loading
-            )
-    } else {
-        flowOf<UiState<List<WebBooking>>>(UiState.Success(emptyList()))
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.Lazily,
-                initialValue = UiState.Success(emptyList())
-            )
-    }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = if (isSuperAdmin) UiState.Loading else UiState.Success(emptyList())
+        )
 
-    val prescriptionsState: StateFlow<UiState<List<Prescription>>> = if (isLabAdmin) {
-        repository.observePrescriptions(currentUserId)
-            .map<List<Prescription>, UiState<List<Prescription>>> { UiState.Success(it) }
-            .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing prescriptions", rootError)
-                emit(UiState.Error(rootError.localizedMessage ?: "Failed to load prescriptions"))
+    val prescriptionsState: StateFlow<UiState<List<Prescription>>> = isLabAdminState
+        .flatMapLatest { isAdmin ->
+            if (!isAdmin) {
+                flowOf(UiState.Success(emptyList()))
+            } else {
+                repository.observePrescriptions(currentUserId)
+                    .map<List<Prescription>, UiState<List<Prescription>>> { UiState.Success(it) }
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError == null && error is CancellationException) throw error
+                        val rootError = firestoreError ?: error
+                        Log.w(TAG, "Error observing prescriptions", rootError)
+                        if (!isSuperAdmin && firestoreError?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            emit(UiState.Success(emptyList()))
+                        } else {
+                            emit(UiState.Error(rootError.localizedMessage ?: "Failed to load prescriptions"))
+                        }
+                    }
             }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                initialValue = UiState.Loading
-            )
-    } else {
-        flowOf<UiState<List<Prescription>>>(UiState.Success(emptyList()))
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.Lazily,
-                initialValue = UiState.Success(emptyList())
-            )
-    }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = if (isSuperAdmin) UiState.Loading else UiState.Success(emptyList())
+        )
 
     private val _isSubmitting = MutableStateFlow(false)
     val isSubmitting: StateFlow<Boolean> = _isSubmitting.asStateFlow()
@@ -375,7 +435,7 @@ class SultanganjLabViewModel(
     }
 
     fun updateWebBookingStatus(bookingId: String, newStatus: String) {
-        if (!isLabAdmin) return
+        if (!isLabAdminState.value) return
         viewModelScope.launch {
             _isSubmitting.value = true
             val result = repository.updateWebBookingStatus(bookingId, newStatus)
@@ -389,7 +449,7 @@ class SultanganjLabViewModel(
     }
 
     fun updateWebBookingPaymentStatus(bookingId: String, paymentStatus: String) {
-        if (!isLabAdmin) return
+        if (!isLabAdminState.value) return
         viewModelScope.launch {
             _isSubmitting.value = true
             val result = repository.updateWebBookingPaymentStatus(bookingId, paymentStatus)
@@ -403,7 +463,7 @@ class SultanganjLabViewModel(
     }
 
     fun updatePrescriptionStatus(rxId: String, newStatus: String) {
-        if (!isLabAdmin) return
+        if (!isLabAdminState.value) return
         viewModelScope.launch {
             _isSubmitting.value = true
             val result = repository.updatePrescriptionStatus(rxId, newStatus)
@@ -417,7 +477,7 @@ class SultanganjLabViewModel(
     }
 
     fun deletePrescription(rxId: String) {
-        if (!isLabAdmin) return
+        if (!isLabAdminState.value) return
         viewModelScope.launch {
             _isSubmitting.value = true
             val result = repository.deletePrescription(rxId)
@@ -441,7 +501,7 @@ class SultanganjLabViewModel(
         notes: String?,
         onSuccess: (String, Int) -> Unit
     ) {
-        if (!isLabAdmin) return
+        if (!isLabAdminState.value) return
         viewModelScope.launch {
             _isSubmitting.value = true
             val result = repository.uploadLabReportBundle(
@@ -465,7 +525,7 @@ class SultanganjLabViewModel(
     }
 
     fun deleteWebBooking(bookingId: String) {
-        if (!isLabAdmin) return
+        if (!isLabAdminState.value) return
         viewModelScope.launch {
             _isSubmitting.value = true
             val result = repository.deleteWebBooking(bookingId)
@@ -474,6 +534,84 @@ class SultanganjLabViewModel(
                 _statusMessage.value = "Web booking removed."
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Could not delete web booking."
+            }
+        }
+    }
+
+    fun unlockAppAdminWithCode(
+        code: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.unlockAppAdminWithCode(
+                code = code,
+                email = userEmail,
+                displayName = userDisplayName
+            )
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "App Admin Access unlocked! Web Orders aur Reports manage kar sakte hain."
+                onSuccess()
+            }.onFailure { err ->
+                onError(err.localizedMessage ?: "Galat Admin Code.")
+            }
+        }
+    }
+
+    fun exitAppAdminMode() {
+        if (isSuperAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.exitAppAdminMode()
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "App Admin Mode band kar diya gaya."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not exit Admin Mode."
+            }
+        }
+    }
+
+    fun saveOwnerAppAdminCode(
+        newCode: String?,
+        enabled: Boolean,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (!isSuperAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.saveOwnerAppAdminCode(
+                newCode = newCode,
+                enabled = enabled,
+                existingCodeHash = ownerAppAccessState.value.codeHash
+            )
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = if (!newCode.isNullOrBlank()) {
+                    "App Staff Admin Code saved (${if (enabled) "Enabled" else "Disabled"})."
+                } else {
+                    "App Staff Admin Code ${if (enabled) "Enabled" else "Disabled"}."
+                }
+                onSuccess()
+            }.onFailure { err ->
+                onError(err.localizedMessage ?: "Could not save App Admin Code.")
+            }
+        }
+    }
+
+    fun revokeAppAdminSession(targetUid: String) {
+        if (!isSuperAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.revokeAppAdminSession(targetUid)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Staff app admin access revoked."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not revoke staff access."
             }
         }
     }

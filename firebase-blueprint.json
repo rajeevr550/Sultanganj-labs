@@ -393,6 +393,56 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["patientName", "phone", "locality", "fileName", "mimeType", "dataBase64", "sizeBytes", "status", "createdAt", "updatedAt"]
+    },
+    "AdminAppAccess": {
+      "title": "AdminAppAccess",
+      "description": "Super-admin-only configuration storing the salted SHA-256 hash of the Android App Staff Access Code and enablement toggle.",
+      "type": "object",
+      "properties": {
+        "codeHash": {
+          "type": "string",
+          "description": "64-char lowercase hex SHA-256 hash of salted app admin access code."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether staff app admin unlock via code is currently enabled."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["codeHash", "enabled", "updatedAt"]
+    },
+    "AppAdmin": {
+      "title": "AppAdmin",
+      "description": "App-only admin staff session grant unlocked by verifying a matching SHA-256 access code hash against /admin_settings/app_access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email of the signed-in user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the signed-in staff user."
+        },
+        "codeHash": {
+          "type": "string",
+          "description": "Salted SHA-256 hash matching /admin_settings/app_access.codeHash at unlock time."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when app admin mode was unlocked."
+        }
+      },
+      "required": ["uid", "email", "displayName", "codeHash", "grantedAt"]
     }
   },
   "firestore": {
@@ -430,19 +480,31 @@
       "schema": {
         "$ref": "#/entities/SiteConfig"
       },
-      "description": "Live website configuration document ('public') readable by all site visitors and writable only by the verified lab admin."
+      "description": "Live website configuration document ('public') readable by all site visitors and writable only by the super admin."
     },
     "/report_lookups/{lookupId}": {
       "schema": {
         "$ref": "#/entities/ReportLookup"
       },
-      "description": "Hash-keyed report lookup pointers written by admin on report upload."
+      "description": "Hash-keyed report lookup pointers written by admin/staff on report upload."
     },
     "/prescriptions/{rxId}": {
       "schema": {
         "$ref": "#/entities/Prescription"
       },
-      "description": "Create-only public prescription dropbox readable and manageable only by the verified lab admin."
+      "description": "Create-only public prescription dropbox readable and manageable by verified lab staff."
+    },
+    "/admin_settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/AdminAppAccess"
+      },
+      "description": "Super-admin-only settings document ('app_access') holding the hashed Android app admin code and toggle."
+    },
+    "/app_admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AppAdmin"
+      },
+      "description": "Verified app-only admin access grants for Android users who entered the valid access code."
     }
   }
 }

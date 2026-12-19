@@ -46,6 +46,7 @@ let cachedOrders = [];
 let cachedReports = [];
 let cachedPrescriptions = [];
 let selectedFiles = [];
+let cachedAppAccessHash = '';
 
 const $ = (id) => document.getElementById(id);
 
@@ -226,7 +227,14 @@ async function handleAuthChange(user) {
   if ($('rptWorkspace')) $('rptWorkspace').classList.remove('hidden');
   hideAuthGate();
   window.dispatchEvent(new CustomEvent('sultanganj-cloud-ready'));
-  await Promise.all([fetchCloudSiteConfig(), refreshWebBookings(), refreshUploadedReports(), refreshPrescriptions()]);
+  await Promise.all([
+    fetchCloudSiteConfig(),
+    refreshWebBookings(),
+    refreshUploadedReports(),
+    refreshPrescriptions(),
+    refreshAppAccessSettings(),
+    refreshAppAdminsList(),
+  ]);
 }
 
 async function performGoogleSignIn() {
@@ -635,6 +643,89 @@ function bindReportEvents() {
   $('rptRefreshReportsBtn').addEventListener('click', refreshUploadedReports);
   const rxRefreshBtn = $('rptRefreshRxBtn');
   if (rxRefreshBtn) rxRefreshBtn.addEventListener('click', refreshPrescriptions);
+
+  const appAccessForm = $('appAccessForm');
+  if (appAccessForm) {
+    appAccessForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = $('appAccessError');
+      const okEl = $('appAccessSuccess');
+      const saveBtn = $('appAccessSaveBtn');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      if (okEl) { okEl.classList.add('hidden'); okEl.textContent = ''; }
+      if (!db || !isAdminVerified) {
+        if (errEl) { errEl.textContent = 'Super admin sign-in required.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      const rawCode = ($('appAccessCodeInput')?.value || '').trim();
+      const enabled = Boolean($('appAccessEnabled')?.checked);
+      let nextHash = cachedAppAccessHash;
+      if (rawCode.length > 0) {
+        if (rawCode.length < 6) {
+          if (errEl) {
+            errEl.textContent = 'Access code must be at least 6 characters.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+        nextHash = await hashAppAdminCode(rawCode);
+      } else if (!nextHash) {
+        if (errEl) {
+          errEl.textContent = 'Please enter a secret access code (minimum 6 characters).';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (saveBtn) saveBtn.disabled = true;
+      try {
+        await setDoc(doc(db, 'admin_settings', 'app_access'), {
+          codeHash: nextHash,
+          enabled,
+          updatedAt: serverTimestamp(),
+        });
+        cachedAppAccessHash = nextHash;
+        if ($('appAccessCodeInput')) $('appAccessCodeInput').value = '';
+        updateAppAccessBadge(true, enabled);
+        if (okEl) {
+          okEl.textContent = rawCode
+            ? `New App Admin Code saved (${enabled ? 'Enabled' : 'Disabled'}). Previous staff sessions are automatically invalidated.`
+            : `App Admin Code ${enabled ? 'Enabled' : 'Disabled'}.`;
+          okEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err?.message || 'Could not update App Admin Code.';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    });
+  }
+
+  const appAdminsRefreshBtn = $('appAdminsRefreshBtn');
+  if (appAdminsRefreshBtn) appAdminsRefreshBtn.addEventListener('click', refreshAppAdminsList);
+
+  const appAdminsListEl = $('appAdminsList');
+  if (appAdminsListEl) {
+    appAdminsListEl.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-revoke-app-admin]');
+      if (!btn || !db || !isAdminVerified) return;
+      const targetUid = btn.dataset.revokeAppAdmin;
+      if (!targetUid || !confirm('Revoke app admin access for this user?')) return;
+      try {
+        await deleteDoc(doc(db, 'app_admins', targetUid));
+        await refreshAppAdminsList();
+      } catch (err) {
+        const errEl = $('appAccessError');
+        if (errEl) {
+          errEl.textContent = err?.message || 'Could not revoke staff session.';
+          errEl.classList.remove('hidden');
+        }
+      }
+    });
+  }
   $('rptFileInput').addEventListener('change', (e) => {
     const errEl = $('rptUploadError');
     errEl.classList.add('hidden');
@@ -977,6 +1068,82 @@ function bindReportEvents() {
       renderSelectedFiles();
     }
   });
+}
+
+async function hashAppAdminCode(code) {
+  const clean = String(code || '').trim();
+  const buf = new TextEncoder().encode(`SULTANGANJ_APP_ADMIN_V1|${clean}`);
+  const digest = await window.crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function updateAppAccessBadge(configured, enabled) {
+  const badge = $('appAccessStatusBadge');
+  if (!badge) return;
+  if (!configured) {
+    badge.textContent = 'Not Set';
+    badge.className = 'snav-pill coral';
+  } else if (enabled) {
+    badge.textContent = 'Enabled';
+    badge.className = 'snav-pill';
+  } else {
+    badge.textContent = 'Disabled';
+    badge.className = 'snav-pill coral';
+  }
+}
+
+async function refreshAppAccessSettings() {
+  if (!db || !isAdminVerified) return;
+  try {
+    const snap = await getDoc(doc(db, 'admin_settings', 'app_access'));
+    if (!snap.exists()) {
+      cachedAppAccessHash = '';
+      if ($('appAccessEnabled')) $('appAccessEnabled').checked = false;
+      updateAppAccessBadge(false, false);
+      return;
+    }
+    const data = snap.data();
+    cachedAppAccessHash = data.codeHash || '';
+    const enabled = Boolean(data.enabled);
+    if ($('appAccessEnabled')) $('appAccessEnabled').checked = enabled;
+    updateAppAccessBadge(Boolean(cachedAppAccessHash), enabled);
+  } catch (err) {
+    const errEl = $('appAccessError');
+    if (errEl) {
+      errEl.textContent = `Could not load app admin code settings: ${err?.message || err}`;
+      errEl.classList.remove('hidden');
+    }
+  }
+}
+
+async function refreshAppAdminsList() {
+  const listEl = $('appAdminsList');
+  if (!db || !isAdminVerified || !listEl) return;
+  listEl.innerHTML = '<p class="muted">Loading staff sessions…</p>';
+  try {
+    const snap = await getDocs(collection(db, 'app_admins'));
+    const staff = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (staff.length === 0) {
+      listEl.innerHTML = '<p class="muted">No staff unlocked via code yet.</p>';
+      return;
+    }
+    listEl.innerHTML = staff
+      .map((s) => {
+        const stale = cachedAppAccessHash && s.codeHash !== cachedAppAccessHash;
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid #d5e4e5;border-radius:12px;background:#fff;flex-wrap:wrap;">
+            <div>
+              <strong>${escapeHtml(s.displayName || 'Lab Staff')}</strong>
+              <span class="muted" style="display:block;font-size:0.82rem;">${escapeHtml(s.email || s.uid)}${stale ? ' · Old Code (Inactive)' : ''}</span>
+            </div>
+            <button class="btn btn-danger-ghost btn-sm" type="button" data-revoke-app-admin="${escapeHtml(s.id)}">Revoke</button>
+          </div>
+        `;
+      })
+      .join('');
+  } catch (err) {
+    listEl.innerHTML = `<p class="form-error">Could not load staff sessions: ${escapeHtml(err?.message || err)}</p>`;
+  }
 }
 
 if (document.getElementById('panel-reports')) {

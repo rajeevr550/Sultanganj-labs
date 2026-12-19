@@ -201,7 +201,13 @@ fun AppContent(
                         val databaseId = app.getString(R.string.firestore_database_id)
                         val db = FirebaseFirestore.getInstance(databaseId)
                         SultanganjLabRepository(db).let { repo ->
-                            SultanganjLabViewModel(repo, uid, isLabAdmin)
+                            SultanganjLabViewModel(
+                                repository = repo,
+                                currentUserId = uid,
+                                isSuperAdmin = isLabAdmin,
+                                userEmail = user.email.orEmpty(),
+                                userDisplayName = displayName
+                            )
                         }
                     }
                 }

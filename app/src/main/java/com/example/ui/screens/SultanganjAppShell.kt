@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Bloodtype
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.ShoppingBag
@@ -101,6 +103,9 @@ fun SultanganjAppShell(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
+    val isLabAdmin by viewModel.isLabAdminState.collectAsStateWithLifecycle()
+    val ownerAppAccess by viewModel.ownerAppAccessState.collectAsStateWithLifecycle()
+    val ownerStaffSessions by viewModel.ownerStaffSessionsState.collectAsStateWithLifecycle()
     val catalogState by viewModel.catalogState.collectAsStateWithLifecycle()
     val liveConfig by viewModel.liveConfigState.collectAsStateWithLifecycle()
     val bookingsState by viewModel.bookingsState.collectAsStateWithLifecycle()
@@ -115,7 +120,7 @@ fun SultanganjAppShell(
         ?.data
         ?.count { it.status == "CONFIRMED" }
         ?: 0
-    val newWebBookingsCount = if (viewModel.isLabAdmin) {
+    val newWebBookingsCount = if (isLabAdmin) {
         ((webBookingsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0) +
             ((prescriptionsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0)
     } else {
@@ -124,11 +129,12 @@ fun SultanganjAppShell(
     val bookingsBadgeCount = confirmedBookingsCount + newWebBookingsCount
 
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
-    var showWebOrdersTab by remember { mutableStateOf(viewModel.isLabAdmin) }
+    var showWebOrdersTab by remember { mutableStateOf(isLabAdmin) }
     var inspectedTest by remember { mutableStateOf<DiagnosticTest?>(null) }
     var showBookingSheet by remember { mutableStateOf(false) }
     var bookingToReschedule by remember { mutableStateOf<BloodBooking?>(null) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showAdminCodeDialog by remember { mutableStateOf(false) }
 
     var notificationsGranted by remember {
         mutableStateOf(BookingNotificationHelper.hasNotificationPermission(context))
@@ -152,8 +158,9 @@ fun SultanganjAppShell(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(viewModel.isLabAdmin) {
-        if (viewModel.isLabAdmin) {
+    LaunchedEffect(isLabAdmin) {
+        showWebOrdersTab = isLabAdmin
+        if (isLabAdmin) {
             BookingNotificationHelper.ensureChannel(context)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 !notificationsGranted &&
@@ -165,15 +172,15 @@ fun SultanganjAppShell(
         }
     }
 
-    LaunchedEffect(openWebBookingsTrigger, viewModel.isLabAdmin) {
-        if (openWebBookingsTrigger > 0 && viewModel.isLabAdmin) {
+    LaunchedEffect(openWebBookingsTrigger, isLabAdmin) {
+        if (openWebBookingsTrigger > 0 && isLabAdmin) {
             selectedTab = AppTab.BOOKINGS
             showWebOrdersTab = true
         }
     }
 
-    LaunchedEffect(webBookingsState, viewModel.isLabAdmin) {
-        if (viewModel.isLabAdmin) {
+    LaunchedEffect(webBookingsState, isLabAdmin) {
+        if (isLabAdmin) {
             val state = webBookingsState
             if (state is UiState.Success) {
                 val freshOrders = BookingNotificationHelper.filterAndMarkNewBookings(context, state.data)
@@ -259,6 +266,16 @@ fun SultanganjAppShell(
                                     )
                                 }
                             }
+                        }
+                        IconButton(
+                            onClick = { showAdminCodeDialog = true },
+                            modifier = Modifier.testTag("admin_code_action_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isLabAdmin) Icons.Filled.AdminPanelSettings else Icons.Filled.Key,
+                                contentDescription = if (isLabAdmin) "Admin access settings" else "Enter admin code",
+                                tint = if (isLabAdmin) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         IconButton(
                             onClick = { showSignOutConfirm = true },
@@ -407,7 +424,9 @@ fun SultanganjAppShell(
                             onReschedule = { bookingToReschedule = it },
                             onCancelBooking = viewModel::cancelBooking,
                             onBrowseTests = { selectedTab = AppTab.TESTS },
-                            isLabAdmin = viewModel.isLabAdmin,
+                            isLabAdmin = isLabAdmin,
+                            isSuperAdmin = viewModel.isSuperAdmin,
+                            onOpenAdminCodeDialog = { showAdminCodeDialog = true },
                             webBookingsState = webBookingsState,
                             prescriptionsState = prescriptionsState,
                             showWebOrdersTab = showWebOrdersTab,
@@ -575,6 +594,43 @@ fun SultanganjAppShell(
                 }
             }
         )
+    }
+
+    if (showAdminCodeDialog) {
+        when {
+            viewModel.isSuperAdmin -> OwnerAppAdminCodeDialog(
+                settings = ownerAppAccess,
+                staffSessions = ownerStaffSessions,
+                isSubmitting = isSubmitting,
+                onSaveCode = viewModel::saveOwnerAppAdminCode,
+                onRevokeStaff = viewModel::revokeAppAdminSession,
+                onDismiss = { showAdminCodeDialog = false }
+            )
+
+            isLabAdmin -> StaffAdminActiveDialog(
+                isSubmitting = isSubmitting,
+                onOpenWebOrders = {
+                    selectedTab = AppTab.BOOKINGS
+                    showWebOrdersTab = true
+                },
+                onExitAdminMode = {
+                    viewModel.exitAppAdminMode()
+                    showWebOrdersTab = false
+                },
+                onDismiss = { showAdminCodeDialog = false }
+            )
+
+            else -> EnterAppAdminCodeDialog(
+                isSubmitting = isSubmitting,
+                onUnlock = viewModel::unlockAppAdminWithCode,
+                onUnlocked = {
+                    showAdminCodeDialog = false
+                    selectedTab = AppTab.BOOKINGS
+                    showWebOrdersTab = true
+                },
+                onDismiss = { showAdminCodeDialog = false }
+            )
+        }
     }
 
     if (showSignOutConfirm) {

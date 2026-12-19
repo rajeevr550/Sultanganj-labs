@@ -25,7 +25,22 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.security.MessageDigest
 import kotlin.random.Random
+
+data class AppAdminSettingsState(
+    val isConfigured: Boolean = false,
+    val enabled: Boolean = false,
+    val codeHash: String = ""
+)
+
+data class AppAdminStaffSession(
+    val uid: String = "",
+    val email: String = "",
+    val displayName: String = "",
+    val codeHash: String = "",
+    val isCurrentCode: Boolean = true
+)
 
 class SultanganjLabRepository(
     private val db: FirebaseFirestore,
@@ -595,6 +610,193 @@ class SultanganjLabRepository(
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.DELETE, docPath)
             Result.failure(e)
+        }
+    }
+
+    fun observeHasAppAdminGrant(userId: String): Flow<Boolean> = flow {
+        emitAll(
+            db.collection("app_admins").document(userId)
+                .snapshots()
+                .map { it.exists() }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    emit(false)
+                }
+        )
+    }
+
+    suspend fun unlockAppAdminWithCode(
+        code: String,
+        email: String,
+        displayName: String
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: "unauthenticated"
+        val docPath = "app_admins/$uid"
+        return try {
+            val signedInUid = requireUserId()
+            val cleanCode = code.trim()
+            require(cleanCode.length >= 6) { "Admin code kam se kam 6 characters ka hona chahiye." }
+            val codeHash = hashAppAdminCode(cleanCode)
+            val safeEmail = email.trim().ifBlank { auth.currentUser?.email.orEmpty() }
+                .ifBlank { "staff@sultanganjlab.online" }.take(120)
+            val safeName = displayName.trim().ifBlank { auth.currentUser?.displayName.orEmpty() }
+                .ifBlank { "Lab Staff" }.take(80)
+
+            db.collection("app_admins").document(signedInUid)
+                .set(
+                    mapOf(
+                        "uid" to signedInUid,
+                        "email" to safeEmail,
+                        "displayName" to safeName,
+                        "codeHash" to codeHash,
+                        "grantedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFirestoreException) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            val msg = if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                "Galat Admin Code, ya Lab Owner ne abhi App Code band rakha hai."
+            } else {
+                e.localizedMessage ?: "Admin access verify nahi ho saka."
+            }
+            Result.failure(IllegalStateException(msg, e))
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun exitAppAdminMode(): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+        val docPath = "app_admins/$uid"
+        return try {
+            db.collection("app_admins").document(uid).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeOwnerAppAdminSettings(): Flow<AppAdminSettingsState> = flow {
+        emitAll(
+            db.collection("admin_settings").document("app_access")
+                .snapshots()
+                .map { snap ->
+                    if (!snap.exists()) {
+                        AppAdminSettingsState()
+                    } else {
+                        val hash = snap.getString("codeHash").orEmpty()
+                        AppAdminSettingsState(
+                            isConfigured = hash.length == 64,
+                            enabled = snap.getBoolean("enabled") ?: false,
+                            codeHash = hash
+                        )
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    emit(AppAdminSettingsState())
+                }
+        )
+    }
+
+    fun observeOwnerAppAdminsList(activeCodeHashProvider: () -> String): Flow<List<AppAdminStaffSession>> = flow {
+        emitAll(
+            db.collection("app_admins")
+                .snapshots()
+                .map { snapshot ->
+                    val activeHash = activeCodeHashProvider()
+                    snapshot.documents.map { doc ->
+                        val docHash = doc.getString("codeHash").orEmpty()
+                        AppAdminStaffSession(
+                            uid = doc.id,
+                            email = doc.getString("email").orEmpty(),
+                            displayName = doc.getString("displayName").orEmpty().ifBlank { "Lab Staff" },
+                            codeHash = docHash,
+                            isCurrentCode = activeHash.isBlank() || docHash == activeHash
+                        )
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    emit(emptyList())
+                }
+        )
+    }
+
+    suspend fun saveOwnerAppAdminCode(
+        newCode: String?,
+        enabled: Boolean,
+        existingCodeHash: String
+    ): Result<Unit> {
+        val docPath = "admin_settings/app_access"
+        return try {
+            requireUserId()
+            val trimmedNew = newCode?.trim().orEmpty()
+            val nextHash = if (trimmedNew.isNotEmpty()) {
+                require(trimmedNew.length >= 6) { "Access code kam se kam 6 characters ka rakhein." }
+                hashAppAdminCode(trimmedNew)
+            } else {
+                require(existingCodeHash.length == 64) { "Pehle 6+ characters ka naya Access Code enter karein." }
+                existingCodeHash
+            }
+            db.collection("admin_settings").document("app_access")
+                .set(
+                    mapOf(
+                        "codeHash" to nextHash,
+                        "enabled" to enabled,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun revokeAppAdminSession(targetUid: String): Result<Unit> {
+        val docPath = "app_admins/$targetUid"
+        return try {
+            requireUserId()
+            require(targetUid.isNotBlank()) { "Staff user ID missing." }
+            db.collection("app_admins").document(targetUid).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    companion object {
+        private const val APP_ADMIN_HASH_PREFIX = "SULTANGANJ_APP_ADMIN_V1|"
+
+        fun hashAppAdminCode(code: String): String {
+            val clean = code.trim()
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest("$APP_ADMIN_HASH_PREFIX$clean".toByteArray(Charsets.UTF_8))
+            return digest.joinToString("") { "%02x".format(it) }
         }
     }
 }

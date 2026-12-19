@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,11 +16,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Public
@@ -49,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.LiveSiteConfig
 import com.example.data.model.Prescription
@@ -62,6 +66,8 @@ fun WebOrdersList(
     webBookingsState: UiState<List<WebBooking>>,
     notificationsGranted: Boolean,
     isSubmitting: Boolean,
+    isSuperAdmin: Boolean = false,
+    onOpenAdminCodeDialog: () -> Unit = {},
     onRequestNotifications: () -> Unit,
     onUpdateStatus: (String, String) -> Unit,
     onDelete: (String) -> Unit,
@@ -94,6 +100,65 @@ fun WebOrdersList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize()
     ) {
+        item(key = "app_admin_access_strip") {
+            if (isSuperAdmin) {
+                OutlinedButton(
+                    onClick = onOpenAdminCodeDialog,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("manage_staff_admin_code_button")
+                ) {
+                    Icon(Icons.Filled.Key, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Manage Staff App Admin Code", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AdminPanelSettings,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Staff App Admin Mode",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = "App-only access active (Website Admin excluded).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onOpenAdminCodeDialog,
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("exit_staff_admin_banner_button")
+                        ) {
+                            Text("Exit", maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "web_alerts_status_banner") {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -132,10 +197,10 @@ fun WebOrdersList(
                             onClick = onRequestNotifications,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("enable_web_alerts_button")
                         ) {
-                            Text("Allow")
+                            Text("Allow", maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -146,14 +211,19 @@ fun WebOrdersList(
             OutlinedButton(
                 onClick = { uploadDraft = ReportUploadDraft() },
                 shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("upload_walkin_report_button")
             ) {
                 Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Upload Walk-in Report(s) (PDF or Photo)")
+                Text(
+                    text = "Upload Walk-in Report (PDF / Photo)",
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 
@@ -519,22 +589,24 @@ private fun WebOrderCard(
                 OutlinedButton(
                     onClick = onCall,
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
+                        .weight(0.9f)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Call")
+                    Text("Call", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onWhatsApp,
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
+                        .weight(1.1f)
+                        .heightIn(min = 48.dp)
                 ) {
-                    Text("WhatsApp")
+                    Text("WhatsApp", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = onDeleteClick) {
                     Icon(
@@ -555,26 +627,28 @@ private fun WebOrderCard(
                             onClick = onConfirm,
                             enabled = !isSubmitting,
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Confirm")
+                            Text("Confirm", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     OutlinedButton(
                         onClick = onMarkCollected,
                         enabled = !isSubmitting,
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Filled.Science, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Collected")
+                        Text("Collected", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -593,26 +667,26 @@ private fun WebOrderCard(
                             onClick = { },
                             enabled = !isSubmitting,
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("pay_${key}_${order.bookingCode}")
                         ) {
-                            Text(label, style = MaterialTheme.typography.labelMedium)
+                            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                         }
                     } else {
                         OutlinedButton(
                             onClick = { onUpdatePayment(key) },
                             enabled = !isSubmitting,
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("pay_${key}_${order.bookingCode}")
                         ) {
-                            Text(label, style = MaterialTheme.typography.labelMedium)
+                            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -622,14 +696,15 @@ private fun WebOrderCard(
             OutlinedButton(
                 onClick = onShareBillPdf,
                 shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("bill_pdf_${order.bookingCode}")
             ) {
                 Icon(Icons.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Generate & Share Bill PDF")
+                Text("Generate & Share Bill PDF", maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -642,24 +717,31 @@ private fun WebOrderCard(
                     onClick = onUploadReportClick,
                     enabled = !isSubmitting,
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("upload_report_${order.bookingCode}")
                 ) {
                     Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (uploadedId.isNullOrBlank()) "Upload Reports" else "Add Reports")
+                    Text(
+                        text = if (uploadedId.isNullOrBlank()) "Upload Reports" else "Add Reports",
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 if (!uploadedId.isNullOrBlank()) {
                     OutlinedButton(
                         onClick = { onSendReportLink(uploadedId) },
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
-                        Text("Send Report")
+                        Text("Send Report", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -738,22 +820,24 @@ private fun PrescriptionCard(
                 Button(
                     onClick = onViewFile,
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
-                    Text("View Parchi")
+                    Text("View Parchi", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 if (!isBooked) {
                     OutlinedButton(
                         onClick = onMarkBooked,
                         enabled = !isSubmitting,
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
-                        Text("Mark Booked")
+                        Text("Mark Booked", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 IconButton(onClick = onDeleteClick) {
@@ -771,22 +855,24 @@ private fun PrescriptionCard(
                 OutlinedButton(
                     onClick = onCall,
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Call")
+                    Text("Call", maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = onWhatsApp,
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
-                    Text("WhatsApp")
+                    Text("WhatsApp", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
