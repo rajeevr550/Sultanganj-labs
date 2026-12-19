@@ -810,7 +810,7 @@
     const link = document.getElementById('githubApkLink');
     const hint = document.getElementById('githubApkHint');
     if (/^(www\.)?sultanganjlab\.online$/i.test(host)) {
-      link.href = 'https://github.com/Sultanganj-labs/Sultanganj-labs/actions';
+      link.href = 'https://github.com/rajeevr550/Sultanganj-labs/releases/latest/download/sultanganj-labs.apk';
       link.classList.remove('hidden');
       hint.classList.add('hidden');
       return;
