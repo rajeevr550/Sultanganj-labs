@@ -18,7 +18,6 @@
     { key: 'enableCallButtons', label: 'Call Centre Buttons', desc: 'Enable tel: call shortcuts across site' },
     { key: 'enableWhatsappButtons', label: 'WhatsApp Buttons', desc: 'Enable wa.me chat & booking buttons' },
     { key: 'enableMapButtons', label: 'Google Maps Buttons', desc: 'Enable Directions / Open Maps shortcuts' },
-    { key: 'showFooterAdminLink', label: 'Footer Admin Link', desc: 'Show subtle Admin link in website footer' },
   ];
 
   const THEME_PRESETS = {

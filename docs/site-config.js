@@ -99,7 +99,6 @@ window.SULTANGANJ_DEFAULT_CONFIG = {
     enableCallButtons: true,
     enableWhatsappButtons: true,
     enableMapButtons: true,
-    showFooterAdminLink: true,
   },
   localities: [
     'Station Road & Railway Chowk',

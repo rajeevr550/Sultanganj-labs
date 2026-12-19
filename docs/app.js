@@ -530,10 +530,6 @@
     document.getElementById('quickMapsLink').classList.toggle('hidden', !mapOn);
     document.getElementById('contactMapBtn').classList.toggle('hidden', !mapOn);
     document.getElementById('footerMapLink').classList.toggle('hidden', !mapOn);
-
-    const adminLinkOn = s.showFooterAdminLink !== false;
-    document.getElementById('footerAdminLink').classList.toggle('hidden', !adminLinkOn);
-    document.getElementById('footerAdminSep').classList.toggle('hidden', !adminLinkOn);
   }
 
   function switchTab(tabName) {
