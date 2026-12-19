@@ -102,6 +102,7 @@ fun SultanganjAppShell(
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val catalogState by viewModel.catalogState.collectAsStateWithLifecycle()
+    val liveConfig by viewModel.liveConfigState.collectAsStateWithLifecycle()
     val bookingsState by viewModel.bookingsState.collectAsStateWithLifecycle()
     val inquiriesState by viewModel.inquiriesState.collectAsStateWithLifecycle()
     val webBookingsState by viewModel.webBookingsState.collectAsStateWithLifecycle()
@@ -352,6 +353,7 @@ fun SultanganjAppShell(
 
                     when (selectedTab) {
                         AppTab.HOME -> HomeScreen(
+                            liveConfig = liveConfig,
                             selectedTestIds = catalogState.selectedTestIds,
                             onToggleTest = viewModel::toggleTestSelection,
                             onQuickBookTest = { testId ->
@@ -427,6 +429,7 @@ fun SultanganjAppShell(
                         )
 
                         AppTab.CONTACT -> ContactScreen(
+                            liveConfig = liveConfig,
                             defaultName = userDisplayName,
                             defaultPhone = userPhone,
                             inquiriesState = inquiriesState,
@@ -464,6 +467,7 @@ fun SultanganjAppShell(
 
     if (showBookingSheet) {
         OnlineBookingModalSheet(
+            liveConfig = liveConfig,
             defaultName = userDisplayName,
             defaultPhone = userPhone,
             selectedTests = catalogState.selectedTests,
@@ -499,6 +503,7 @@ fun SultanganjAppShell(
     val rescheduleTarget = bookingToReschedule
     if (rescheduleTarget != null) {
         RescheduleBookingSheet(
+            liveConfig = liveConfig,
             booking = rescheduleTarget,
             isSubmitting = isSubmitting,
             onSave = { date, slot, locality, address, type, notes ->

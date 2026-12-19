@@ -69,12 +69,15 @@ fun ContactScreen(
     isSubmitting: Boolean,
     onSubmitInquiry: (name: String, phone: String, locality: String, message: String, onDone: () -> Unit) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    liveConfig: com.example.data.model.LiveSiteConfig = com.example.data.model.LiveSiteConfig()
 ) {
     val context = LocalContext.current
     var name by remember(defaultName) { mutableStateOf(defaultName) }
     var phone by remember(defaultPhone) { mutableStateOf(defaultPhone) }
-    var selectedLocality by remember { mutableStateOf(SultanganjAreas.localities.first()) }
+    var selectedLocality by remember(liveConfig.localities) {
+        mutableStateOf(liveConfig.localities.firstOrNull() ?: SultanganjAreas.localities.first())
+    }
     var localityMenuExpanded by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
@@ -91,7 +94,7 @@ fun ContactScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = SultanganjAreas.CENTRE_NAME,
+                        text = liveConfig.centreName,
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -107,7 +110,7 @@ fun ContactScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = SultanganjAreas.CENTRE_ADDRESS,
+                            text = liveConfig.address,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -124,7 +127,7 @@ fun ContactScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "Open Daily: 8:00 AM – 8:00 PM (Home Visit 8 AM onwards)",
+                            text = "Open Daily: ${liveConfig.hours}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -136,14 +139,14 @@ fun ContactScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Helpline: ${SultanganjAreas.CENTRE_PHONE_DISPLAY}",
+                            text = "Helpline: ${liveConfig.phoneDisplay}",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
                         IconButton(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Sultanganj Helpline", SultanganjAreas.CENTRE_PHONE_DISPLAY))
+                                clipboard.setPrimaryClip(ClipData.newPlainText("Sultanganj Helpline", liveConfig.phoneDisplay))
                                 onShowMessage("Helpline number copied!")
                             }
                         ) {
@@ -160,7 +163,14 @@ fun ContactScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Button(
-                            onClick = { safeDialCentre(context, onShowMessage) },
+                            onClick = {
+                                safeDialCentre(
+                                    context = context,
+                                    phoneUri = liveConfig.phoneUri,
+                                    phoneDisplay = liveConfig.phoneDisplay,
+                                    onError = onShowMessage
+                                )
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -176,6 +186,7 @@ fun ContactScreen(
                                 safeOpenWhatsApp(
                                     context = context,
                                     message = "Namaste, mujhe Sultanganj blood collection centre se baat karni hai.",
+                                    whatsappNumber = liveConfig.whatsappNumber,
                                     onError = onShowMessage
                                 )
                             },
@@ -190,7 +201,13 @@ fun ContactScreen(
                             Text("WhatsApp")
                         }
                         OutlinedButton(
-                            onClick = { safeOpenSultanganjMap(context, onShowMessage) },
+                            onClick = {
+                                safeOpenSultanganjMap(
+                                    context = context,
+                                    mapsUrl = liveConfig.mapsUrl,
+                                    onError = onShowMessage
+                                )
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -270,7 +287,7 @@ fun ContactScreen(
                             expanded = localityMenuExpanded,
                             onDismissRequest = { localityMenuExpanded = false }
                         ) {
-                            SultanganjAreas.localities.forEach { area ->
+                            liveConfig.localities.forEach { area ->
                                 DropdownMenuItem(
                                     text = { Text(area) },
                                     onClick = {

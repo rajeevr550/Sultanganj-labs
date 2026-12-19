@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.R
 import com.example.data.model.BloodBooking
 import com.example.data.model.CallbackInquiry
+import com.example.data.model.LiveSiteConfig
 import com.example.data.model.Prescription
 import com.example.data.model.WebBooking
 import com.example.ui.screens.PreparedReportFile
@@ -559,6 +560,27 @@ class SultanganjLabRepository(
             handleFirestoreError(e, OperationType.WRITE, docPath)
             Result.failure(e)
         }
+    }
+
+    fun observeLiveSiteConfig(): Flow<LiveSiteConfig> = flow {
+        emitAll(
+            db.collection("site_config").document("public")
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) {
+                        LiveSiteConfig()
+                    } else {
+                        LiveSiteConfig.fromConfigJson(snapshot.getString("configJson"))
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    emit(LiveSiteConfig())
+                }
+        )
     }
 
     suspend fun deleteWebBooking(bookingId: String): Result<Unit> {

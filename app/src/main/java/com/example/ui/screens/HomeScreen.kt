@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.DiagnosticTest
 import com.example.data.model.SultanganjAreas
-import com.example.data.model.SultanganjDiagnosticCatalog
+import com.example.data.model.LiveSiteConfig
 import com.example.data.model.TestCategory
 
 @Composable
@@ -66,13 +66,14 @@ fun HomeScreen(
     onOpenCategory: (TestCategory) -> Unit,
     onOpenAllTests: () -> Unit,
     onOpenContact: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    liveConfig: LiveSiteConfig = LiveSiteConfig()
 ) {
     val context = LocalContext.current
-    val popularPackages = SultanganjDiagnosticCatalog.allTests.filter { it.isHealthPackage }
-    val popularIndividual = SultanganjDiagnosticCatalog.allTests.filter {
+    val popularPackages = liveConfig.tests.filter { it.isHealthPackage }
+    val popularIndividual = liveConfig.tests.filter {
         it.id in setOf("cbc", "thyroid_profile", "hba1c", "lft", "kft", "widal_typhoid")
-    }
+    }.ifEmpty { liveConfig.tests.filter { !it.isHealthPackage }.take(6) }
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
@@ -148,7 +149,13 @@ fun HomeScreen(
                                 )
                             }
                             FilledTonalButton(
-                                onClick = { safeDialCentre(context) },
+                                onClick = {
+                                    safeDialCentre(
+                                        context = context,
+                                        phoneUri = liveConfig.phoneUri,
+                                        phoneDisplay = liveConfig.phoneDisplay
+                                    )
+                                },
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .height(48.dp)
@@ -181,7 +188,8 @@ fun HomeScreen(
                     onClick = {
                         safeOpenWhatsApp(
                             context = context,
-                            message = "Namaste, mujhe Sultanganj me blood test book karna hai."
+                            message = "Namaste, mujhe Sultanganj me blood test book karna hai.",
+                            whatsappNumber = liveConfig.whatsappNumber
                         )
                     },
                     modifier = Modifier
@@ -192,7 +200,12 @@ fun HomeScreen(
                     icon = Icons.Filled.LocationOn,
                     label = "Lab Map",
                     sub = "Station Rd",
-                    onClick = { safeOpenSultanganjMap(context) },
+                    onClick = {
+                        safeOpenSultanganjMap(
+                            context = context,
+                            mapsUrl = liveConfig.mapsUrl
+                        )
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("home_map_tile")
@@ -200,7 +213,7 @@ fun HomeScreen(
                 QuickContactTile(
                     icon = Icons.Filled.Schedule,
                     label = "Centre Info",
-                    sub = "6AM–8PM",
+                    sub = "8AM–8PM",
                     onClick = onOpenContact,
                     modifier = Modifier
                         .weight(1f)
@@ -355,7 +368,7 @@ fun HomeScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = SultanganjAreas.localities.dropLast(1).joinToString(" • "),
+                        text = liveConfig.localities.let { if (it.size > 1) it.dropLast(1) else it }.joinToString(" • "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

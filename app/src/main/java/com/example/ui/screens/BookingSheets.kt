@@ -199,7 +199,8 @@ fun OnlineBookingModalSheet(
         timeSlot: String,
         notes: String?
     ) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    liveConfig: com.example.data.model.LiveSiteConfig = com.example.data.model.LiveSiteConfig()
 ) {
     BackHandler(onBack = onDismiss)
     var patientName by remember(defaultName) { mutableStateOf(defaultName) }
@@ -207,11 +208,17 @@ fun OnlineBookingModalSheet(
     var patientGender by remember { mutableStateOf("Male") }
     var phone by remember(defaultPhone) { mutableStateOf(defaultPhone) }
     var collectionType by remember { mutableStateOf("HOME") }
-    var selectedLocality by remember { mutableStateOf(SultanganjAreas.localities.first()) }
+    var selectedLocality by remember(liveConfig.localities) {
+        mutableStateOf(liveConfig.localities.firstOrNull() ?: SultanganjAreas.localities.first())
+    }
     var localityExpanded by remember { mutableStateOf(false) }
     var address by remember { mutableStateOf("") }
-    var preferredDate by remember { mutableStateOf(SultanganjAreas.dateOptions.first()) }
-    var timeSlot by remember { mutableStateOf(SultanganjAreas.timeSlots.first()) }
+    var preferredDate by remember(liveConfig.dateOptions) {
+        mutableStateOf(liveConfig.dateOptions.firstOrNull() ?: SultanganjAreas.dateOptions.first())
+    }
+    var timeSlot by remember(liveConfig.timeSlots) {
+        mutableStateOf(liveConfig.timeSlots.firstOrNull() ?: SultanganjAreas.timeSlots.first())
+    }
     var notes by remember { mutableStateOf("") }
 
     ModalBottomSheet(
@@ -384,7 +391,7 @@ fun OnlineBookingModalSheet(
                     expanded = localityExpanded,
                     onDismissRequest = { localityExpanded = false }
                 ) {
-                    SultanganjAreas.localities.forEach { area ->
+                    liveConfig.localities.forEach { area ->
                         DropdownMenuItem(
                             text = { Text(area) },
                             onClick = {
@@ -418,7 +425,7 @@ fun OnlineBookingModalSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState())
             ) {
-                SultanganjAreas.dateOptions.forEach { dateOpt ->
+                liveConfig.dateOptions.forEach { dateOpt ->
                     FilterChip(
                         selected = preferredDate == dateOpt,
                         onClick = { preferredDate = dateOpt },
@@ -432,7 +439,7 @@ fun OnlineBookingModalSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState())
             ) {
-                SultanganjAreas.timeSlots.forEach { slot ->
+                liveConfig.timeSlots.forEach { slot ->
                     FilterChip(
                         selected = timeSlot == slot,
                         onClick = { timeSlot = slot },
@@ -504,7 +511,8 @@ fun RescheduleBookingSheet(
         collectionType: String,
         notes: String?
     ) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    liveConfig: com.example.data.model.LiveSiteConfig = com.example.data.model.LiveSiteConfig()
 ) {
     BackHandler(onBack = onDismiss)
     var preferredDate by remember(booking.id) { mutableStateOf(booking.preferredDate) }
@@ -566,7 +574,7 @@ fun RescheduleBookingSheet(
                     expanded = localityExpanded,
                     onDismissRequest = { localityExpanded = false }
                 ) {
-                    SultanganjAreas.localities.forEach { area ->
+                    liveConfig.localities.forEach { area ->
                         DropdownMenuItem(
                             text = { Text(area) },
                             onClick = {
@@ -591,7 +599,7 @@ fun RescheduleBookingSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState())
             ) {
-                SultanganjAreas.dateOptions.forEach { dateOpt ->
+                liveConfig.dateOptions.forEach { dateOpt ->
                     FilterChip(
                         selected = preferredDate == dateOpt,
                         onClick = { preferredDate = dateOpt },
@@ -605,7 +613,7 @@ fun RescheduleBookingSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState())
             ) {
-                SultanganjAreas.timeSlots.forEach { slot ->
+                liveConfig.timeSlots.forEach { slot ->
                     FilterChip(
                         selected = timeSlot == slot,
                         onClick = { timeSlot = slot },

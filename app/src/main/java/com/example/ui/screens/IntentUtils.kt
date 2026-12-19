@@ -6,22 +6,30 @@ import android.content.Intent
 import android.net.Uri
 import com.example.data.model.SultanganjAreas
 
-fun safeDialCentre(context: Context, onError: (String) -> Unit = {}) {
-    val intent = Intent(Intent.ACTION_DIAL, Uri.parse(SultanganjAreas.CENTRE_PHONE_URI))
+fun safeDialCentre(
+    context: Context,
+    phoneUri: String = SultanganjAreas.CENTRE_PHONE_URI,
+    phoneDisplay: String = SultanganjAreas.CENTRE_PHONE_DISPLAY,
+    onError: (String) -> Unit = {}
+) {
+    val safeUri = if (phoneUri.startsWith("tel:")) phoneUri else "tel:$phoneUri"
+    val intent = Intent(Intent.ACTION_DIAL, Uri.parse(safeUri))
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        onError("Dialer not available. Call ${SultanganjAreas.CENTRE_PHONE_DISPLAY}")
+        onError("Dialer not available. Call $phoneDisplay")
     }
 }
 
 fun safeOpenWhatsApp(
     context: Context,
     message: String,
+    whatsappNumber: String = SultanganjAreas.CENTRE_WHATSAPP_NUMBER,
     onError: (String) -> Unit = {}
 ) {
+    val cleanNum = whatsappNumber.filter { it.isDigit() }.ifBlank { SultanganjAreas.CENTRE_WHATSAPP_NUMBER }
     val encoded = Uri.encode(message)
-    val uri = Uri.parse("https://wa.me/${SultanganjAreas.CENTRE_WHATSAPP_NUMBER}?text=$encoded")
+    val uri = Uri.parse("https://wa.me/$cleanNum?text=$encoded")
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
     } catch (_: ActivityNotFoundException) {
@@ -29,10 +37,18 @@ fun safeOpenWhatsApp(
     }
 }
 
-fun safeOpenSultanganjMap(context: Context, onError: (String) -> Unit = {}) {
-    val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse(SultanganjAreas.CENTRE_GEO_URI))
+fun safeOpenSultanganjMap(
+    context: Context,
+    mapsUrl: String = "https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213",
+    onError: (String) -> Unit = {}
+) {
+    val targetUri = if (mapsUrl.startsWith("https://") || mapsUrl.startsWith("http://") || mapsUrl.startsWith("geo:")) {
+        Uri.parse(mapsUrl)
+    } else {
+        Uri.parse(SultanganjAreas.CENTRE_GEO_URI)
+    }
     try {
-        context.startActivity(geoIntent)
+        context.startActivity(Intent(Intent.ACTION_VIEW, targetUri))
     } catch (_: ActivityNotFoundException) {
         val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213")
         try {

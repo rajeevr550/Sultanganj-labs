@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.model.BloodBooking
 import com.example.data.model.CallbackInquiry
 import com.example.data.model.DiagnosticTest
+import com.example.data.model.LiveSiteConfig
 import com.example.data.model.Prescription
 import com.example.data.model.SultanganjDiagnosticCatalog
 import com.example.data.model.TestCategory
@@ -43,6 +44,13 @@ class SultanganjLabViewModel(
     val isLabAdmin: Boolean = false
 ) : ViewModel() {
 
+    val liveConfigState: StateFlow<LiveSiteConfig> = repository.observeLiveSiteConfig()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = LiveSiteConfig()
+        )
+
     private val _searchQuery = MutableStateFlow("")
     private val _selectedCategory = MutableStateFlow(TestCategory.ALL)
     private val _fastingOnly = MutableStateFlow(false)
@@ -52,10 +60,12 @@ class SultanganjLabViewModel(
         _searchQuery,
         _selectedCategory,
         _fastingOnly,
-        _selectedTestIds
-    ) { query, category, fasting, selectedIds ->
+        _selectedTestIds,
+        liveConfigState
+    ) { query, category, fasting, selectedIds, liveConfig ->
+        val sourceTests = liveConfig.tests.ifEmpty { SultanganjDiagnosticCatalog.allTests }
         val trimmed = query.trim().lowercase()
-        val filtered = SultanganjDiagnosticCatalog.allTests.filter { test ->
+        val filtered = sourceTests.filter { test ->
             val matchesCategory = category == TestCategory.ALL || test.category == category
             val matchesFasting = !fasting || test.fastingRequired
             val matchesQuery = trimmed.isEmpty() ||
@@ -64,12 +74,12 @@ class SultanganjLabViewModel(
                 test.description.lowercase().contains(trimmed)
             matchesCategory && matchesFasting && matchesQuery
         }
-        val selectedTests = SultanganjDiagnosticCatalog.allTests.filter { it.id in selectedIds }
+        val selectedTests = sourceTests.filter { it.id in selectedIds }
         CatalogUiState(
             searchQuery = query,
             selectedCategory = category,
             fastingOnly = fasting,
-            selectedTestIds = selectedIds,
+            selectedTestIds = selectedIds.intersect(sourceTests.map { it.id }.toSet()),
             filteredTests = filtered,
             selectedTests = selectedTests,
             totalAmountInr = selectedTests.sumOf { it.priceInr }
