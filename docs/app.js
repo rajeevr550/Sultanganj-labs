@@ -512,9 +512,11 @@
       .map(
         (pc) => `
           <article class="feature-photo-card">
-            <img src="${escapeHtml(safeUrl(pc.imageUrl, 'assets/home-collection.jpg'))}" alt="${escapeHtml(pc.title)}" loading="lazy" />
+            <div class="feature-photo-media">
+              <img src="${escapeHtml(safeUrl(pc.imageUrl, 'assets/home-collection.jpg'))}" alt="${escapeHtml(pc.title)}" width="720" height="538" loading="lazy" decoding="async" />
+              <span class="chip chip-${escapeHtml(pc.chipTone || 'teal')} feature-photo-chip">${escapeHtml(pc.chip)}</span>
+            </div>
             <div class="feature-photo-body">
-              <span class="chip chip-${escapeHtml(pc.chipTone || 'teal')}">${escapeHtml(pc.chip)}</span>
               <h3>${escapeHtml(pc.title)}</h3>
               <p>${escapeHtml(pc.description)}</p>
               <button class="btn ${pc.action === 'book' ? 'btn-primary' : 'btn-outline'} btn-sm" type="button" data-card-action="${escapeHtml(pc.action || 'tests')}">
@@ -653,8 +655,6 @@
     const sep2 = document.getElementById('footerSep2');
     if (sep1) sep1.classList.toggle('hidden', !callOn || !waOn);
     if (sep2) sep2.classList.toggle('hidden', !waOn || !mapOn);
-
-    renderDynamicSections();
   }
 
   function renderDynamicSections() {
@@ -740,17 +740,71 @@
     }
   }
 
+  let allTestsDirty = true;
+  let cachedSearchConfigRef = null;
+  let cachedSearchLang = null;
+
+  function ensureTestSearchIndex(list) {
+    if (cachedSearchConfigRef === config && cachedSearchLang === state.lang) return;
+    for (let i = 0; i < list.length; i += 1) {
+      const t = list[i];
+      t._searchBlob = `${t.name || ''}\n${t.hint || ''}\n${t.desc || ''}\n${categoryLabel(t.category)}`.toLowerCase();
+    }
+    cachedSearchConfigRef = config;
+    cachedSearchLang = state.lang;
+  }
+
+  function renderAllTestsGrid() {
+    const filtered = getFilteredTests();
+    document.getElementById('allTestsGrid').innerHTML = filtered.map(renderTestCard).join('');
+    const labelUnit = state.lang === 'hi' ? 'जांच' : (filtered.length === 1 ? 'test' : 'tests');
+    document.getElementById('testsCountLabel').textContent = `${filtered.length} ${labelUnit}`;
+    document.getElementById('noTestsState').classList.toggle('hidden', filtered.length > 0);
+    allTestsDirty = false;
+  }
+
+  function scheduleAllTestsRender() {
+    allTestsDirty = true;
+    if (state.tab === 'tests') {
+      renderAllTestsGrid();
+      return;
+    }
+    const defer = window.requestIdleCallback || ((fn) => setTimeout(fn, 48));
+    defer(() => {
+      if (allTestsDirty) renderAllTestsGrid();
+    });
+  }
+
   function switchTab(tabName) {
     state.tab = tabName;
+    if (tabName === 'tests' && allTestsDirty) {
+      renderAllTestsGrid();
+    }
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
     document.querySelectorAll('[data-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tabName));
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (tabName === 'bookings') checkReportsForMyBookings(false);
   }
 
+  function syncCardSelectionInDom(testId, isSelected) {
+    const addLabel = tr('addBtn');
+    const selLabel = tr('selectedBtn');
+    document.querySelectorAll('[data-toggle-cart]').forEach((btn) => {
+      if (btn.dataset.toggleCart !== testId) return;
+      if (btn.classList.contains('btn')) {
+        btn.classList.toggle('btn-primary', isSelected);
+        btn.classList.toggle('btn-outline', !isSelected);
+        btn.textContent = isSelected ? selLabel : addLabel;
+        const card = btn.closest('.test-card');
+        if (card) card.classList.toggle('selected', isSelected);
+      }
+    });
+  }
+
   function toggleCart(testId) {
     const idx = state.cart.indexOf(testId);
     const test = activeTests().find((t) => t.id === testId);
+    let isNowSelected = idx === -1;
     if (idx === -1) {
       if (!test) return;
       state.cart.push(testId);
@@ -760,7 +814,7 @@
       if (test) showToast(state.lang === 'hi' ? `हटाया गया: ${test.name}` : `Removed: ${test.name}`);
     }
     saveJson(STORAGE_CART_KEY, state.cart);
-    renderAllCatalogs();
+    syncCardSelectionInDom(testId, isNowSelected);
     updateCartUI();
     renderBookingSummary();
   }
@@ -779,7 +833,7 @@
       : `<button type="button" class="btn btn-sm btn-outline" data-detail="${escapeHtml(test.id)}">${escapeHtml(tr('detailsBtn'))}</button>`;
 
     return `
-      <article class="test-card ${isSelected ? 'selected' : ''}">
+      <article class="test-card ${test.isPackage ? 'test-card--package ' : ''}${isSelected ? 'selected' : ''}">
         <div class="test-card-top" data-detail="${escapeHtml(test.id)}" role="button" tabindex="0">
           <div class="badge-row">
             ${pkgBadge}
@@ -825,16 +879,12 @@
 
   function getFilteredTests() {
     const q = state.search.trim().toLowerCase();
-    return activeTests().filter((t) => {
-      const catOk = state.category === 'ALL' || t.category === state.category;
-      if (!catOk) return false;
+    const list = activeTests();
+    if (q) ensureTestSearchIndex(list);
+    return list.filter((t) => {
+      if (state.category !== 'ALL' && t.category !== state.category) return false;
       if (!q) return true;
-      return (
-        String(t.name || '').toLowerCase().includes(q) ||
-        String(t.hint || '').toLowerCase().includes(q) ||
-        String(t.desc || '').toLowerCase().includes(q) ||
-        categoryLabel(t.category).toLowerCase().includes(q)
-      );
+      return (t._searchBlob || '').includes(q);
     });
   }
 
@@ -849,11 +899,7 @@
     const popularFallback = (popular.length > 0 ? popular : list.filter((t) => !t.isPackage)).slice(0, maxPopular);
     document.getElementById('homePopularTestsGrid').innerHTML = popularFallback.map(renderTestCard).join('');
 
-    const filtered = getFilteredTests();
-    document.getElementById('allTestsGrid').innerHTML = filtered.map(renderTestCard).join('');
-    const labelUnit = state.lang === 'hi' ? 'जांच' : (filtered.length === 1 ? 'test' : 'tests');
-    document.getElementById('testsCountLabel').textContent = `${filtered.length} ${labelUnit}`;
-    document.getElementById('noTestsState').classList.toggle('hidden', filtered.length > 0);
+    scheduleAllTestsRender();
   }
 
   function computeCollectionFee(subtotal, mode) {
@@ -1245,7 +1291,7 @@
     contentEl.innerHTML = `
       <div class="invoice-head">
         <div class="invoice-brand-row">
-          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" class="invoice-logo" />
+          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" class="invoice-logo" width="46" height="46" decoding="async" />
           <div>
             <h3>${escapeHtml(brandName)}</h3>
             <p class="small-muted">${escapeHtml(config.centre.address || '')}</p>
@@ -1566,24 +1612,28 @@
 
     const searchInput = document.getElementById('testSearchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
+    let searchDebounceTimer = null;
     searchInput.addEventListener('input', (e) => {
       state.search = e.target.value;
       clearBtn.classList.toggle('hidden', !state.search);
-      renderAllCatalogs();
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(renderAllTestsGrid, 85);
     });
     clearBtn.addEventListener('click', () => {
+      clearTimeout(searchDebounceTimer);
       state.search = '';
       searchInput.value = '';
       clearBtn.classList.add('hidden');
-      renderAllCatalogs();
+      renderAllTestsGrid();
     });
     document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      clearTimeout(searchDebounceTimer);
       state.search = '';
       state.category = 'ALL';
       searchInput.value = '';
       clearBtn.classList.add('hidden');
       renderCategoryChips();
-      renderAllCatalogs();
+      renderAllTestsGrid();
     });
 
     document.getElementById('categoryChips').addEventListener('click', (e) => {
@@ -1591,7 +1641,7 @@
       if (!chip) return;
       state.category = chip.dataset.category;
       renderCategoryChips();
-      renderAllCatalogs();
+      renderAllTestsGrid();
     });
 
     document.addEventListener('click', (e) => {
@@ -2101,18 +2151,37 @@
   }
 
   let lastLiveConfigVersion = 0;
+  let lastAppliedConfigRaw = (() => {
+    try {
+      return localStorage.getItem(STORAGE_CONFIG_KEY) || '';
+    } catch {
+      return '';
+    }
+  })();
+
+  function fetchWithTimeout(url, options = {}, timeoutMs = 7000) {
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  }
 
   async function fetchLiveServerConfig() {
     try {
       const url = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DB_ID}/documents/site_config/public`;
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await fetchWithTimeout(url, { cache: 'no-store' }, 7000);
       if (!res.ok) return;
       const json = await res.json();
       const rawJson = json?.fields?.configJson?.stringValue;
       const ver = Number(json?.fields?.version?.integerValue || 0);
       if (!rawJson || (ver > 0 && ver === lastLiveConfigVersion)) return;
+      if (rawJson === lastAppliedConfigRaw) {
+        if (ver > 0) lastLiveConfigVersion = ver;
+        return;
+      }
       const parsed = JSON.parse(rawJson);
       if (!parsed || typeof parsed !== 'object') return;
+      lastAppliedConfigRaw = rawJson;
       config = mergeConfig(window.SULTANGANJ_DEFAULT_CONFIG, parsed);
       saveJson(STORAGE_CONFIG_KEY, parsed);
       if (ver > 0) lastLiveConfigVersion = ver;
@@ -2137,6 +2206,8 @@
   updateBookingsUI();
   bindEvents();
   fetchLiveServerConfig();
-  checkReportsForMyBookings(false);
+  if (state.bookings.some((b) => b.reportKey)) {
+    checkReportsForMyBookings(false);
+  }
   handleReportHash();
 })();

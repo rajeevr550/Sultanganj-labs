@@ -24,8 +24,12 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261220c" />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
+  <link rel="preload" as="image" href="assets/hero.jpg" fetchpriority="high" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261220e" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -97,7 +101,7 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <button class="brand" id="brandHomeBtn" type="button" aria-label="Go to Home">
-        <img src="assets/logo.jpg" alt="Sultanganj Labs logo" class="brand-logo" id="brandLogoImg" />
+        <img src="assets/logo.jpg" alt="Sultanganj Labs logo" class="brand-logo" id="brandLogoImg" width="42" height="42" decoding="async" />
         <div class="brand-text">
           <span class="brand-title" id="brandTitleText">Sultanganj Labs</span>
           <span class="brand-sub" id="brandSubText">Pin 813213 · Bhagalpur</span>
@@ -160,10 +164,18 @@
             </div>
           </div>
           <div class="hero-media">
-            <img src="assets/hero.jpg" alt="Sultanganj Labs diagnostic centre" class="hero-img" id="heroImg" />
+            <img src="assets/hero.jpg" alt="Sultanganj Labs diagnostic centre" class="hero-img" id="heroImg" width="799" height="446" fetchpriority="high" decoding="async" />
+            <div class="hero-verified-chip" aria-hidden="true">
+              <span class="verified-dot"></span> Verified Lab · 813213
+            </div>
             <div class="hero-location-tag">
-              <strong id="heroLocTitle">Station Road, Sultanganj</strong>
-              <span id="heroLocSub">Near Referral Hospital Gate · 813213</span>
+              <div class="hero-loc-pin" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <div>
+                <strong id="heroLocTitle">Station Road, Sultanganj</strong>
+                <span id="heroLocSub">Near Referral Hospital Gate · 813213</span>
+              </div>
             </div>
           </div>
         </div>
@@ -823,7 +835,7 @@
         <span class="designer-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         </span>
-        <span class="designer-label">Designed By:-</span>
+        <span class="designer-label">Developed By:-</span>
         <strong class="designer-name">Er.R.Ranjan</strong>
       </span>
     </div>
@@ -831,7 +843,7 @@
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="site-config.js?v=20261220c"></script>
-  <script src="app.js?v=20261220c"></script>
+  <script defer src="site-config.js?v=20261220e"></script>
+  <script defer src="app.js?v=20261220e"></script>
 </body>
 </html>

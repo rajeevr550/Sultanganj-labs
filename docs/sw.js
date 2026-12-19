@@ -1,14 +1,16 @@
-const CACHE_NAME = 'sultanganj-labs-v5';
+const CACHE_NAME = 'sultanganj-labs-v6';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css',
-  './site-config.js',
-  './app.js',
+  './styles.css?v=20261220e',
+  './site-config.js?v=20261220e',
+  './app.js?v=20261220e',
   './manifest.webmanifest',
   './assets/logo.jpg',
   './assets/hero.jpg',
+  './assets/home-collection.jpg',
+  './assets/health-checkup.jpg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,10 +29,36 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+function staleWhileRevalidate(req, event) {
+  return caches.match(req).then((cached) => {
+    const networkFetch = fetch(req)
+      .then((res) => {
+        if (res && (res.status === 200 || res.type === 'opaque')) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => null);
+
+    if (cached) {
+      if (event && event.waitUntil) event.waitUntil(networkFetch);
+      return cached;
+    }
+    return networkFetch.then((res) => res || caches.match('./index.html'));
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // Cache Google Fonts stylesheets & woff2 with Stale-While-Revalidate for instant typography
+  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
+    event.respondWith(staleWhileRevalidate(req, event));
+    return;
+  }
 
   // Never cache Firestore/Auth/admin requests so live bookings, configs & reports stay fresh
   if (
@@ -43,15 +71,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
-  );
+  // HTML navigations stay Network-First so new deployments appear immediately
+  const isNavigation =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('.html');
+
+  if (isNavigation) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Static CSS, JS, and images load instantaneously via Stale-While-Revalidate
+  event.respondWith(staleWhileRevalidate(req, event));
 });
