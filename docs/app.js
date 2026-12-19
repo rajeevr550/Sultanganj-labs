@@ -807,13 +807,19 @@
 
   function detectGitHubApkLink() {
     const host = window.location.hostname;
+    const link = document.getElementById('githubApkLink');
+    const hint = document.getElementById('githubApkHint');
+    if (/^(www\.)?sultanganjlab\.online$/i.test(host)) {
+      link.href = 'https://github.com/Sultanganj-labs/Sultanganj-labs/actions';
+      link.classList.remove('hidden');
+      hint.classList.add('hidden');
+      return;
+    }
     const match = host.match(/^([^.]+)\.github\.io$/i);
     if (!match) return;
     const owner = match[1];
     const segs = window.location.pathname.split('/').filter(Boolean);
     const repo = segs[0] || `${owner}.github.io`;
-    const link = document.getElementById('githubApkLink');
-    const hint = document.getElementById('githubApkHint');
     link.href = `https://github.com/${owner}/${repo}/actions`;
     link.classList.remove('hidden');
     hint.classList.add('hidden');
