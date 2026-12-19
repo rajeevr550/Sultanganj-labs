@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A6C74" />
+  <title>Super Admin Panel — Sultanganj Labs</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- Optional Local PIN Lock Screen -->
+  <div class="pin-overlay hidden" id="pinOverlay" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="pin-card">
+      <img src="assets/logo.jpg" alt="Sultanganj Labs" class="pin-logo" />
+      <h1 id="pinTitle">Admin Lock</h1>
+      <p>Enter your local browser PIN to open the Super Admin Panel.</p>
+      <form id="pinUnlockForm" novalidate>
+        <input type="password" id="pinUnlockInput" inputmode="numeric" maxlength="12" placeholder="Enter PIN" autocomplete="current-password" required />
+        <p class="form-error hidden" id="pinUnlockError"></p>
+        <button class="btn btn-primary full-width" type="submit">Unlock Panel</button>
+      </form>
+      <a class="btn-link" href="index.html">← Back to Website</a>
+    </div>
+  </div>
+
+  <div class="admin-shell">
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
+      <div class="sidebar-brand">
+        <img src="assets/logo.jpg" alt="Sultanganj Labs" id="adminBrandLogo" />
+        <div>
+          <strong id="adminBrandName">Sultanganj Labs</strong>
+          <span>Super Admin Panel</span>
+        </div>
+        <button class="mobile-close-btn" id="closeSidebarBtn" type="button" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="snav-btn active" data-panel="dashboard" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="snav-btn" data-panel="tests" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v2H9z"/><path d="M10 5v6.5L5.2 19a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 11.5V5"/></svg>
+          <span>Tests &amp; Packages</span>
+          <span class="snav-pill" id="navTestCount">0</span>
+        </button>
+        <button class="snav-btn" data-panel="branding" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span>Page &amp; Branding</span>
+        </button>
+        <button class="snav-btn" data-panel="lists" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Categories &amp; Areas</span>
+        </button>
+        <button class="snav-btn" data-panel="features" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="5" width="22" height="14" rx="7"/><circle cx="16" cy="12" r="3"/></svg>
+          <span>Sections &amp; Toggles</span>
+        </button>
+        <button class="snav-btn" data-panel="bookings" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Bookings</span>
+          <span class="snav-pill coral" id="navBookingCount">0</span>
+        </button>
+        <button class="snav-btn" data-panel="publish" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Publish &amp; Backup</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="btn btn-outline full-width btn-sm" href="index.html" target="_blank" rel="noopener noreferrer">Open Live Site ↗</a>
+        <button class="btn btn-primary full-width btn-sm" id="sidebarDownloadConfigBtn" type="button">Download site-config.js</button>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button class="hamburger-btn" id="openSidebarBtn" type="button" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 id="panelTitle">Dashboard</h1>
+            <span class="save-status" id="saveStatus">All changes saved locally in browser</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a class="btn btn-outline btn-sm" href="index.html">Preview Page</a>
+          <button class="btn btn-primary btn-sm" id="topbarDownloadBtn" type="button">Export Config</button>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <div class="notice-strip">
+          <strong>Live Preview vs GitHub Publish:</strong> Every edit saves instantly in this browser so you can preview it on <code>index.html</code>. To make changes live for <strong>all visitors on GitHub Pages</strong>, go to <strong>Publish &amp; Backup</strong> → download <code>site-config.js</code> and replace <code>docs/site-config.js</code> on GitHub.
+        </div>
+
+        <!-- DASHBOARD -->
+        <section class="panel active" id="panel-dashboard">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2>Quick Actions</h2>
+              </div>
+              <div class="quick-actions-grid">
+                <button class="qa-btn" id="qaAddTest" type="button">+ Add New Test</button>
+                <button class="qa-btn" id="qaAddPackage" type="button">+ Add Health Package</button>
+                <button class="qa-btn" id="qaEditHero" type="button">Edit Hero &amp; Banner</button>
+                <button class="qa-btn" id="qaEditContact" type="button">Edit Phone / Address</button>
+                <button class="qa-btn" id="qaManageAreas" type="button">Edit Sultanganj Wards</button>
+                <button class="qa-btn" id="qaManageBookings" type="button">Manage Bookings</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Quick Announcement Banner</h2>
+              </div>
+              <form id="quickAnnounceForm" class="stack-form">
+                <label class="switch-row">
+                  <span>Show Announcement Banner on Site</span>
+                  <input type="checkbox" id="qaAnnEnabled" />
+                  <span class="switch-ui" aria-hidden="true"></span>
+                </label>
+                <label class="field">
+                  <span>Banner Tone</span>
+                  <select id="qaAnnTone">
+                    <option value="info">Info (Teal)</option>
+                    <option value="success">Offer / Good News (Green)</option>
+                    <option value="warning">Notice (Amber)</option>
+                    <option value="urgent">Urgent Alert (Red)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Banner Text</span>
+                  <input type="text" id="qaAnnText" maxlength="180" placeholder="e.g. Free sugar test camp this Sunday!" />
+                </label>
+                <button class="btn btn-primary btn-sm" type="submit">Save Banner</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Recent Bookings</h2>
+              <button class="btn-link" type="button" data-go="bookings">View all →</button>
+            </div>
+            <div id="dashboardRecentBookings"></div>
+          </div>
+        </section>
+
+        <!-- TESTS & PACKAGES -->
+        <section class="panel" id="panel-tests">
+          <div class="toolbar">
+            <input type="search" id="adminTestSearch" class="search-input" placeholder="Search tests by name, Hindi hint, or ID..." />
+            <select id="adminTestCatFilter" class="select-input"></select>
+            <select id="adminTestTypeFilter" class="select-input">
+              <option value="ALL">All Types</option>
+              <option value="TESTS">Single Tests</option>
+              <option value="PACKAGES">Health Packages</option>
+              <option value="POPULAR">Popular on Home</option>
+              <option value="HIDDEN">Hidden / Disabled</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="addTestBtn" type="button">+ Add Test / Package</button>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Test / Package</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Report</th>
+                    <th>Flags</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminTestsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE & BRANDING -->
+        <section class="panel" id="panel-branding">
+          <form id="brandingForm" class="stack-lg">
+            <div class="card">
+              <div class="card-head"><h2>Brand &amp; Theme Colors</h2></div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Brand Name</span>
+                  <input type="text" id="brName" maxlength="50" required />
+                </label>
+                <label class="field">
+                  <span>Brand Subtitle (below name)</span>
+                  <input type="text" id="brSubtitle" maxlength="60" />
+                </label>
+                <label class="field">
+                  <span>Logo Image Path / URL</span>
+                  <input type="text" id="brLogo" maxlength="300" />
+                </label>
+                <label class="field">
+                  <span>Footer Address / Tagline</span>
+                  <input type="text" id="brFooter" maxlength="200" />
+                </label>
+              </div>
+              <div class="color-row">
+                <label class="color-field">
+                  <span>Primary Teal</span>
+                  <input type="color" id="thPrimary" />
+                </label>
+                <label class="color-field">
+                  <span>Primary Dark</span>
+                  <input type="color" id="thPrimaryDark" />
+                </label>
+                <label class="color-field">
+                  <span>Accent / Badge</span>
+                  <input type="color" id="thAccent" />
+                </label>
+                <label class="color-field">
+                  <span>WhatsApp Green</span>
+                  <input type="color" id="thWhatsapp" />
+                </label>
+                <label class="color-field">
+                  <span>Page Background</span>
+                  <input type="color" id="thBg" />
+                </label>
+              </div>
+              <div class="preset-row">
+                <span class="small-label">Presets:</span>
+                <button class="preset-chip" type="button" data-preset="teal">Clinical Teal</button>
+                <button class="preset-chip" type="button" data-preset="royal">Royal Blue</button>
+                <button class="preset-chip" type="button" data-preset="emerald">Emerald Health</button>
+                <button class="preset-chip" type="button" data-preset="crimson">Ruby Care</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Hero Section</h2></div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Live Status Badge</span>
+                  <input type="text" id="hrBadge" maxlength="80" />
+                </label>
+                <label class="field">
+                  <span>Hero Image Path / URL</span>
+                  <input type="text" id="hrImage" maxlength="300" />
+                </label>
+                <label class="field">
+                  <span>Headline Prefix</span>
+                  <input type="text" id="hrTitlePrefix" maxlength="100" />
+                </label>
+                <label class="field">
+                  <span>Headline Highlight Word</span>
+                  <input type="text" id="hrTitleAccent" maxlength="50" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Hero Description</span>
+                <textarea id="hrDesc" rows="2" maxlength="300"></textarea>
+              </label>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Primary Button Text</span>
+                  <input type="text" id="hrCta1" maxlength="40" />
+                </label>
+                <label class="field">
+                  <span>Secondary Button Text</span>
+                  <input type="text" id="hrCta2" maxlength="40" />
+                </label>
+                <label class="field">
+                  <span>Photo Overlay Title</span>
+                  <input type="text" id="hrLocTitle" maxlength="60" />
+                </label>
+                <label class="field">
+                  <span>Photo Overlay Subtitle</span>
+                  <input type="text" id="hrLocSub" maxlength="80" />
+                </label>
+              </div>
+              <div class="form-grid-3">
+                <label class="field"><span>Stat 1 Value</span><input type="text" id="hrStat1Val" maxlength="20" /></label>
+                <label class="field"><span>Stat 2 Value</span><input type="text" id="hrStat2Val" maxlength="20" /></label>
+                <label class="field"><span>Stat 3 Value</span><input type="text" id="hrStat3Val" maxlength="20" /></label>
+                <label class="field"><span>Stat 1 Label</span><input type="text" id="hrStat1Lbl" maxlength="30" /></label>
+                <label class="field"><span>Stat 2 Label</span><input type="text" id="hrStat2Lbl" maxlength="30" /></label>
+                <label class="field"><span>Stat 3 Label</span><input type="text" id="hrStat3Lbl" maxlength="30" /></label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Contact &amp; Centre Details</h2></div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Centre Full Name</span>
+                  <input type="text" id="ctName" maxlength="100" />
+                </label>
+                <label class="field">
+                  <span>Phone Display Text</span>
+                  <input type="text" id="ctPhoneDisplay" maxlength="24" />
+                </label>
+                <label class="field">
+                  <span>Phone Dial URI (e.g. +919801234567)</span>
+                  <input type="text" id="ctPhoneDigits" maxlength="20" />
+                </label>
+                <label class="field">
+                  <span>WhatsApp Digits (no +, e.g. 919801234567)</span>
+                  <input type="text" id="ctWhatsapp" maxlength="16" />
+                </label>
+                <label class="field">
+                  <span>Daily Hours</span>
+                  <input type="text" id="ctHours" maxlength="100" />
+                </label>
+                <label class="field">
+                  <span>Service Pin Code Label</span>
+                  <input type="text" id="ctPin" maxlength="80" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Full Address</span>
+                <textarea id="ctAddress" rows="2" maxlength="240"></textarea>
+              </label>
+              <label class="field">
+                <span>Google Maps URL</span>
+                <input type="url" id="ctMapsUrl" maxlength="300" />
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Feature Photo Cards</h2></div>
+              <div id="photoCardsEditor" class="stack-form"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Android APK Banner</h2></div>
+              <div class="form-grid-2">
+                <label class="field"><span>Title</span><input type="text" id="apkTitle" maxlength="80" /></label>
+                <label class="field"><span>Button Text</span><input type="text" id="apkBtnText" maxlength="40" /></label>
+                <label class="field"><span>Hint Text (when not on GitHub Pages)</span><input type="text" id="apkHint" maxlength="100" /></label>
+                <label class="field"><span>Custom APK Download URL (optional)</span><input type="url" id="apkUrl" maxlength="300" placeholder="Leave blank to auto-link GitHub Actions" /></label>
+              </div>
+              <label class="field"><span>Description</span><textarea id="apkDesc" rows="2" maxlength="200"></textarea></label>
+            </div>
+
+            <div class="sticky-save-bar">
+              <span>Update branding, hero, contact, cards &amp; theme colors</span>
+              <button class="btn btn-primary" type="submit">Save All Page Changes</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- CATEGORIES & AREAS -->
+        <section class="panel" id="panel-lists">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2>Test Categories</h2></div>
+              <form id="addCategoryForm" class="inline-add-form">
+                <input type="text" id="newCatLabel" maxlength="40" placeholder="Category name (e.g. Women Health)" required />
+                <button class="btn btn-primary btn-sm" type="submit">+ Add</button>
+              </form>
+              <ul class="manage-list" id="categoriesManageList"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Sultanganj Localities / Wards</h2></div>
+              <form id="addLocalityForm" class="inline-add-form">
+                <input type="text" id="newLocalityInput" maxlength="70" placeholder="Add ward or locality name..." required />
+                <button class="btn btn-primary btn-sm" type="submit">+ Add</button>
+              </form>
+              <ul class="manage-list" id="localitiesManageList"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Collection Time Slots</h2></div>
+              <form id="addSlotForm" class="inline-add-form">
+                <input type="text" id="newSlotInput" maxlength="50" placeholder="e.g. 6:00 PM - 8:00 PM" required />
+                <button class="btn btn-primary btn-sm" type="submit">+ Add</button>
+              </form>
+              <ul class="manage-list" id="slotsManageList"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Booking Date Options</h2></div>
+              <form id="addDateForm" class="inline-add-form">
+                <input type="text" id="newDateInput" maxlength="40" placeholder="e.g. This Sunday" required />
+                <button class="btn btn-primary btn-sm" type="submit">+ Add</button>
+              </form>
+              <ul class="manage-list" id="datesManageList"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTIONS & TOGGLES -->
+        <section class="panel" id="panel-features">
+          <div class="card">
+            <div class="card-head">
+              <h2>Full Page Feature &amp; Section Controls</h2>
+              <p class="muted">Turn any section or feature ON/OFF instantly across your website.</p>
+            </div>
+            <div class="toggles-grid" id="sectionTogglesGrid"></div>
+          </div>
+        </section>
+
+        <!-- BOOKINGS MANAGER -->
+        <section class="panel" id="panel-bookings">
+          <div class="toolbar">
+            <input type="search" id="adminBookingSearch" class="search-input" placeholder="Search patient, mobile, or booking ID..." />
+            <select id="adminBookingStatusFilter" class="select-input">
+              <option value="ALL">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Sample Collected">Sample Collected</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+            <button class="btn btn-outline btn-sm" id="exportBookingsCsvBtn" type="button">Export CSV</button>
+            <button class="btn btn-danger-ghost btn-sm" id="clearCompletedBookingsBtn" type="button">Clear Completed</button>
+          </div>
+          <div id="adminBookingsList" class="stack-form"></div>
+          <div class="empty-card hidden" id="adminBookingsEmpty">
+            <h3>No bookings match your filter</h3>
+            <p>Bookings created on this browser from <code>index.html</code> will appear here for management.</p>
+          </div>
+        </section>
+
+        <!-- PUBLISH & BACKUP -->
+        <section class="panel" id="panel-publish">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2>Publish Live to GitHub Pages</h2></div>
+              <p class="muted">
+                GitHub Pages hosts static files, so edits here first save in your browser. Follow these 2 steps to update the website for everyone:
+              </p>
+              <ol class="steps-list">
+                <li>Click <strong>Download site-config.js</strong> below.</li>
+                <li>Open your GitHub repo → <code>docs/</code> → upload/replace <code>site-config.js</code> and commit. GitHub Pages automatically redeploys in ~1 minute.</li>
+              </ol>
+              <div class="btn-row">
+                <button class="btn btn-primary" id="downloadSiteConfigBtn" type="button">Download site-config.js</button>
+                <button class="btn btn-outline" id="copySiteConfigBtn" type="button">Copy Code</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>JSON Backup &amp; Restore</h2></div>
+              <p class="muted">Save a full backup of your configuration or restore it on another phone/computer.</p>
+              <div class="btn-row">
+                <button class="btn btn-outline" id="downloadJsonBtn" type="button">Download JSON Backup</button>
+                <label class="btn btn-outline file-btn">
+                  Import JSON Backup
+                  <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Local Device Admin PIN (Optional)</h2></div>
+              <p class="muted">
+                Locks <code>admin.html</code> inside this browser only (stored as a SHA-256 hash in localStorage). This is a convenience lock, not server authentication.
+              </p>
+              <form id="pinManageForm" class="stack-form" novalidate>
+                <label class="field">
+                  <span>New 4–12 Digit PIN</span>
+                  <input type="password" id="newPinInput" inputmode="numeric" maxlength="12" placeholder="Enter new PIN" autocomplete="new-password" />
+                </label>
+                <div class="btn-row">
+                  <button class="btn btn-primary btn-sm" type="submit">Set / Update PIN</button>
+                  <button class="btn btn-danger-ghost btn-sm hidden" id="removePinBtn" type="button">Remove PIN Lock</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card danger-zone">
+              <div class="card-head"><h2>Reset to Default Data</h2></div>
+              <p class="muted">Clears all local browser overrides and reloads the original <code>docs/site-config.js</code> defaults.</p>
+              <button class="btn btn-danger" id="resetDefaultsBtn" type="button">Reset Entire Site to Defaults</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Test Modal -->
+  <div class="modal-backdrop hidden" id="testEditorModal" role="dialog" aria-modal="true" aria-labelledby="testEditorTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="testEditorTitle">Add New Test / Package</h2>
+        <button class="modal-close" type="button" data-close="testEditorModal" aria-label="Close">✕</button>
+      </div>
+      <form id="testEditorForm" class="stack-form">
+        <input type="hidden" id="teOriginalId" />
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Test / Package Name *</span>
+            <input type="text" id="teName" maxlength="90" required placeholder="e.g. Vitamin B12 Test" />
+          </label>
+          <label class="field">
+            <span>Category *</span>
+            <select id="teCategory" required></select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Hindi Hint / Short Subtitle *</span>
+          <input type="text" id="teHint" maxlength="100" required placeholder="e.g. Nerve kamzori / jhunjhuni janch" />
+        </label>
+        <div class="form-grid-3">
+          <label class="field">
+            <span>Price (₹) *</span>
+            <input type="number" id="tePrice" min="1" max="100000" required />
+          </label>
+          <label class="field">
+            <span>Parameters *</span>
+            <input type="number" id="teParams" min="1" max="500" value="1" required />
+          </label>
+          <label class="field">
+            <span>Report Time *</span>
+            <input type="text" id="teReport" maxlength="40" required placeholder="Same Day" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Sample Type *</span>
+          <input type="text" id="teSample" maxlength="50" required placeholder="Blood (Serum)" />
+        </label>
+        <label class="field">
+          <span>Full Description / Preparation Info *</span>
+          <textarea id="teDesc" rows="3" maxlength="320" required></textarea>
+        </label>
+        <div class="check-grid">
+          <label class="check-item"><input type="checkbox" id="teFasting" /> <span>Fasting Required</span></label>
+          <label class="check-item"><input type="checkbox" id="teIsPackage" /> <span>Health Package</span></label>
+          <label class="check-item"><input type="checkbox" id="tePopular" /> <span>Show in Popular on Home</span></label>
+          <label class="check-item"><input type="checkbox" id="teActive" checked /> <span>Visible on Website</span></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" type="button" data-close="testEditorModal">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Test</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Generic Inline Edit Item Modal -->
+  <div class="modal-backdrop hidden" id="itemEditModal" role="dialog" aria-modal="true" aria-labelledby="itemEditTitle">
+    <div class="modal-sheet modal-sm">
+      <div class="modal-header">
+        <h2 id="itemEditTitle">Edit Item</h2>
+        <button class="modal-close" type="button" data-close="itemEditModal" aria-label="Close">✕</button>
+      </div>
+      <form id="itemEditForm" class="stack-form">
+        <label class="field">
+          <span id="itemEditLabel">Value</span>
+          <input type="text" id="itemEditInput" maxlength="80" required />
+        </label>
+        <div class="modal-actions">
+          <button class="btn btn-outline" type="button" data-close="itemEditModal">Cancel</button>
+          <button class="btn btn-primary" type="submit">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="adminToast" role="status" aria-live="polite"></div>
+
+  <script src="site-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

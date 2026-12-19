@@ -1,124 +1,54 @@
 (() => {
   'use strict';
 
-  const CENTRE = {
-    name: 'Sultanganj Diagnostic & Blood Collection Centre',
-    phoneDisplay: '+91 98012 34567',
-    whatsappNumber: '919801234567',
-    address: 'Station Road, Near Referral Hospital Gate, Sultanganj, Bhagalpur, Bihar - 813213',
-  };
-
-  const LOCALITIES = [
-    'Station Road & Railway Chowk',
-    'Ajgaibinath Mandir Road & Ganga Ghat',
-    'Chowk Bazar & Main Market',
-    'Referral Hospital & Krishi Bazar',
-    'Abjuganj',
-    'Akbarnagar Road',
-    'Tilakpur & Mirhatti',
-    'Kumarpur & Maheshpur',
-    'Masdi & Bhawanathpur',
-    'Other Sultanganj Ward (813213)',
-  ];
-
-  const TIME_SLOTS = [
-    '6:00 AM - 8:00 AM (Fasting)',
-    '8:00 AM - 10:00 AM',
-    '10:00 AM - 12:00 PM',
-    '12:00 PM - 2:00 PM',
-    '4:00 PM - 6:00 PM',
-  ];
-
-  const DATE_OPTIONS = ['Today', 'Tomorrow', 'Day After Tomorrow'];
-
-  const CATEGORIES = [
-    { key: 'ALL', label: 'All Tests' },
-    { key: 'PACKAGES', label: 'Full Body Packages' },
-    { key: 'BLOOD', label: 'Blood & CBC' },
-    { key: 'DIABETES', label: 'Diabetes' },
-    { key: 'LIVER_KIDNEY', label: 'Liver & Kidney' },
-    { key: 'THYROID', label: 'Thyroid & Vitamins' },
-    { key: 'FEVER_INFECTION', label: 'Fever & Infection' },
-    { key: 'HEART_LIPID', label: 'Heart & Lipid' },
-  ];
-
-  const TESTS = [
-    // Packages
-    { id: 'pkg_full_body', name: 'Sultanganj Sampoorna Health Package', hint: 'Poora Shareer Janch (74 Parameters)', category: 'PACKAGES', price: 1299, sample: 'Blood + Urine', report: 'Same Day (6 PM)', fasting: true, params: 74, desc: 'Includes CBC, LFT, KFT, Lipid Profile, Thyroid (T3/T4/TSH), HbA1c, Fasting Sugar, Calcium, Iron & Urine Routine.', isPackage: true },
-    { id: 'pkg_fever_complete', name: 'Complete Fever Panel (Bukhar Janch)', hint: 'CBC + Typhoid + Malaria + Dengue + Urine', category: 'PACKAGES', price: 999, sample: 'Blood + Urine', report: '4–6 Hours', fasting: false, params: 34, desc: 'Essential fever diagnostic panel covering CBC, Widal/Typhidot, Malaria Antigen, Dengue NS1, and Urine R/M.', isPackage: true },
-    { id: 'pkg_anc_pregnancy', name: 'ANC Pregnancy Profile (Garbhavastha Janch)', hint: 'CBC + Blood Group + Sugar + TSH + VDRL + HIV + HBsAg', category: 'PACKAGES', price: 1150, sample: 'Blood + Urine', report: 'Same Day', fasting: false, params: 32, desc: 'Complete antenatal checkup recommended for expecting mothers in Sultanganj.', isPackage: true },
-    { id: 'pkg_senior_wellness', name: 'Senior Citizen Care Package', hint: 'Diabetes + Heart + Kidney + Liver + Vit D + B12', category: 'PACKAGES', price: 1699, sample: 'Blood + Urine', report: 'Same Day', fasting: true, params: 82, desc: 'Comprehensive screening for BP, diabetes, bone strength, thyroid, liver, and kidney health.', isPackage: true },
-    { id: 'pkg_diabetic_care', name: 'Diabetes Care Combo', hint: 'HbA1c + Fasting Sugar + KFT + Lipid + Urine Micro', category: 'PACKAGES', price: 899, sample: 'Blood + Urine', report: 'Same Day', fasting: true, params: 28, desc: 'Track 3-month blood sugar control along with kidney and cholesterol protection.', isPackage: true },
-
-    // Blood & CBC
-    { id: 'cbc', name: 'Complete Blood Count (CBC)', hint: 'Hb, RBC, WBC, Platelets (Khoon ki janch)', category: 'BLOOD', price: 250, sample: 'Blood (EDTA)', report: '2–3 Hours', fasting: false, params: 24, desc: 'Evaluates hemoglobin, red/white blood cells, and platelet count for infection, anemia, and weakness.' },
-    { id: 'hemoglobin', name: 'Hemoglobin (Hb)', hint: 'Khoon ki kami (Anemia) janch', category: 'BLOOD', price: 100, sample: 'Blood (EDTA)', report: '2 Hours', fasting: false, params: 1, desc: 'Quick hemoglobin estimation to check anemia and fatigue.' },
-    { id: 'esr', name: 'ESR (Erythrocyte Sedimentation Rate)', hint: 'Shareer me sujan / infection janch', category: 'BLOOD', price: 120, sample: 'Blood (EDTA)', report: '2 Hours', fasting: false, params: 1, desc: 'Detects inflammation and chronic infection activity.' },
-    { id: 'blood_group', name: 'Blood Group & Rh Typing', hint: 'Blood Group (ABO & Rh)', category: 'BLOOD', price: 100, sample: 'Blood', report: '1 Hour', fasting: false, params: 2, desc: 'Determines your ABO blood group and Rh factor.' },
-    { id: 'platelet_count', name: 'Platelet Count', hint: 'Platelets janch (Dengue / Bukhar)', category: 'BLOOD', price: 150, sample: 'Blood (EDTA)', report: '2 Hours', fasting: false, params: 1, desc: 'Urgent platelet count check for viral fever and dengue monitoring.' },
-    { id: 'iron_ferritin', name: 'Iron Studies & Serum Ferritin', hint: 'Iron ki kami aur TIBC janch', category: 'BLOOD', price: 650, sample: 'Blood (Serum)', report: 'Same Day', fasting: true, params: 4, desc: 'Measures serum iron, TIBC, transferrin saturation, and stored ferritin.' },
-
-    // Diabetes
-    { id: 'fbs', name: 'Fasting Blood Sugar (FBS)', hint: 'Khali pet sugar ki janch', category: 'DIABETES', price: 80, sample: 'Blood (Fluoride)', report: '2 Hours', fasting: true, params: 1, desc: 'Measures blood glucose after 8–10 hours overnight fasting.' },
-    { id: 'ppbs', name: 'Post Prandial Blood Sugar (PPBS)', hint: 'Khana khane ke 2 ghante baad sugar', category: 'DIABETES', price: 80, sample: 'Blood (Fluoride)', report: '2 Hours', fasting: false, params: 1, desc: 'Measures blood sugar exactly 2 hours after a meal.' },
-    { id: 'rbs', name: 'Random Blood Sugar (RBS)', hint: 'Kisi bhi samay sugar janch', category: 'DIABETES', price: 80, sample: 'Blood', report: '1 Hour', fasting: false, params: 1, desc: 'Instant blood sugar level check at any time of day.' },
-    { id: 'hba1c', name: 'HbA1c (Glycated Hemoglobin)', hint: '3 mahine ka average sugar', category: 'DIABETES', price: 450, sample: 'Blood (EDTA)', report: 'Same Day', fasting: false, params: 2, desc: 'Gold-standard 90-day average blood glucose control test.' },
-    { id: 'insulin_fasting', name: 'Fasting Serum Insulin', hint: 'Insulin resistance janch', category: 'DIABETES', price: 550, sample: 'Blood (Serum)', report: 'Same Day', fasting: true, params: 1, desc: 'Measures fasting insulin levels to assess metabolic and PCOD insulin resistance.' },
-
-    // Liver & Kidney
-    { id: 'lft', name: 'Liver Function Test (LFT)', hint: 'Piliya (Jaundice), SGOT, SGPT, Bilirubin', category: 'LIVER_KIDNEY', price: 450, sample: 'Blood (Serum)', report: '4 Hours', fasting: false, params: 11, desc: 'Includes Bilirubin Total/Direct/Indirect, SGOT, SGPT, ALP, Total Protein, Albumin & Globulin.' },
-    { id: 'kft', name: 'Kidney Function Test (KFT / RFT)', hint: 'Urea, Creatinine, Uric Acid, Electrolytes', category: 'LIVER_KIDNEY', price: 500, sample: 'Blood (Serum)', report: '4 Hours', fasting: false, params: 10, desc: 'Checks Blood Urea, Creatinine, Uric Acid, BUN, Sodium, Potassium, Chloride & Calcium.' },
-    { id: 'creatinine', name: 'Serum Creatinine', hint: 'Kidney filtration janch', category: 'LIVER_KIDNEY', price: 150, sample: 'Blood (Serum)', report: '3 Hours', fasting: false, params: 1, desc: 'Key indicator for kidney filtration health.' },
-    { id: 'uric_acid', name: 'Serum Uric Acid', hint: 'Jodon me dard / Gathiya janch', category: 'LIVER_KIDNEY', price: 160, sample: 'Blood (Serum)', report: '3 Hours', fasting: false, params: 1, desc: 'Screens for gout, joint pain, and uric acid kidney stones.' },
-    { id: 'urine_rm', name: 'Urine Routine & Microscopy (Urine R/M)', hint: 'Peshab ki poori janch (UTI / Sugar)', category: 'LIVER_KIDNEY', price: 120, sample: 'Urine', report: '2 Hours', fasting: false, params: 16, desc: 'Checks urinary tract infection, pus cells, protein, sugar, and crystals.' },
-    { id: 'urine_culture', name: 'Urine Culture & Sensitivity', hint: 'UTI bacteria aur sahi dawa ki janch', category: 'LIVER_KIDNEY', price: 500, sample: 'Urine (Sterile)', report: '48 Hours', fasting: false, params: 1, desc: 'Identifies exact bacteria causing urinary infection and effective antibiotics.' },
-
-    // Thyroid & Vitamins
-    { id: 'thyroid_profile', name: 'Thyroid Profile (Total T3, T4, TSH)', hint: 'Thyroid ki poori janch', category: 'THYROID', price: 450, sample: 'Blood (Serum)', report: 'Same Day', fasting: false, params: 3, desc: 'Complete thyroid gland assessment including Total T3, Total T4, and TSH.' },
-    { id: 'tsh_ultra', name: 'TSH Ultra-Sensitive', hint: 'Thyroid screening TSH', category: 'THYROID', price: 250, sample: 'Blood (Serum)', report: 'Same Day', fasting: false, params: 1, desc: 'Primary screening test for hypothyroidism or hyperthyroidism.' },
-    { id: 'vitamin_d', name: 'Vitamin D (25-OH)', hint: 'Haddi aur kamzori janch', category: 'THYROID', price: 850, sample: 'Blood (Serum)', report: 'Same Day', fasting: false, params: 1, desc: 'Measures Vitamin D3 levels for bone pain, immunity, and muscle strength.' },
-    { id: 'vitamin_b12', name: 'Vitamin B12', hint: 'Nerve kamzori / jhunjhuni janch', category: 'THYROID', price: 650, sample: 'Blood (Serum)', report: 'Same Day', fasting: false, params: 1, desc: 'Evaluates Vitamin B12 deficiency causing tingling, fatigue, or memory issues.' },
-    { id: 'calcium_serum', name: 'Serum Calcium', hint: 'Calcium level janch', category: 'THYROID', price: 150, sample: 'Blood (Serum)', report: '3 Hours', fasting: false, params: 1, desc: 'Checks total blood calcium levels.' },
-    { id: 'beta_hcg', name: 'Beta-hCG (Serum Pregnancy Test)', hint: 'Confirm pregnancy blood test', category: 'THYROID', price: 550, sample: 'Blood (Serum)', report: '4 Hours', fasting: false, params: 1, desc: 'Quantitative pregnancy confirmation hormone test.' },
-
-    // Fever & Infection
-    { id: 'widal_typhoid', name: 'Typhoid (Widal + Typhidot IgM/IgG)', hint: 'Miyadi bukhar (Typhoid) janch', category: 'FEVER_INFECTION', price: 350, sample: 'Blood (Serum)', report: '3 Hours', fasting: false, params: 2, desc: 'Accurate typhoid fever detection combining Widal and rapid Typhidot card test.' },
-    { id: 'dengue_panel', name: 'Dengue Profile (NS1 + IgM + IgG)', hint: 'Dengue fever janch', category: 'FEVER_INFECTION', price: 750, sample: 'Blood (Serum)', report: '3 Hours', fasting: false, params: 3, desc: 'Early and late phase Dengue detection.' },
-    { id: 'malaria_antigen', name: 'Malaria Antigen & Slide (MP)', hint: 'Thand lag kar bukhar (Malaria)', category: 'FEVER_INFECTION', price: 250, sample: 'Blood (EDTA)', report: '2 Hours', fasting: false, params: 2, desc: 'Detects P. vivax and P. falciparum malaria parasites.' },
-    { id: 'crp', name: 'CRP (C-Reactive Protein)', hint: 'Tez infection aur sujan janch', category: 'FEVER_INFECTION', price: 350, sample: 'Blood (Serum)', report: '3 Hours', fasting: false, params: 1, desc: 'Quantitative inflammation marker for acute bacterial or viral infection.' },
-    { id: 'viral_markers', name: 'Viral Screen (HIV I/II, HBsAg, HCV)', hint: 'Operation / Pre-surgery viral janch', category: 'FEVER_INFECTION', price: 750, sample: 'Blood (Serum)', report: '4 Hours', fasting: false, params: 3, desc: 'Pre-operative and routine screening for HIV, Hepatitis B, and Hepatitis C.' },
-    { id: 'ra_aso', name: 'RA Factor & ASO Titre', hint: 'Gathiya aur jodon ke dard ki janch', category: 'FEVER_INFECTION', price: 550, sample: 'Blood (Serum)', report: '4 Hours', fasting: false, params: 2, desc: 'Screens for rheumatoid arthritis and post-streptococcal joint pain.' },
-
-    // Heart & Lipid
-    { id: 'lipid_profile', name: 'Lipid Profile (Cholesterol)', hint: 'Cholesterol, HDL, LDL, Triglycerides', category: 'HEART_LIPID', price: 450, sample: 'Blood (Serum)', report: '4 Hours', fasting: true, params: 8, desc: 'Measures Total Cholesterol, HDL, LDL, VLDL, and Triglycerides for heart health.' },
-    { id: 'troponin_i', name: 'Troponin-I (Cardiac Emergency)', hint: 'Seene me dard / Heart attack marker', category: 'HEART_LIPID', price: 950, sample: 'Blood (Serum)', report: '2 Hours (Urgent)', fasting: false, params: 1, desc: 'Rapid cardiac marker for chest pain evaluation.' },
-    { id: 'd_dimer', name: 'D-Dimer', hint: 'Khoon thakka (Clot) janch', category: 'HEART_LIPID', price: 950, sample: 'Blood (Citrate)', report: 'Same Day', fasting: false, params: 1, desc: 'Screens for abnormal blood clotting.' },
-    { id: 'ecg_home', name: 'Home ECG (12-Lead)', hint: 'Ghar par ECG dil ki janch', category: 'HEART_LIPID', price: 350, sample: 'Portable ECG', report: 'Instant Print / PDF', fasting: false, params: 12, desc: 'Portable 12-lead ECG performed at your Sultanganj doorstep or lab centre.' },
-  ];
-
-  const POPULAR_IDS = ['cbc', 'thyroid_profile', 'hba1c', 'lft', 'kft', 'lipid_profile'];
+  const STORAGE_CONFIG_KEY = 'sultanganj_labs_site_config_v1';
   const STORAGE_BOOKINGS_KEY = 'sultanganj_labs_bookings_v1';
   const STORAGE_CART_KEY = 'sultanganj_labs_cart_v1';
 
-  const state = {
-    tab: 'home',
-    category: 'ALL',
-    search: '',
-    cart: loadJson(STORAGE_CART_KEY, []),
-    bookings: loadJson(STORAGE_BOOKINGS_KEY, []),
-    collectionMode: 'Home Sample Collection',
-    detailTestId: null,
-    lastSlipText: '',
-  };
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
 
-  function loadJson(key, fallback) {
+  function mergeConfig(base, override) {
+    if (!override || typeof override !== 'object') return clone(base);
+    return {
+      ...clone(base),
+      ...clone(override),
+      branding: { ...base.branding, ...(override.branding || {}) },
+      theme: { ...base.theme, ...(override.theme || {}) },
+      announcement: { ...base.announcement, ...(override.announcement || {}) },
+      hero: { ...base.hero, ...(override.hero || {}) },
+      centre: { ...base.centre, ...(override.centre || {}) },
+      apkBanner: { ...base.apkBanner, ...(override.apkBanner || {}) },
+      sections: { ...base.sections, ...(override.sections || {}) },
+      photoCards: Array.isArray(override.photoCards) ? clone(override.photoCards) : clone(base.photoCards),
+      localities: Array.isArray(override.localities) ? clone(override.localities) : clone(base.localities),
+      timeSlots: Array.isArray(override.timeSlots) ? clone(override.timeSlots) : clone(base.timeSlots),
+      dateOptions: Array.isArray(override.dateOptions) ? clone(override.dateOptions) : clone(base.dateOptions),
+      categories: Array.isArray(override.categories) ? clone(override.categories) : clone(base.categories),
+      tests: Array.isArray(override.tests) ? clone(override.tests) : clone(base.tests),
+    };
+  }
+
+  function loadConfig() {
+    const base = window.SULTANGANJ_DEFAULT_CONFIG;
+    try {
+      const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
+      if (!raw) return clone(base);
+      return mergeConfig(base, JSON.parse(raw));
+    } catch {
+      return clone(base);
+    }
+  }
+
+  function loadJsonArray(key) {
     try {
       const raw = localStorage.getItem(key);
-      if (!raw) return fallback;
+      if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : fallback;
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
-      return fallback;
+      return [];
     }
   }
 
@@ -139,22 +69,46 @@
       .replace(/'/g, '&#39;');
   }
 
+  function safeUrl(url, fallback = '') {
+    const trimmed = String(url ?? '').trim();
+    if (!trimmed) return fallback;
+    if (/^(https?:\/\/|assets\/|\.\/)/i.test(trimmed)) return trimmed;
+    return fallback;
+  }
+
+  const config = loadConfig();
+  const activeTests = () => config.tests.filter((t) => t.active !== false);
+
+  const state = {
+    tab: 'home',
+    category: 'ALL',
+    search: '',
+    cart: loadJsonArray(STORAGE_CART_KEY),
+    bookings: loadJsonArray(STORAGE_BOOKINGS_KEY),
+    collectionMode: 'Home Sample Collection',
+    detailTestId: null,
+    lastSlipText: '',
+  };
+
   function categoryLabel(key) {
-    const found = CATEGORIES.find((c) => c.key === key);
+    if (key === 'ALL') return 'All Tests';
+    const found = config.categories.find((c) => c.key === key);
     return found ? found.label : key;
   }
 
   function getSelectedTests() {
-    const validIds = new Set(TESTS.map((t) => t.id));
-    return state.cart
-      .filter((id) => validIds.has(id))
-      .map((id) => TESTS.find((t) => t.id === id))
-      .filter(Boolean);
+    const map = new Map(activeTests().map((t) => [t.id, t]));
+    return state.cart.map((id) => map.get(id)).filter(Boolean);
+  }
+
+  function whatsappUrl(message) {
+    const digits = String(config.centre.whatsappNumber || '919801234567').replace(/\D/g, '');
+    return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
   }
 
   function formatSlip(booking) {
     const lines = [
-      'Sultanganj Labs — Booking Slip',
+      `${config.branding.name || 'Sultanganj Labs'} — Booking Slip`,
       `Booking ID: ${booking.id}`,
       `Patient: ${booking.patientName}`,
       `Mobile: ${booking.phone}`,
@@ -165,21 +119,15 @@
       lines.push(`Locality: ${booking.locality}`);
       lines.push(`Address: ${booking.address}`);
     } else {
-      lines.push(`Centre: ${CENTRE.address}`);
+      lines.push(`Centre: ${config.centre.address}`);
     }
     lines.push('Tests:');
-    booking.tests.forEach((t) => {
+    (booking.tests || []).forEach((t) => {
       lines.push(`- ${t.name} (₹${t.price})`);
     });
     lines.push(`Total: ₹${booking.total}`);
-    if (booking.notes) {
-      lines.push(`Notes: ${booking.notes}`);
-    }
+    if (booking.notes) lines.push(`Notes: ${booking.notes}`);
     return lines.join('\n');
-  }
-
-  function whatsappUrl(message) {
-    return `https://wa.me/${CENTRE.whatsappNumber}?text=${encodeURIComponent(message)}`;
   }
 
   let toastTimer = null;
@@ -218,6 +166,156 @@
     document.body.removeChild(ta);
   }
 
+  function applyThemeAndContent() {
+    const r = document.documentElement.style;
+    if (config.theme.primaryColor) r.setProperty('--teal', config.theme.primaryColor);
+    if (config.theme.primaryDark) r.setProperty('--teal-dark', config.theme.primaryDark);
+    if (config.theme.accentColor) r.setProperty('--coral', config.theme.accentColor);
+    if (config.theme.whatsappColor) r.setProperty('--whatsapp', config.theme.whatsappColor);
+    if (config.theme.backgroundColor) r.setProperty('--bg', config.theme.backgroundColor);
+    const metaTheme = document.getElementById('metaThemeColor');
+    if (metaTheme && config.theme.primaryColor) metaTheme.setAttribute('content', config.theme.primaryColor);
+
+    // Branding
+    const brandName = config.branding.name || 'Sultanganj Labs';
+    document.title = `${brandName} — Blood Collection & Diagnostics`;
+    document.getElementById('brandTitleText').textContent = brandName;
+    document.getElementById('brandSubText').textContent = config.branding.subtitle || '';
+    document.getElementById('footerBrandName').textContent = brandName;
+    document.getElementById('footerTagline').textContent = config.branding.footerTagline || config.centre.address;
+    document.getElementById('contactHeading').textContent = `Contact ${brandName}`;
+    const logoUrl = safeUrl(config.branding.logoUrl, 'assets/logo.jpg');
+    document.getElementById('brandLogoImg').src = logoUrl;
+    document.getElementById('faviconLink').href = logoUrl;
+
+    // Announcement banner
+    const annEl = document.getElementById('announcementBar');
+    const showAnn = config.sections.showAnnouncement !== false && config.announcement.enabled && config.announcement.text;
+    annEl.classList.toggle('hidden', !showAnn);
+    if (showAnn) {
+      annEl.className = `announcement-bar tone-${config.announcement.tone || 'info'}`;
+      annEl.textContent = config.announcement.text;
+    }
+
+    // Hero
+    document.getElementById('heroBadgeText').textContent = config.hero.badge || '';
+    document.getElementById('heroTitlePrefix').textContent = config.hero.titlePrefix || '';
+    document.getElementById('heroTitleAccent').textContent = config.hero.titleAccent || '';
+    document.getElementById('heroDescText').textContent = config.hero.description || '';
+    document.getElementById('heroBookBtn').textContent = config.hero.primaryCta || 'Book Home Collection';
+    document.getElementById('heroBrowseBtn').textContent = config.hero.secondaryCta || 'Browse All Tests';
+    document.getElementById('heroImg').src = safeUrl(config.hero.imageUrl, 'assets/hero.jpg');
+    document.getElementById('heroLocTitle').textContent = config.hero.locationTitle || '';
+    document.getElementById('heroLocSub').textContent = config.hero.locationSub || '';
+    document.getElementById('heroStat1Val').textContent = config.hero.stat1Value || `${activeTests().length}+`;
+    document.getElementById('heroStat1Lbl').textContent = config.hero.stat1Label || '';
+    document.getElementById('heroStat2Val').textContent = config.hero.stat2Value || '';
+    document.getElementById('heroStat2Lbl').textContent = config.hero.stat2Label || '';
+    document.getElementById('heroStat3Val').textContent = config.hero.stat3Value || '';
+    document.getElementById('heroStat3Lbl').textContent = config.hero.stat3Label || '';
+
+    // Centre Contact
+    const telHref = `tel:${String(config.centre.phoneDigits || '+919801234567').replace(/[^\d+]/g, '')}`;
+    const mapsUrl = safeUrl(config.centre.mapsUrl, 'https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213');
+    const waIntro = whatsappUrl(`Namaste ${brandName}, mujhe blood test ki jankari chahiye.`);
+
+    document.getElementById('centreNameHeading').textContent = config.centre.name || brandName;
+    document.getElementById('centreAddressText').textContent = config.centre.address || '';
+    document.getElementById('contactSubheading').textContent = config.branding.subtitle || config.centre.pinCode || '';
+    document.getElementById('centreHoursText').textContent = config.centre.hours || '';
+    document.getElementById('centrePinText').textContent = config.centre.pinCode || '';
+    document.getElementById('bookingModalSub').textContent = config.branding.subtitle || config.centre.pinCode || '';
+
+    document.getElementById('quickCallSub').textContent = config.centre.phoneDisplay || '';
+    document.getElementById('topCallBtn').href = telHref;
+    document.getElementById('quickCallTile').href = telHref;
+    document.getElementById('contactCallBtn').href = telHref;
+    document.getElementById('centrePhoneLink').href = telHref;
+    document.getElementById('centrePhoneLink').textContent = config.centre.phoneDisplay || '';
+    document.getElementById('footerPhoneLink').href = telHref;
+    document.getElementById('footerPhoneLink').textContent = config.centre.phoneDisplay || '';
+
+    document.getElementById('quickWhatsappLink').href = waIntro;
+    document.getElementById('contactWaBtn').href = waIntro;
+    document.getElementById('footerWaLink').href = waIntro;
+
+    document.getElementById('quickMapsLink').href = mapsUrl;
+    document.getElementById('contactMapBtn').href = mapsUrl;
+    document.getElementById('footerMapLink').href = mapsUrl;
+
+    // Photo cards
+    const pcGrid = document.getElementById('homePhotoCardsGrid');
+    pcGrid.innerHTML = (config.photoCards || [])
+      .map(
+        (pc) => `
+          <article class="feature-photo-card">
+            <img src="${escapeHtml(safeUrl(pc.imageUrl, 'assets/home-collection.jpg'))}" alt="${escapeHtml(pc.title)}" loading="lazy" />
+            <div class="feature-photo-body">
+              <span class="chip chip-${escapeHtml(pc.chipTone || 'teal')}">${escapeHtml(pc.chip)}</span>
+              <h3>${escapeHtml(pc.title)}</h3>
+              <p>${escapeHtml(pc.description)}</p>
+              <button class="btn ${pc.action === 'book' ? 'btn-primary' : 'btn-outline'} btn-sm" type="button" data-card-action="${escapeHtml(pc.action || 'tests')}">
+                ${escapeHtml(pc.buttonText || 'Learn More')}
+              </button>
+            </div>
+          </article>
+        `
+      )
+      .join('');
+
+    // APK Banner
+    document.getElementById('apkTitle').textContent = config.apkBanner.title || '';
+    document.getElementById('apkDesc').textContent = config.apkBanner.description || '';
+    const apkLink = document.getElementById('githubApkLink');
+    const apkHint = document.getElementById('githubApkHint');
+    apkLink.textContent = config.apkBanner.buttonText || 'Download APK';
+    apkHint.textContent = config.apkBanner.hintText || '';
+    if (config.apkBanner.customUrl) {
+      apkLink.href = safeUrl(config.apkBanner.customUrl);
+      apkLink.classList.remove('hidden');
+      apkHint.classList.add('hidden');
+    } else {
+      detectGitHubApkLink();
+    }
+
+    // Section & Feature toggles
+    const s = config.sections;
+    document.getElementById('sectionHero').classList.toggle('hidden', s.showHero === false);
+    document.getElementById('sectionQuickTiles').classList.toggle('hidden', s.showQuickTiles === false);
+    document.getElementById('sectionPackages').classList.toggle('hidden', s.showPackages === false);
+    document.getElementById('homePhotoCardsGrid').classList.toggle('hidden', s.showPhotoCards === false);
+    document.getElementById('sectionPopularTests').classList.toggle('hidden', s.showPopularTests === false);
+    document.getElementById('apkBanner').classList.toggle('hidden', s.showApkBanner === false);
+    document.getElementById('callbackCardSection').classList.toggle('hidden', s.showCallbackForm === false);
+
+    const bookOn = s.enableBooking !== false;
+    document.getElementById('topCartBtn').classList.toggle('hidden', !bookOn);
+    document.getElementById('heroBookBtn').classList.toggle('hidden', !bookOn);
+    document.getElementById('desktopBookingsNav').classList.toggle('hidden', !bookOn);
+    document.getElementById('mobileBookingsNav').classList.toggle('hidden', !bookOn);
+    document.getElementById('detailModalFooter').classList.toggle('hidden', !bookOn);
+
+    const callOn = s.enableCallButtons !== false;
+    document.getElementById('topCallBtn').classList.toggle('hidden', !callOn);
+    document.getElementById('quickCallTile').classList.toggle('hidden', !callOn);
+    document.getElementById('contactCallBtn').classList.toggle('hidden', !callOn);
+    document.getElementById('footerPhoneLink').classList.toggle('hidden', !callOn);
+
+    const waOn = s.enableWhatsappButtons !== false;
+    document.getElementById('quickWhatsappLink').classList.toggle('hidden', !waOn);
+    document.getElementById('contactWaBtn').classList.toggle('hidden', !waOn);
+    document.getElementById('footerWaLink').classList.toggle('hidden', !waOn);
+
+    const mapOn = s.enableMapButtons !== false;
+    document.getElementById('quickMapsLink').classList.toggle('hidden', !mapOn);
+    document.getElementById('contactMapBtn').classList.toggle('hidden', !mapOn);
+    document.getElementById('footerMapLink').classList.toggle('hidden', !mapOn);
+
+    const adminLinkOn = s.showFooterAdminLink !== false;
+    document.getElementById('footerAdminLink').classList.toggle('hidden', !adminLinkOn);
+    document.getElementById('footerAdminSep').classList.toggle('hidden', !adminLinkOn);
+  }
+
   function switchTab(tabName) {
     state.tab = tabName;
     document.querySelectorAll('.tab-panel').forEach((p) => {
@@ -231,10 +329,11 @@
 
   function toggleCart(testId) {
     const idx = state.cart.indexOf(testId);
-    const test = TESTS.find((t) => t.id === testId);
+    const test = activeTests().find((t) => t.id === testId);
     if (idx === -1) {
+      if (!test) return;
       state.cart.push(testId);
-      if (test) showToast(`Added: ${test.name}`);
+      showToast(`Added: ${test.name}`);
     } else {
       state.cart.splice(idx, 1);
       if (test) showToast(`Removed: ${test.name}`);
@@ -254,6 +353,10 @@
       ? '<span class="chip chip-coral">Package</span>'
       : `<span class="chip chip-teal">${escapeHtml(categoryLabel(test.category))}</span>`;
 
+    const actionBtn = config.sections.enableBooking !== false
+      ? `<button type="button" class="btn btn-sm ${isSelected ? 'btn-primary' : 'btn-outline'}" data-toggle-cart="${escapeHtml(test.id)}">${isSelected ? '✓ Selected' : '+ Add'}</button>`
+      : `<button type="button" class="btn btn-sm btn-outline" data-detail="${escapeHtml(test.id)}">Details</button>`;
+
     return `
       <article class="test-card ${isSelected ? 'selected' : ''}">
         <div class="test-card-top" data-detail="${escapeHtml(test.id)}" role="button" tabindex="0">
@@ -270,63 +373,59 @@
         </div>
         <div class="test-card-footer">
           <div class="price-block">
-            <span class="price-value">₹${test.price}</span>
+            <span class="price-value">₹${Number(test.price) || 0}</span>
             <span class="price-label">${escapeHtml(test.sample)}</span>
           </div>
-          <button
-            type="button"
-            class="btn btn-sm ${isSelected ? 'btn-primary' : 'btn-outline'}"
-            data-toggle-cart="${escapeHtml(test.id)}"
-          >
-            ${isSelected ? '✓ Selected' : '+ Add'}
-          </button>
+          ${actionBtn}
         </div>
       </article>
     `;
   }
 
   function renderCategoryChips() {
+    const allCats = [{ key: 'ALL', label: 'All Tests' }, ...config.categories];
     const container = document.getElementById('categoryChips');
-    container.innerHTML = CATEGORIES.map(
-      (cat) => `
-        <button
-          type="button"
-          class="cat-chip ${state.category === cat.key ? 'active' : ''}"
-          data-category="${cat.key}"
-          role="tab"
-          aria-selected="${state.category === cat.key}"
-        >
-          ${escapeHtml(cat.label)}
-        </button>
-      `
-    ).join('');
+    container.innerHTML = allCats
+      .map(
+        (cat) => `
+          <button
+            type="button"
+            class="cat-chip ${state.category === cat.key ? 'active' : ''}"
+            data-category="${escapeHtml(cat.key)}"
+            role="tab"
+            aria-selected="${state.category === cat.key}"
+          >
+            ${escapeHtml(cat.label)}
+          </button>
+        `
+      )
+      .join('');
   }
 
   function getFilteredTests() {
     const q = state.search.trim().toLowerCase();
-    return TESTS.filter((t) => {
+    return activeTests().filter((t) => {
       const catOk = state.category === 'ALL' || t.category === state.category;
       if (!catOk) return false;
       if (!q) return true;
       return (
-        t.name.toLowerCase().includes(q) ||
-        t.hint.toLowerCase().includes(q) ||
-        t.desc.toLowerCase().includes(q) ||
+        String(t.name || '').toLowerCase().includes(q) ||
+        String(t.hint || '').toLowerCase().includes(q) ||
+        String(t.desc || '').toLowerCase().includes(q) ||
         categoryLabel(t.category).toLowerCase().includes(q)
       );
     });
   }
 
   function renderAllCatalogs() {
-    // Home packages
-    const pkgs = TESTS.filter((t) => t.isPackage).slice(0, 3);
+    const list = activeTests();
+    const pkgs = list.filter((t) => t.isPackage).slice(0, 3);
     document.getElementById('homePackagesGrid').innerHTML = pkgs.map(renderTestCard).join('');
 
-    // Home popular tests
-    const popular = POPULAR_IDS.map((id) => TESTS.find((t) => t.id === id)).filter(Boolean);
-    document.getElementById('homePopularTestsGrid').innerHTML = popular.map(renderTestCard).join('');
+    const popular = list.filter((t) => t.popular);
+    const popularFallback = popular.length > 0 ? popular : list.filter((t) => !t.isPackage).slice(0, 6);
+    document.getElementById('homePopularTestsGrid').innerHTML = popularFallback.map(renderTestCard).join('');
 
-    // Filtered catalog
     const filtered = getFilteredTests();
     document.getElementById('allTestsGrid').innerHTML = filtered.map(renderTestCard).join('');
     document.getElementById('testsCountLabel').textContent = `${filtered.length} test${filtered.length === 1 ? '' : 's'}`;
@@ -336,13 +435,20 @@
   function updateCartUI() {
     const selected = getSelectedTests();
     const count = selected.length;
-    const total = selected.reduce((sum, t) => sum + t.price, 0);
+    const total = selected.reduce((sum, t) => sum + (Number(t.price) || 0), 0);
 
     document.getElementById('topCartCount').textContent = String(count);
     const bar = document.getElementById('floatingCartBar');
-    bar.classList.toggle('hidden', count === 0);
+    bar.classList.toggle('hidden', count === 0 || config.sections.enableBooking === false);
     document.getElementById('cartBarCount').textContent = `${count} test${count === 1 ? '' : 's'} selected`;
     document.getElementById('cartBarTotal').textContent = `₹${total}`;
+  }
+
+  function statusBadgeClass(status) {
+    if (status === 'Confirmed' || status === 'Completed') return 'chip-green';
+    if (status === 'Sample Collected') return 'chip-teal';
+    if (status === 'Cancelled') return 'chip-coral';
+    return 'chip-amber';
   }
 
   function updateBookingsUI() {
@@ -366,17 +472,18 @@
     listEl.innerHTML = state.bookings
       .map((bk) => {
         const slip = formatSlip(bk);
-        const testChips = bk.tests
-          .map((t) => `<span class="chip chip-muted">${escapeHtml(t.name)} (₹${t.price})</span>`)
+        const st = bk.status || 'Pending';
+        const testChips = (bk.tests || [])
+          .map((t) => `<span class="chip chip-muted">${escapeHtml(t.name)} (₹${Number(t.price) || 0})</span>`)
           .join('');
         return `
           <article class="booking-card">
             <div class="booking-head">
               <div>
-                <span class="chip chip-green">Saved Request</span>
+                <span class="chip ${statusBadgeClass(st)}">${escapeHtml(st)}</span>
                 <h3>${escapeHtml(bk.patientName)} · ${escapeHtml(bk.id)}</h3>
               </div>
-              <strong class="price-value">₹${bk.total}</strong>
+              <strong class="price-value">₹${Number(bk.total) || 0}</strong>
             </div>
             <div class="booking-tests">${testChips}</div>
             <div class="booking-meta">
@@ -386,7 +493,7 @@
               ${bk.mode === 'Home Sample Collection' ? `<div><strong>Area:</strong> ${escapeHtml(bk.locality)}</div>` : ''}
             </div>
             <div class="action-btn-group">
-              <a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappUrl(slip))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+              ${config.sections.enableWhatsappButtons !== false ? `<a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappUrl(slip))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>` : ''}
               <button class="btn btn-outline btn-sm" type="button" data-copy-booking="${escapeHtml(bk.id)}">Copy Slip</button>
               <button class="btn btn-danger-ghost btn-sm" type="button" data-delete-booking="${escapeHtml(bk.id)}">Remove</button>
             </div>
@@ -407,13 +514,13 @@
   }
 
   function openTestDetail(testId) {
-    const test = TESTS.find((t) => t.id === testId);
+    const test = activeTests().find((t) => t.id === testId);
     if (!test) return;
     state.detailTestId = testId;
     document.getElementById('detailCategoryBadge').textContent = test.isPackage ? 'Health Package' : categoryLabel(test.category);
     document.getElementById('detailModalTitle').textContent = test.name;
     document.getElementById('detailHindiHint').textContent = test.hint;
-    document.getElementById('detailPrice').textContent = `₹${test.price}`;
+    document.getElementById('detailPrice').textContent = `₹${Number(test.price) || 0}`;
     document.getElementById('detailReportTime').textContent = test.report;
     document.getElementById('detailSampleType').textContent = test.sample;
     document.getElementById('detailParams').textContent = `${test.params} parameter${test.params > 1 ? 's' : ''}`;
@@ -425,7 +532,7 @@
       note.textContent = '8–10 hours overnight fasting required (plain water allowed).';
     } else {
       note.className = 'fasting-note none';
-      note.textContent = 'No fasting required. Sample can be collected any time between 6 AM – 8 PM.';
+      note.textContent = 'No fasting required. Sample can be collected any time during lab hours.';
     }
 
     const inCart = state.cart.includes(testId);
@@ -435,7 +542,7 @@
 
   function renderBookingSummary() {
     const selected = getSelectedTests();
-    const total = selected.reduce((s, t) => s + t.price, 0);
+    const total = selected.reduce((s, t) => s + (Number(t.price) || 0), 0);
     document.getElementById('bookingSummaryTitle').textContent = `Selected Tests (${selected.length})`;
     document.getElementById('bookingSummaryTotal').textContent = `₹${total}`;
     const chipsEl = document.getElementById('bookingSelectedChips');
@@ -447,7 +554,7 @@
       .map(
         (t) => `
           <span class="sel-chip">
-            ${escapeHtml(t.name)} · ₹${t.price}
+            ${escapeHtml(t.name)} · ₹${Number(t.price) || 0}
             <button type="button" data-toggle-cart="${escapeHtml(t.id)}" aria-label="Remove ${escapeHtml(t.name)}">✕</button>
           </span>
         `
@@ -464,11 +571,11 @@
   }
 
   function populateSelects() {
-    document.getElementById('bkLocality').innerHTML = LOCALITIES.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
-    document.getElementById('cbLocality').innerHTML = LOCALITIES.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
-    document.getElementById('bkDate').innerHTML = DATE_OPTIONS.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
-    document.getElementById('bkSlot').innerHTML = TIME_SLOTS.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-    document.getElementById('areasList').innerHTML = LOCALITIES.map((l) => `<li>${escapeHtml(l)}</li>`).join('');
+    document.getElementById('bkLocality').innerHTML = config.localities.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+    document.getElementById('cbLocality').innerHTML = config.localities.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+    document.getElementById('bkDate').innerHTML = config.dateOptions.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+    document.getElementById('bkSlot').innerHTML = config.timeSlots.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    document.getElementById('areasList').innerHTML = config.localities.map((l) => `<li>${escapeHtml(l)}</li>`).join('');
   }
 
   function detectGitHubApkLink() {
@@ -488,13 +595,11 @@
   function bindEvents() {
     document.getElementById('brandHomeBtn').addEventListener('click', () => switchTab('home'));
     document.getElementById('heroBookBtn').addEventListener('click', openBookingModal);
-    document.getElementById('cardHomeBookBtn').addEventListener('click', openBookingModal);
     document.getElementById('newBookingTopBtn').addEventListener('click', openBookingModal);
     document.getElementById('topCartBtn').addEventListener('click', openBookingModal);
     document.getElementById('cartBarProceedBtn').addEventListener('click', openBookingModal);
 
     document.getElementById('heroBrowseBtn').addEventListener('click', () => switchTab('tests'));
-    document.getElementById('cardBrowseTestsBtn').addEventListener('click', () => switchTab('tests'));
     document.getElementById('viewAllPackagesBtn').addEventListener('click', () => {
       state.category = 'ALL';
       renderCategoryChips();
@@ -502,13 +607,13 @@
       switchTab('tests');
     });
     document.getElementById('quickPackagesBtn').addEventListener('click', () => {
-      state.category = 'PACKAGES';
+      const pkgKey = config.categories.some((c) => c.key === 'PACKAGES') ? 'PACKAGES' : 'ALL';
+      state.category = pkgKey;
       renderCategoryChips();
       renderAllCatalogs();
       switchTab('tests');
     });
     document.getElementById('emptyBookBtn').addEventListener('click', () => switchTab('tests'));
-
     document.getElementById('addMoreTestsBtn').addEventListener('click', () => {
       closeModal('bookingModal');
       switchTab('tests');
@@ -541,7 +646,7 @@
       renderAllCatalogs();
     });
 
-    // Category chips delegation
+    // Category chips
     document.getElementById('categoryChips').addEventListener('click', (e) => {
       const chip = e.target.closest('[data-category]');
       if (!chip) return;
@@ -550,14 +655,22 @@
       renderAllCatalogs();
     });
 
-    // Global click delegation for test cards, modal close, bookings actions
+    // Delegated clicks
     document.addEventListener('click', (e) => {
+      const cardAct = e.target.closest('[data-card-action]');
+      if (cardAct) {
+        const act = cardAct.dataset.cardAction;
+        if (act === 'book' && config.sections.enableBooking !== false) openBookingModal();
+        else if (act === 'contact') switchTab('contact');
+        else switchTab('tests');
+        return;
+      }
+
       const closeTarget = e.target.closest('[data-close]');
       if (closeTarget) {
         closeModal(closeTarget.dataset.close);
         return;
       }
-
       if (e.target.classList.contains('modal-backdrop')) {
         closeModal(e.target.id);
         return;
@@ -600,7 +713,6 @@
       }
     });
 
-    // Detail modal actions
     document.getElementById('detailToggleCartBtn').addEventListener('click', () => {
       if (!state.detailTestId) return;
       toggleCart(state.detailTestId);
@@ -608,14 +720,11 @@
       document.getElementById('detailToggleCartBtn').textContent = inCart ? 'Remove from Booking' : 'Add to Booking';
     });
     document.getElementById('detailBookNowBtn').addEventListener('click', () => {
-      if (state.detailTestId && !state.cart.includes(state.detailTestId)) {
-        toggleCart(state.detailTestId);
-      }
+      if (state.detailTestId && !state.cart.includes(state.detailTestId)) toggleCart(state.detailTestId);
       closeModal('testDetailModal');
       openBookingModal();
     });
 
-    // Collection mode toggle
     document.querySelectorAll('.mode-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.collectionMode = btn.dataset.mode;
@@ -624,7 +733,6 @@
       });
     });
 
-    // Booking submit
     document.getElementById('bookingForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const errEl = document.getElementById('bkError');
@@ -663,16 +771,17 @@
 
       const booking = {
         id: `SL-${String(Date.now()).slice(-6)}`,
+        status: 'Pending',
         patientName,
         phone,
         mode: state.collectionMode,
         date,
         slot,
-        locality: state.collectionMode === 'Home Sample Collection' ? locality : 'Station Road Centre',
-        address: state.collectionMode === 'Home Sample Collection' ? address : CENTRE.address,
+        locality: state.collectionMode === 'Home Sample Collection' ? locality : 'Centre Visit',
+        address: state.collectionMode === 'Home Sample Collection' ? address : config.centre.address,
         notes,
-        tests: selected.map((t) => ({ id: t.id, name: t.name, price: t.price })),
-        total: selected.reduce((sum, t) => sum + t.price, 0),
+        tests: selected.map((t) => ({ id: t.id, name: t.name, price: Number(t.price) || 0 })),
+        total: selected.reduce((sum, t) => sum + (Number(t.price) || 0), 0),
         createdAt: new Date().toISOString(),
       };
 
@@ -696,20 +805,13 @@
       document.getElementById('bookingForm').reset();
     });
 
-    document.getElementById('copySlipBtn').addEventListener('click', () => {
-      copyText(state.lastSlipText, 'Booking slip copied');
-    });
+    document.getElementById('copySlipBtn').addEventListener('click', () => copyText(state.lastSlipText, 'Booking slip copied'));
     document.getElementById('viewMyBookingsBtn').addEventListener('click', () => {
       closeModal('bookingModal');
       switchTab('bookings');
     });
+    document.getElementById('copyAddressBtn').addEventListener('click', () => copyText(config.centre.address, 'Centre address copied'));
 
-    // Contact copy address
-    document.getElementById('copyAddressBtn').addEventListener('click', () => {
-      copyText(CENTRE.address, 'Centre address copied');
-    });
-
-    // Callback inquiry
     document.getElementById('callbackForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const errEl = document.getElementById('cbError');
@@ -737,7 +839,7 @@
       }
 
       const text = [
-        'Sultanganj Labs — Callback Inquiry',
+        `${config.branding.name || 'Sultanganj Labs'} — Callback Inquiry`,
         `Name: ${name}`,
         `Mobile: ${phone}`,
         `Locality: ${locality}`,
@@ -751,11 +853,11 @@
   }
 
   // Init
+  applyThemeAndContent();
   populateSelects();
   renderCategoryChips();
   renderAllCatalogs();
   updateCartUI();
   updateBookingsUI();
-  detectGitHubApkLink();
   bindEvents();
 })();

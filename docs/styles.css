@@ -1361,3 +1361,16 @@ form {
     bottom: 84px;
   }
 }
+
+/* Announcement bar */
+.announcement-bar {
+  width: 100%;
+  padding: 9px 16px;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.announcement-bar.tone-info { background: var(--teal); color: #fff; }
+.announcement-bar.tone-success { background: var(--green); color: #fff; }
+.announcement-bar.tone-warning { background: var(--amber); color: #fff; }
+.announcement-bar.tone-urgent { background: var(--coral); color: #fff; }
