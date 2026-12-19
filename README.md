@@ -16,9 +16,9 @@ Official website and Android app for **Sultanganj Labs** — Blood Sample Home C
 
 ## Enabling Firebase & Google Sign-In in GitHub Builds
 
-If you want online Google Sign-In and Firestore bookings active inside the GitHub-built APK:
+If you want online Google Sign-In, Firestore bookings, and in-place updates active inside the GitHub-built APK:
 1. Open your GitHub repository → **Settings → Secrets and variables → Actions**
-2. Click **New repository secret**
-3. Name: `GOOGLE_SERVICES_JSON`
-4. Value: paste the contents of `app/google-services.json`
-5. Re-run the **Build Sultanganj Labs APK** workflow from the **Actions** tab.
+2. Add two repository secrets:
+   - **`GOOGLE_SERVICES_JSON`**: paste the contents of `app/google-services.json`
+   - **`DEBUG_KEYSTORE_BASE64`**: paste the contents of `debug.keystore.base64` (keeps the same signing SHA-1 for Google Sign-In and direct updates)
+3. Re-run the **Build Sultanganj Labs APK** workflow from the **Actions** tab.
