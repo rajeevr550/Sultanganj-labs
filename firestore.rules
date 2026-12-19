@@ -27,6 +27,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isLabAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'rajeevr550@gmail.com';
+    }
+
     function isValidBooking(data) {
       return data.userId is string &&
              data.userId == request.auth.uid &&
@@ -164,6 +170,80 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if isOwner(userId) && isValidId(userId) && isValidId(inquiryId);
+    }
+
+    function isValidWebBooking(data) {
+      return data.bookingCode is string &&
+             data.bookingCode.size() >= 4 &&
+             data.bookingCode.size() <= 20 &&
+             data.patientName is string &&
+             data.patientName.size() >= 2 &&
+             data.patientName.size() <= 60 &&
+             data.phone is string &&
+             data.phone.size() >= 10 &&
+             data.phone.size() <= 15 &&
+             data.phone.matches('^[0-9]{10,15}$') &&
+             data.collectionType in ['HOME', 'CENTRE'] &&
+             data.locality is string &&
+             data.locality.size() >= 2 &&
+             data.locality.size() <= 80 &&
+             data.address is string &&
+             data.address.size() >= 3 &&
+             data.address.size() <= 200 &&
+             data.preferredDate is string &&
+             data.preferredDate.size() >= 4 &&
+             data.preferredDate.size() <= 30 &&
+             data.timeSlot is string &&
+             data.timeSlot.size() >= 4 &&
+             data.timeSlot.size() <= 50 &&
+             data.testsSummary is string &&
+             data.testsSummary.size() >= 2 &&
+             data.testsSummary.size() <= 500 &&
+             data.totalAmount is int &&
+             data.totalAmount >= 0 &&
+             data.totalAmount <= 200000 &&
+             data.status in ['NEW', 'CONFIRMED', 'COLLECTED', 'CANCELLED'] &&
+             data.source == 'WEB' &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // Create-only public web booking dropbox: anyone can submit a valid booking slip
+    // from sultanganjlab.online, but ONLY the verified lab admin can read/manage it.
+    match /web_bookings/{bookingId} {
+      allow get: if isLabAdmin() && isValidId(bookingId);
+      allow list: if isLabAdmin();
+
+      allow create: if isValidId(bookingId) &&
+                       incoming().keys().hasAll([
+                         'bookingCode', 'patientName', 'phone', 'collectionType',
+                         'locality', 'address', 'preferredDate', 'timeSlot',
+                         'testsSummary', 'totalAmount', 'status', 'source',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'bookingCode', 'patientName', 'phone', 'collectionType',
+                         'locality', 'address', 'preferredDate', 'timeSlot',
+                         'testsSummary', 'totalAmount', 'status', 'source',
+                         'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().status == 'NEW' &&
+                       isValidWebBooking(incoming());
+
+      allow update: if isLabAdmin() &&
+                       isValidId(bookingId) &&
+                       isValidWebBooking(incoming()) &&
+                       incoming().bookingCode == existing().bookingCode &&
+                       incoming().source == existing().source &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'updatedAt'
+                       ]);
+
+      allow delete: if isLabAdmin() && isValidId(bookingId);
     }
   }
 }

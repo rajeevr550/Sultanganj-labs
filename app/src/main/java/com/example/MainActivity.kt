@@ -51,6 +51,7 @@ import com.example.ui.screens.SultanganjAppShell
 import com.example.ui.screens.safeDialCentre
 import com.example.ui.screens.safeOpenWhatsApp
 import com.example.ui.theme.SultanganjLabsTheme
+import com.example.notifications.BookingNotificationHelper
 import com.example.ui.viewmodel.SultanganjLabViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
@@ -59,19 +60,32 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
 class MainActivity : ComponentActivity() {
+    private var openWebBookingsTrigger by mutableStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (intent?.getBooleanExtra(BookingNotificationHelper.EXTRA_OPEN_WEB_BOOKINGS, false) == true) {
+            openWebBookingsTrigger += 1
+        }
         val firebaseReady = FirebaseApp.getApps(this).isNotEmpty() ||
             runCatching { FirebaseApp.initializeApp(this) != null }.getOrDefault(false)
         setContent {
             SultanganjLabsTheme {
                 if (firebaseReady) {
-                    AppContent()
+                    AppContent(openWebBookingsTrigger = openWebBookingsTrigger)
                 } else {
                     MissingFirebaseScreen()
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(BookingNotificationHelper.EXTRA_OPEN_WEB_BOOKINGS, false)) {
+            openWebBookingsTrigger += 1
         }
     }
 }
@@ -158,7 +172,10 @@ private fun MissingFirebaseScreen() {
 }
 
 @Composable
-fun AppContent(auth: FirebaseAuth = Firebase.auth) {
+fun AppContent(
+    auth: FirebaseAuth = Firebase.auth,
+    openWebBookingsTrigger: Int = 0
+) {
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     var preferredPhone by remember { mutableStateOf("") }
     val user = currentUser
@@ -172,6 +189,7 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
         val uid = user.uid
         val displayName = user.displayName ?: ""
         val userPhone = (user.phoneNumber?.filter { it.isDigit() }?.takeLast(10)).orEmpty().ifBlank { preferredPhone }
+        val isLabAdmin = user.isEmailVerified && user.email.equals(LAB_ADMIN_EMAIL, ignoreCase = true)
         key(uid) {
             val viewModel: SultanganjLabViewModel = viewModel(
                 key = uid,
@@ -183,7 +201,7 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
                         val databaseId = app.getString(R.string.firestore_database_id)
                         val db = FirebaseFirestore.getInstance(databaseId)
                         SultanganjLabRepository(db).let { repo ->
-                            SultanganjLabViewModel(repo, uid)
+                            SultanganjLabViewModel(repo, uid, isLabAdmin)
                         }
                     }
                 }
@@ -191,8 +209,11 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
             SultanganjAppShell(
                 viewModel = viewModel,
                 userDisplayName = displayName,
-                userPhone = userPhone
+                userPhone = userPhone,
+                openWebBookingsTrigger = openWebBookingsTrigger
             )
         }
     }
 }
+
+private const val LAB_ADMIN_EMAIL = "rajeevr550@gmail.com"

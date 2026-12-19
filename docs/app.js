@@ -1042,6 +1042,67 @@
       state.bookings.unshift(booking);
       saveJson(STORAGE_BOOKINGS_KEY, state.bookings);
 
+      // Push booking slip to Firestore dropbox so the Android app notifies the lab instantly
+      const FIRESTORE_PROJECT = 'gen-lang-client-0835277685';
+      const FIRESTORE_DB = 'ai-studio-android-sultanga-4964c214-72ea-41d1-a7a3-866e4a3721a4';
+      const docId = `wb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const docName = `projects/${FIRESTORE_PROJECT}/databases/${FIRESTORE_DB}/documents/web_bookings/${docId}`;
+      const testsSummary = (booking.tests || [])
+        .map((t) => `${t.name} (₹${Number(t.price) || 0})`)
+        .join(', ')
+        .slice(0, 500);
+      const fields = {
+        bookingCode: { stringValue: String(booking.id).slice(0, 20) },
+        patientName: { stringValue: String(booking.patientName).slice(0, 60) },
+        phone: { stringValue: String(booking.phone).replace(/\D/g, '').slice(0, 15) },
+        collectionType: {
+          stringValue: booking.mode === 'Home Sample Collection' ? 'HOME' : 'CENTRE',
+        },
+        locality: { stringValue: String(booking.locality).slice(0, 80) },
+        address: { stringValue: String(booking.address).slice(0, 200) },
+        preferredDate: { stringValue: String(booking.date).slice(0, 30) },
+        timeSlot: { stringValue: String(booking.slot).slice(0, 50) },
+        testsSummary: { stringValue: (testsSummary || 'Diagnostic Test').slice(0, 500) },
+        totalAmount: { integerValue: String(Math.max(0, Math.round(Number(booking.total) || 0))) },
+        status: { stringValue: 'NEW' },
+        source: { stringValue: 'WEB' },
+      };
+      if (booking.notes) {
+        fields.notes = { stringValue: String(booking.notes).slice(0, 300) };
+      }
+      fetch(
+        `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT}/databases/${FIRESTORE_DB}/documents:commit`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            writes: [
+              {
+                update: { name: docName, fields },
+                currentDocument: { exists: false },
+              },
+              {
+                transform: {
+                  document: docName,
+                  fieldTransforms: [
+                    { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+                    { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+                  ],
+                },
+              },
+            ],
+          }),
+        }
+      )
+        .then((res) => {
+          if (res.ok) {
+            showToast(state.lang === 'hi' ? 'लैब ऐप पर सूचना भेजी गई!' : 'Lab app notified!');
+          }
+        })
+        .catch(() => {
+          // Offline or network blocked; local booking & WhatsApp slip remain available
+        });
+
       state.cart = [];
       saveJson(STORAGE_CART_KEY, state.cart);
       renderAllCatalogs();

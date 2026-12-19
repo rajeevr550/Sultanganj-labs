@@ -165,3 +165,72 @@ test("Owner can submit callback inquiry and future timestamps are rejected", asy
     )
   );
 });
+
+function validWebBookingPayload(timestamp = new Date(Date.now() - 1000)) {
+  return {
+    bookingCode: "SL-482910",
+    patientName: "Sunita Devi",
+    phone: "9876543210",
+    collectionType: "HOME",
+    locality: "Chowk Bazar & Main Market",
+    address: "Ward 8, Near Kali Mandir, Sultanganj",
+    preferredDate: "Tomorrow",
+    timeSlot: "8:00 AM - 10:00 AM",
+    testsSummary: "CBC (₹250), Thyroid Profile (₹450)",
+    totalAmount: 700,
+    status: "NEW",
+    source: "WEB",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+test("Web bookings: public can only create valid NEW bookings; read/list/update/delete denied for public and non-admins", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "customer@example.com",
+    email_verified: true,
+  }).firestore();
+  const unverifiedAdminDb = testEnv.authenticatedContext("fake_admin", {
+    email: "rajeevr550@gmail.com",
+    email_verified: false,
+  }).firestore();
+
+  await assertSucceeds(unauthDb.collection("web_bookings").doc("wb_1").set(validWebBookingPayload()));
+  await assertFails(unauthDb.collection("web_bookings").doc("wb_bad_status").set({
+    ...validWebBookingPayload(),
+    status: "CONFIRMED",
+  }));
+  await assertFails(unauthDb.collection("web_bookings").doc("wb_bad_phone").set({
+    ...validWebBookingPayload(),
+    phone: "abc123",
+  }));
+  await assertFails(unauthDb.collection("web_bookings").get());
+  await assertFails(unauthDb.collection("web_bookings").doc("wb_1").get());
+  await assertFails(aliceDb.collection("web_bookings").get());
+  await assertFails(aliceDb.collection("web_bookings").doc("wb_1").update({
+    status: "CONFIRMED",
+    updatedAt: new Date(Date.now() - 500),
+  }));
+  await assertFails(unverifiedAdminDb.collection("web_bookings").get());
+});
+
+test("Web bookings: verified lab admin can list, update status, and delete", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const adminDb = testEnv.authenticatedContext("admin_uid", {
+    email: "rajeevr550@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  await assertSucceeds(unauthDb.collection("web_bookings").doc("wb_admin_1").set(validWebBookingPayload()));
+  await assertSucceeds(adminDb.collection("web_bookings").get());
+  await assertSucceeds(adminDb.collection("web_bookings").doc("wb_admin_1").update({
+    status: "CONFIRMED",
+    updatedAt: new Date(Date.now() - 500),
+  }));
+  await assertFails(adminDb.collection("web_bookings").doc("wb_admin_1").update({
+    totalAmount: 1,
+    updatedAt: new Date(Date.now() - 500),
+  }));
+  await assertSucceeds(adminDb.collection("web_bookings").doc("wb_admin_1").delete());
+});

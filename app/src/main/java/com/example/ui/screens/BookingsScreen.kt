@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.BloodBooking
 import com.example.data.model.UiState
+import com.example.data.model.WebBooking
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
 
@@ -62,122 +64,208 @@ fun BookingsScreen(
     onReschedule: (BloodBooking) -> Unit,
     onCancelBooking: (String) -> Unit,
     onBrowseTests: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLabAdmin: Boolean = false,
+    webBookingsState: UiState<List<WebBooking>> = UiState.Success(emptyList()),
+    showWebOrdersTab: Boolean = false,
+    onSelectWebOrdersTab: (Boolean) -> Unit = {},
+    notificationsGranted: Boolean = true,
+    onRequestNotifications: () -> Unit = {},
+    onUpdateWebBookingStatus: (String, String) -> Unit = { _, _ -> },
+    onDeleteWebBooking: (String) -> Unit = {},
+    onShowMessage: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var pendingCancelBooking by remember { mutableStateOf<BloodBooking?>(null) }
+    val newWebCount = (webBookingsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0
 
-    when (bookingsState) {
-        is UiState.Loading -> {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = modifier.fillMaxSize()
+    Column(modifier = modifier.fillMaxSize()) {
+        if (isLabAdmin) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                CircularProgressIndicator()
-            }
-        }
-
-        is UiState.Error -> {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.ErrorOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Unable to load bookings",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = bookingsState.message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        is UiState.Success -> {
-            val bookings = bookingsState.data
-            if (bookings.isEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = modifier
-                        .fillMaxSize()
-                        .padding(24.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_health_checkup_1797503047157),
-                        contentDescription = "No bookings yet",
-                        contentScale = ContentScale.Crop,
+                    val webLabel = if (newWebCount > 0) "Web Orders ($newWebCount)" else "Web Orders"
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (showWebOrdersTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
-                            .size(180.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Text(
-                        text = "No Blood Test Bookings Yet",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Select any blood test or health package to schedule doorstep collection in Sultanganj.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = onBrowseTests,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
+                            .weight(1f)
                             .height(48.dp)
-                            .testTag("empty_browse_tests_button")
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectWebOrdersTab(true) }
+                            .testTag("web_orders_tab")
                     ) {
-                        Text("Explore All Tests")
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = webLabel,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (showWebOrdersTab) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (!showWebOrdersTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectWebOrdersTab(false) }
+                            .testTag("my_bookings_tab")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "My Bookings",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (!showWebOrdersTab) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = modifier.fillMaxSize()
-                ) {
-                    items(bookings, key = { it.id.ifBlank { it.bookingCode } }) { booking ->
-                        BookingHistoryCard(
-                            booking = booking,
-                            isSubmitting = isSubmitting,
-                            onReschedule = { onReschedule(booking) },
-                            onCancelClick = { pendingCancelBooking = booking },
-                            onShareSlip = {
-                                val slip = buildString {
-                                    appendLine("Sultanganj Labs - Blood Collection Slip")
-                                    appendLine("Ref ID: ${booking.bookingCode}")
-                                    appendLine("Patient: ${booking.patientName} (${booking.patientAge} yrs, ${booking.patientGender})")
-                                    appendLine("Phone: ${booking.phone}")
-                                    appendLine("Mode: ${if (booking.collectionType == "HOME") "Home Sample Collection" else "Station Road Lab Visit"}")
-                                    appendLine("Area: ${booking.locality}")
-                                    appendLine("Address: ${booking.address}")
-                                    appendLine("Slot: ${booking.preferredDate} • ${booking.timeSlot}")
-                                    appendLine("Tests: ${booking.testNames.joinToString(", ")}")
-                                    appendLine("Total Fee: ₹${booking.totalAmount}")
-                                    append("Status: ${booking.status}")
-                                }
-                                safeShareText(
-                                    context = context,
-                                    subject = "Booking Slip ${booking.bookingCode}",
-                                    text = slip
+            }
+        }
+
+        if (isLabAdmin && showWebOrdersTab) {
+            WebOrdersList(
+                webBookingsState = webBookingsState,
+                notificationsGranted = notificationsGranted,
+                isSubmitting = isSubmitting,
+                onRequestNotifications = onRequestNotifications,
+                onUpdateStatus = onUpdateWebBookingStatus,
+                onDelete = onDeleteWebBooking,
+                onShowMessage = onShowMessage,
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            when (bookingsState) {
+                is UiState.Loading -> {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+
+                is UiState.Error -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ErrorOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Unable to load bookings",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = bookingsState.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                is UiState.Success -> {
+                    val bookings = bookingsState.data
+                    if (bookings.isEmpty()) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(24.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_health_checkup_1797503047157),
+                                contentDescription = "No bookings yet",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(180.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                            )
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Text(
+                                text = "No Blood Test Bookings Yet",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Select any blood test or health package to schedule doorstep collection in Sultanganj.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(
+                                onClick = onBrowseTests,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("empty_browse_tests_button")
+                            ) {
+                                Text("Explore All Tests")
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
+                            items(bookings, key = { it.id.ifBlank { it.bookingCode } }) { booking ->
+                                BookingHistoryCard(
+                                    booking = booking,
+                                    isSubmitting = isSubmitting,
+                                    onReschedule = { onReschedule(booking) },
+                                    onCancelClick = { pendingCancelBooking = booking },
+                                    onShareSlip = {
+                                        val slip = buildString {
+                                            appendLine("Sultanganj Labs - Blood Collection Slip")
+                                            appendLine("Ref ID: ${booking.bookingCode}")
+                                            appendLine("Patient: ${booking.patientName} (${booking.patientAge} yrs, ${booking.patientGender})")
+                                            appendLine("Phone: ${booking.phone}")
+                                            appendLine("Mode: ${if (booking.collectionType == "HOME") "Home Sample Collection" else "Station Road Lab Visit"}")
+                                            appendLine("Area: ${booking.locality}")
+                                            appendLine("Address: ${booking.address}")
+                                            appendLine("Slot: ${booking.preferredDate} • ${booking.timeSlot}")
+                                            appendLine("Tests: ${booking.testNames.joinToString(", ")}")
+                                            appendLine("Total Fee: ₹${booking.totalAmount}")
+                                            append("Status: ${booking.status}")
+                                        }
+                                        safeShareText(
+                                            context = context,
+                                            subject = "Booking Slip ${booking.bookingCode}",
+                                            text = slip
+                                        )
+                                    }
                                 )
                             }
-                        )
+                        }
                     }
                 }
             }

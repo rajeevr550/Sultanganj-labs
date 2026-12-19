@@ -16,4 +16,6 @@
     <string name="call_now">Call Centre</string>
     <string name="whatsapp_now">WhatsApp</string>
     <string name="directions_now">Directions</string>
+    <string name="notification_channel_web_bookings">Web Booking Alerts</string>
+    <string name="notification_channel_web_bookings_desc">Instant alerts when a patient books a blood test on sultanganjlab.online</string>
 </resources>

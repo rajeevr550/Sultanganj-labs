@@ -61,3 +61,29 @@ fun safeShareText(
         onError("No sharing app available on this device.")
     }
 }
+
+fun safeDialNumber(context: Context, phone: String, onError: (String) -> Unit = {}) {
+    val digits = phone.filter { it.isDigit() }
+    val uri = Uri.parse("tel:+91$digits")
+    try {
+        context.startActivity(Intent(Intent.ACTION_DIAL, uri))
+    } catch (_: ActivityNotFoundException) {
+        onError("Dialer not available. Call $phone")
+    }
+}
+
+fun safeWhatsAppToNumber(
+    context: Context,
+    phone: String,
+    message: String,
+    onError: (String) -> Unit = {}
+) {
+    val digits = phone.filter { it.isDigit() }
+    val fullNumber = if (digits.length == 10) "91$digits" else digits
+    val uri = Uri.parse("https://wa.me/$fullNumber?text=${Uri.encode(message)}")
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+    } catch (_: ActivityNotFoundException) {
+        onError("No app found to open WhatsApp link.")
+    }
+}

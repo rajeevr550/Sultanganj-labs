@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,14 +63,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.BloodBooking
 import com.example.data.model.DiagnosticTest
 import com.example.data.model.TestCategory
+import com.example.data.model.UiState
+import com.example.notifications.BookingNotificationHelper
 import com.example.ui.auth.signOutUser
 import com.example.ui.viewmodel.SultanganjLabViewModel
+import kotlinx.coroutines.launch
 
 enum class AppTab(
     val label: String,
@@ -83,31 +93,102 @@ enum class AppTab(
 fun SultanganjAppShell(
     viewModel: SultanganjLabViewModel,
     userDisplayName: String,
-    userPhone: String = ""
+    userPhone: String = "",
+    openWebBookingsTrigger: Int = 0
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val catalogState by viewModel.catalogState.collectAsStateWithLifecycle()
     val bookingsState by viewModel.bookingsState.collectAsStateWithLifecycle()
     val inquiriesState by viewModel.inquiriesState.collectAsStateWithLifecycle()
+    val webBookingsState by viewModel.webBookingsState.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val lastBookedCode by viewModel.lastBookedCode.collectAsStateWithLifecycle()
 
-    val confirmedBookingsCount = (bookingsState as? com.example.data.model.UiState.Success)
+    val confirmedBookingsCount = (bookingsState as? UiState.Success)
         ?.data
         ?.count { it.status == "CONFIRMED" }
         ?: 0
+    val newWebBookingsCount = if (viewModel.isLabAdmin) {
+        (webBookingsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0
+    } else {
+        0
+    }
+    val bookingsBadgeCount = confirmedBookingsCount + newWebBookingsCount
 
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
+    var showWebOrdersTab by remember { mutableStateOf(viewModel.isLabAdmin) }
     var inspectedTest by remember { mutableStateOf<DiagnosticTest?>(null) }
     var showBookingSheet by remember { mutableStateOf(false) }
     var bookingToReschedule by remember { mutableStateOf<BloodBooking?>(null) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
 
+    var notificationsGranted by remember {
+        mutableStateOf(BookingNotificationHelper.hasNotificationPermission(context))
+    }
+    var promptedNotificationsOnce by remember { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationsGranted = granted
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsGranted = BookingNotificationHelper.hasNotificationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(viewModel.isLabAdmin) {
+        if (viewModel.isLabAdmin) {
+            BookingNotificationHelper.ensureChannel(context)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !notificationsGranted &&
+                !promptedNotificationsOnce
+            ) {
+                promptedNotificationsOnce = true
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    LaunchedEffect(openWebBookingsTrigger, viewModel.isLabAdmin) {
+        if (openWebBookingsTrigger > 0 && viewModel.isLabAdmin) {
+            selectedTab = AppTab.BOOKINGS
+            showWebOrdersTab = true
+        }
+    }
+
+    LaunchedEffect(webBookingsState, viewModel.isLabAdmin) {
+        if (viewModel.isLabAdmin) {
+            val state = webBookingsState
+            if (state is UiState.Success) {
+                val freshOrders = BookingNotificationHelper.filterAndMarkNewBookings(context, state.data)
+                if (freshOrders.isNotEmpty()) {
+                    freshOrders.forEach { order ->
+                        BookingNotificationHelper.showNewWebBookingNotification(context, order)
+                    }
+                    val first = freshOrders.first()
+                    val summary = if (freshOrders.size == 1) {
+                        "New Web Booking: ${first.patientName} (₹${first.totalAmount})"
+                    } else {
+                        "${freshOrders.size} new website bookings received!"
+                    }
+                    snackbarHostState.showSnackbar(summary)
+                }
+            }
+        }
+    }
 
     LaunchedEffect(statusMessage) {
         val msg = statusMessage
@@ -197,8 +278,8 @@ fun SultanganjAppShell(
                                 selected = selected,
                                 onClick = { selectedTab = tab },
                                 icon = {
-                                    if (tab == AppTab.BOOKINGS && confirmedBookingsCount > 0) {
-                                        BadgedBox(badge = { Badge { Text(confirmedBookingsCount.toString()) } }) {
+                                    if (tab == AppTab.BOOKINGS && bookingsBadgeCount > 0) {
+                                        BadgedBox(badge = { Badge { Text(bookingsBadgeCount.toString()) } }) {
                                             Icon(
                                                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                                 contentDescription = tab.label
@@ -236,8 +317,8 @@ fun SultanganjAppShell(
                                 selected = selected,
                                 onClick = { selectedTab = tab },
                                 icon = {
-                                    if (tab == AppTab.BOOKINGS && confirmedBookingsCount > 0) {
-                                        BadgedBox(badge = { Badge { Text(confirmedBookingsCount.toString()) } }) {
+                                    if (tab == AppTab.BOOKINGS && bookingsBadgeCount > 0) {
+                                        BadgedBox(badge = { Badge { Text(bookingsBadgeCount.toString()) } }) {
                                             Icon(
                                                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                                 contentDescription = tab.label
@@ -306,6 +387,23 @@ fun SultanganjAppShell(
                             onReschedule = { bookingToReschedule = it },
                             onCancelBooking = viewModel::cancelBooking,
                             onBrowseTests = { selectedTab = AppTab.TESTS },
+                            isLabAdmin = viewModel.isLabAdmin,
+                            webBookingsState = webBookingsState,
+                            showWebOrdersTab = showWebOrdersTab,
+                            onSelectWebOrdersTab = { showWebOrdersTab = it },
+                            notificationsGranted = notificationsGranted,
+                            onRequestNotifications = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    notificationsGranted = BookingNotificationHelper.hasNotificationPermission(context)
+                                }
+                            },
+                            onUpdateWebBookingStatus = viewModel::updateWebBookingStatus,
+                            onDeleteWebBooking = viewModel::deleteWebBooking,
+                            onShowMessage = { msg ->
+                                scope.launch { snackbarHostState.showSnackbar(msg) }
+                            },
                             modifier = contentModifier
                         )
 

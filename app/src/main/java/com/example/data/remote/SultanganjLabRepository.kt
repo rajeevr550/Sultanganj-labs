@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.R
 import com.example.data.model.BloodBooking
 import com.example.data.model.CallbackInquiry
+import com.example.data.model.WebBooking
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -267,6 +268,70 @@ class SultanganjLabRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeWebBookings(userId: String): Flow<List<WebBooking>> = flow {
+        val path = "web_bookings"
+        emitAll(
+            db.collection("web_bookings")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        WebBooking::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == userId) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun updateWebBookingStatus(bookingId: String, newStatus: String): Result<Unit> {
+        val docPath = "web_bookings/$bookingId"
+        return try {
+            requireUserId()
+            require(bookingId.isNotBlank()) { "Web booking ID is missing." }
+            require(newStatus in listOf("NEW", "CONFIRMED", "COLLECTED", "CANCELLED")) {
+                "Invalid web booking status."
+            }
+            db.collection("web_bookings").document(bookingId)
+                .update(
+                    mapOf(
+                        "status" to newStatus,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteWebBooking(bookingId: String): Result<Unit> {
+        val docPath = "web_bookings/$bookingId"
+        return try {
+            requireUserId()
+            require(bookingId.isNotBlank()) { "Web booking ID is missing." }
+            db.collection("web_bookings").document(bookingId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
             Result.failure(e)
         }
     }

@@ -9,6 +9,7 @@ import com.example.data.model.DiagnosticTest
 import com.example.data.model.SultanganjDiagnosticCatalog
 import com.example.data.model.TestCategory
 import com.example.data.model.UiState
+import com.example.data.model.WebBooking
 import com.example.data.remote.SultanganjLabRepository
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -35,7 +37,8 @@ data class CatalogUiState(
 
 class SultanganjLabViewModel(
     private val repository: SultanganjLabRepository,
-    private val currentUserId: String
+    private val currentUserId: String,
+    val isLabAdmin: Boolean = false
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -108,6 +111,32 @@ class SultanganjLabViewModel(
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
             initialValue = UiState.Loading
         )
+
+    val webBookingsState: StateFlow<UiState<List<WebBooking>>> = if (isLabAdmin) {
+        repository.observeWebBookings(currentUserId)
+            .map<List<WebBooking>, UiState<List<WebBooking>>> { UiState.Success(it) }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val rootError = firestoreError ?: error
+                Log.w(TAG, "Error observing web bookings", rootError)
+                emit(UiState.Error(rootError.localizedMessage ?: "Failed to load web bookings"))
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = UiState.Loading
+            )
+    } else {
+        flowOf<UiState<List<WebBooking>>>(UiState.Success(emptyList()))
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Lazily,
+                initialValue = UiState.Success(emptyList())
+            )
+    }
 
     private val _isSubmitting = MutableStateFlow(false)
     val isSubmitting: StateFlow<Boolean> = _isSubmitting.asStateFlow()
@@ -295,6 +324,34 @@ class SultanganjLabViewModel(
                 onSuccess()
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Could not send request."
+            }
+        }
+    }
+
+    fun updateWebBookingStatus(bookingId: String, newStatus: String) {
+        if (!isLabAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.updateWebBookingStatus(bookingId, newStatus)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Web booking marked as $newStatus."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not update web booking."
+            }
+        }
+    }
+
+    fun deleteWebBooking(bookingId: String) {
+        if (!isLabAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.deleteWebBooking(bookingId)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Web booking removed."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not delete web booking."
             }
         }
     }

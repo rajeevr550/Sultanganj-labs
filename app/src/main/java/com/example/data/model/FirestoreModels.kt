@@ -44,6 +44,27 @@ data class CallbackInquiry(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class WebBooking(
+    @DocumentId val id: String = "",
+    val bookingCode: String = "",
+    val patientName: String = "",
+    val phone: String = "",
+    val collectionType: String = "HOME",
+    val locality: String = "",
+    val address: String = "",
+    val preferredDate: String = "",
+    val timeSlot: String = "",
+    val testsSummary: String = "",
+    val totalAmount: Long = 0L,
+    val status: String = "NEW",
+    val source: String = "WEB",
+    val notes: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>
