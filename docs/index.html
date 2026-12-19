@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0A6C74" id="metaThemeColor" />
-  <meta name="description" content="Sultanganj Labs - Blood sample home collection and complete diagnostic tests in Sultanganj, Bhagalpur, Bihar (Pin 813213)." />
+  <meta name="description" content="Sultanganj Labs - Easy home blood sample collection and complete diagnostic tests in Sultanganj, Bhagalpur, Bihar (Pin 813213)." />
   <title>Sultanganj Labs — Blood Collection &amp; Diagnostics (813213)</title>
   <link rel="icon" type="image/jpeg" href="assets/logo.jpg" id="faviconLink" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,23 +26,26 @@
       </button>
 
       <nav class="desktop-nav" aria-label="Main navigation">
-        <button class="nav-link active" data-tab="home" type="button">Home</button>
-        <button class="nav-link" data-tab="tests" type="button">All Tests</button>
+        <button class="nav-link active" data-tab="home" type="button" data-i18n="navHome">Home</button>
+        <button class="nav-link" data-tab="tests" type="button" data-i18n="navTests">All Tests</button>
         <button class="nav-link" data-tab="bookings" type="button" id="desktopBookingsNav">
-          Bookings <span class="nav-badge hidden" id="desktopBookingBadge">0</span>
+          <span data-i18n="navBookings">Bookings</span> <span class="nav-badge hidden" id="desktopBookingBadge">0</span>
         </button>
-        <button class="nav-link" data-tab="contact" type="button">Contact</button>
+        <button class="nav-link" data-tab="contact" type="button" data-i18n="navContact">Contact</button>
       </nav>
 
       <div class="topbar-actions">
+        <button class="lang-toggle" id="langToggleBtn" type="button" aria-label="Switch language between English and Hindi">
+          हिंदी
+        </button>
         <a class="btn-icon-call" id="topCallBtn" href="tel:+919801234567" aria-label="Call Sultanganj Labs">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
           </svg>
-          <span class="hide-xs">Call</span>
+          <span class="hide-xs" data-i18n="callShort">Call</span>
         </a>
         <button class="btn-cart-top" id="topCartBtn" type="button" aria-label="Open booking bag">
-          <span>Book</span>
+          <span data-i18n="bookShort">Book</span>
           <span class="cart-count" id="topCartCount">0</span>
         </button>
       </div>
@@ -53,6 +56,7 @@
     <!-- HOME TAB -->
     <section class="tab-panel active" id="tab-home" aria-label="Home">
       <div class="container">
+        <!-- Hero -->
         <div class="hero-card" id="sectionHero">
           <div class="hero-content">
             <span class="pill-badge">
@@ -67,8 +71,8 @@
               Trusted pathology &amp; complete diagnostic checkups across all Sultanganj wards (Pin 813213). Trained phlebotomists, same-day reports, and transparent prices.
             </p>
             <div class="hero-cta-row">
-              <button class="btn btn-primary" id="heroBookBtn" type="button">Book Home Collection</button>
-              <button class="btn btn-outline" id="heroBrowseBtn" type="button">Browse All Tests</button>
+              <button class="btn btn-primary btn-lg" id="heroBookBtn" type="button">Book Home Collection</button>
+              <button class="btn btn-outline btn-lg" id="heroBrowseBtn" type="button">Browse All Tests</button>
             </div>
             <div class="trust-row">
               <div class="trust-item"><strong id="heroStat1Val">38+</strong><span id="heroStat1Lbl">Tests &amp; Packages</span></div>
@@ -85,12 +89,91 @@
           </div>
         </div>
 
+        <!-- Simple 3-Step Guide -->
+        <div class="steps-strip" aria-label="How it works">
+          <div class="step-pill">
+            <span class="step-num">1</span>
+            <div>
+              <strong data-i18n="step1Title">Pick Test</strong>
+              <span data-i18n="step1Sub">Select test or package</span>
+            </div>
+          </div>
+          <div class="step-pill">
+            <span class="step-num">2</span>
+            <div>
+              <strong data-i18n="step2Title">Choose Time</strong>
+              <span data-i18n="step2Sub">Home address &amp; slot</span>
+            </div>
+          </div>
+          <div class="step-pill">
+            <span class="step-num">3</span>
+            <div>
+              <strong data-i18n="step3Title">Sample Pickup</strong>
+              <span data-i18n="step3Sub">Same-day report</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Need Selector (Super easy for patients!) -->
+        <div class="need-section">
+          <div class="section-header compact">
+            <div>
+              <h2 data-i18n="needTitle">What test do you need?</h2>
+              <p class="section-sub" data-i18n="needSub">Tap any problem below to see tests instantly</p>
+            </div>
+          </div>
+          <div class="need-grid">
+            <button class="need-tile" type="button" data-quick-cat="FEVER_INFECTION">
+              <span class="need-emoji" aria-hidden="true">🤒</span>
+              <strong data-i18n="needFever">Fever / Bukhar</strong>
+              <span>Typhoid, Dengue, Malaria</span>
+            </button>
+            <button class="need-tile" type="button" data-quick-cat="DIABETES">
+              <span class="need-emoji" aria-hidden="true">🩸</span>
+              <strong data-i18n="needSugar">Sugar / Diabetes</strong>
+              <span>FBS, PPBS, HbA1c</span>
+            </button>
+            <button class="need-tile" type="button" data-quick-cat="THYROID">
+              <span class="need-emoji" aria-hidden="true">💊</span>
+              <strong data-i18n="needThyroid">Thyroid &amp; Vitamins</strong>
+              <span>TSH, Vit D3, B12</span>
+            </button>
+            <button class="need-tile" type="button" data-quick-cat="PACKAGES">
+              <span class="need-emoji" aria-hidden="true">🩺</span>
+              <strong data-i18n="needFullBody">Full Body Checkup</strong>
+              <span>Packages from ₹899</span>
+            </button>
+            <button class="need-tile" type="button" data-quick-cat="LIVER_KIDNEY">
+              <span class="need-emoji" aria-hidden="true">💧</span>
+              <strong data-i18n="needLiver">Liver &amp; Kidney</strong>
+              <span>LFT, KFT, Urine</span>
+            </button>
+            <button class="need-tile" type="button" data-quick-cat="BLOOD">
+              <span class="need-emoji" aria-hidden="true">🧪</span>
+              <strong data-i18n="needBlood">CBC / Hemoglobin</strong>
+              <span>Weakness, Blood Group</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Prescription / Easy Help Card -->
+        <div class="rx-help-card" id="rxHelpCard">
+          <div class="rx-help-text">
+            <h3 data-i18n="rxTitle">Have a Doctor's Prescription?</h3>
+            <p data-i18n="rxSub">Not sure which test to pick? Send a photo of your doctor's parchi on WhatsApp — we will book it for you in 2 minutes.</p>
+          </div>
+          <a class="btn btn-whatsapp btn-lg" id="rxWhatsappBtn" href="https://wa.me/919801234567" target="_blank" rel="noopener noreferrer" data-i18n="rxBtn">
+            Send Parchi on WhatsApp
+          </a>
+        </div>
+
+        <!-- Quick Contact Tiles -->
         <div class="quick-grid" id="sectionQuickTiles">
           <a class="quick-tile" id="quickCallTile" href="tel:+919801234567">
             <div class="quick-icon teal" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
             </div>
-            <strong>Call Centre</strong>
+            <strong data-i18n="tileCall">Call Centre</strong>
             <span id="quickCallSub">+91 98012 34567</span>
           </a>
 
@@ -98,34 +181,34 @@
             <div class="quick-icon green" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
             </div>
-            <strong>WhatsApp</strong>
-            <span>Instant booking</span>
+            <strong data-i18n="tileWa">WhatsApp</strong>
+            <span data-i18n="tileWaSub">Instant booking</span>
           </a>
 
           <a class="quick-tile" id="quickMapsLink" href="https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213" target="_blank" rel="noopener noreferrer">
             <div class="quick-icon coral" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             </div>
-            <strong>Directions</strong>
-            <span>Google Maps</span>
+            <strong data-i18n="tileMap">Directions</strong>
+            <span data-i18n="tileMapSub">Google Maps</span>
           </a>
 
           <button class="quick-tile" id="quickPackagesBtn" type="button">
             <div class="quick-icon amber" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
             </div>
-            <strong>Packages</strong>
-            <span>Full body combos</span>
+            <strong data-i18n="tilePkg">Packages</strong>
+            <span data-i18n="tilePkgSub">Full body combos</span>
           </button>
         </div>
 
         <div id="sectionPackages">
           <div class="section-header">
             <div>
-              <h2>Popular Health Packages</h2>
-              <p class="section-sub">Bundled diagnostics at affordable Sultanganj rates</p>
+              <h2 data-i18n="popularPkgTitle">Popular Health Packages</h2>
+              <p class="section-sub" data-i18n="popularPkgSub">Bundled diagnostics at affordable Sultanganj rates</p>
             </div>
-            <button class="btn-link" id="viewAllPackagesBtn" type="button">View all tests →</button>
+            <button class="btn-link" id="viewAllPackagesBtn" type="button" data-i18n="viewAllTests">View all tests →</button>
           </div>
           <div class="cards-grid" id="homePackagesGrid"></div>
         </div>
@@ -135,8 +218,8 @@
         <div id="sectionPopularTests">
           <div class="section-header">
             <div>
-              <h2>Frequently Booked Tests</h2>
-              <p class="section-sub">Tap any test to view preparation or add to booking</p>
+              <h2 data-i18n="popularTestsTitle">Frequently Booked Tests</h2>
+              <p class="section-sub" data-i18n="popularTestsSub">Tap any test to view preparation or add to booking</p>
             </div>
           </div>
           <div class="cards-grid" id="homePopularTestsGrid"></div>
@@ -158,17 +241,17 @@
       <div class="container">
         <div class="page-head">
           <div>
-            <h1>All Diagnostic Tests</h1>
-            <p class="section-sub">Search by English name or Hindi hint (e.g. sugar, bukhar, thyroid, piliya)</p>
+            <h1 data-i18n="catalogTitle">All Diagnostic Tests</h1>
+            <p class="section-sub" data-i18n="catalogSub">Search in English or Hindi (e.g. sugar, bukhar, thyroid, piliya)</p>
           </div>
           <span class="result-count" id="testsCountLabel">38 tests</span>
         </div>
 
         <div class="search-bar">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <input type="search" id="testSearchInput" placeholder="Search CBC, Sugar, Thyroid, Dengue, LFT, KFT..." autocomplete="off" />
+          <input type="search" id="testSearchInput" placeholder="Search CBC, Sugar, Thyroid, Dengue, Bukhar..." autocomplete="off" />
           <button class="clear-search hidden" id="clearSearchBtn" type="button" aria-label="Clear search">✕</button>
         </div>
 
@@ -177,9 +260,9 @@
         <div class="cards-grid" id="allTestsGrid"></div>
 
         <div class="empty-state hidden" id="noTestsState">
-          <h3>No matching tests found</h3>
-          <p>Try another keyword or clear your category filter.</p>
-          <button class="btn btn-outline btn-sm" id="resetFiltersBtn" type="button">Show All Tests</button>
+          <h3 data-i18n="noTestFound">No matching tests found</h3>
+          <p data-i18n="noTestSub">Try another word or clear your category filter.</p>
+          <button class="btn btn-outline btn-sm" id="resetFiltersBtn" type="button" data-i18n="showAllBtn">Show All Tests</button>
         </div>
       </div>
     </section>
@@ -189,19 +272,19 @@
       <div class="container">
         <div class="page-head">
           <div>
-            <h1>My Bookings</h1>
-            <p class="section-sub">Saved on this browser. Always send your booking on WhatsApp to confirm your slot.</p>
+            <h1 data-i18n="bookingsTitle">My Bookings</h1>
+            <p class="section-sub" data-i18n="bookingsSub">Saved on this phone. Send on WhatsApp to confirm your time slot.</p>
           </div>
-          <button class="btn btn-primary btn-sm" id="newBookingTopBtn" type="button">+ New Booking</button>
+          <button class="btn btn-primary btn-sm" id="newBookingTopBtn" type="button" data-i18n="newBookingBtn">+ New Booking</button>
         </div>
 
         <div id="bookingsList" class="bookings-list"></div>
 
         <div class="empty-state" id="emptyBookingsState">
           <div class="empty-icon" aria-hidden="true">🧪</div>
-          <h3>No bookings yet</h3>
-          <p>Select your blood tests or full-body package and schedule a doorstep pickup in Sultanganj.</p>
-          <button class="btn btn-primary" id="emptyBookBtn" type="button">Browse Tests &amp; Book</button>
+          <h3 data-i18n="emptyBkTitle">No bookings yet</h3>
+          <p data-i18n="emptyBkSub">Pick your blood tests or full-body package and book a doorstep pickup in Sultanganj.</p>
+          <button class="btn btn-primary btn-lg" id="emptyBookBtn" type="button" data-i18n="browseBookBtn">Browse Tests &amp; Book</button>
         </div>
       </div>
     </section>
@@ -225,54 +308,54 @@
 
             <div class="info-rows">
               <div class="info-row">
-                <span class="info-label">Phone / Helpline</span>
+                <span class="info-label" data-i18n="phoneLabel">Phone / Helpline</span>
                 <a class="info-value link" id="centrePhoneLink" href="tel:+919801234567">+91 98012 34567</a>
               </div>
               <div class="info-row">
-                <span class="info-label">Daily Hours</span>
+                <span class="info-label" data-i18n="hoursLabel">Daily Hours</span>
                 <span class="info-value" id="centreHoursText">6:00 AM – 8:00 PM (Home pickup from 6:00 AM)</span>
               </div>
               <div class="info-row">
-                <span class="info-label">Service Pin Code</span>
+                <span class="info-label" data-i18n="pinLabel">Service Pin Code</span>
                 <span class="info-value" id="centrePinText">813213 (Sultanganj &amp; nearby wards)</span>
               </div>
             </div>
 
             <div class="action-btn-group">
-              <a class="btn btn-primary" id="contactCallBtn" href="tel:+919801234567">Call Now</a>
+              <a class="btn btn-primary" id="contactCallBtn" href="tel:+919801234567" data-i18n="callNowBtn">Call Now</a>
               <a class="btn btn-whatsapp" id="contactWaBtn" href="https://wa.me/919801234567" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <a class="btn btn-outline" id="contactMapBtn" href="https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213" target="_blank" rel="noopener noreferrer">Open Maps</a>
-              <button class="btn btn-outline" id="copyAddressBtn" type="button">Copy Address</button>
+              <a class="btn btn-outline" id="contactMapBtn" href="https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213" target="_blank" rel="noopener noreferrer" data-i18n="openMapsBtn">Open Maps</a>
+              <button class="btn btn-outline" id="copyAddressBtn" type="button" data-i18n="copyAddrBtn">Copy Address</button>
             </div>
 
             <div class="areas-box">
-              <h3>Home Sample Collection Areas</h3>
+              <h3 data-i18n="areasTitle">Home Sample Collection Areas</h3>
               <ul class="areas-list" id="areasList"></ul>
             </div>
           </div>
 
           <div class="card callback-card" id="callbackCardSection">
-            <h2>Request a Callback</h2>
-            <p class="section-sub">Need help choosing the right test? Send your question directly on WhatsApp.</p>
+            <h2 data-i18n="cbTitle">Request a Callback</h2>
+            <p class="section-sub" data-i18n="cbSub">Need help choosing a test? Send your question directly on WhatsApp.</p>
             <form id="callbackForm" novalidate>
               <label class="field">
-                <span>Your Name *</span>
+                <span data-i18n="cbNameLabel">Your Name *</span>
                 <input type="text" id="cbName" maxlength="60" placeholder="Enter your name" required />
               </label>
               <label class="field">
-                <span>10-Digit Mobile Number *</span>
+                <span data-i18n="cbPhoneLabel">10-Digit Mobile Number *</span>
                 <input type="tel" id="cbPhone" maxlength="10" inputmode="numeric" placeholder="e.g. 9801234567" required />
               </label>
               <label class="field">
-                <span>Locality / Ward</span>
+                <span data-i18n="cbAreaLabel">Locality / Ward</span>
                 <select id="cbLocality"></select>
               </label>
               <label class="field">
-                <span>Message / Test Name *</span>
+                <span data-i18n="cbMsgLabel">Message / Test Name *</span>
                 <textarea id="cbMessage" rows="3" maxlength="300" placeholder="e.g. Need home CBC and fasting sugar tomorrow morning" required></textarea>
               </label>
               <p class="form-error hidden" id="cbError"></p>
-              <button class="btn btn-whatsapp full-width" type="submit">Send Inquiry on WhatsApp</button>
+              <button class="btn btn-whatsapp btn-lg full-width" type="submit" data-i18n="cbSubmitBtn">Send Inquiry on WhatsApp</button>
             </form>
           </div>
         </div>
@@ -283,11 +366,11 @@
   <!-- Floating Cart Summary Bar -->
   <div class="cart-bar hidden" id="floatingCartBar" role="region" aria-label="Selected tests">
     <div class="cart-bar-inner">
-      <div>
+      <div class="cart-bar-info">
         <strong id="cartBarCount">0 tests selected</strong>
         <span id="cartBarTotal">₹0</span>
       </div>
-      <button class="btn btn-primary btn-sm" id="cartBarProceedBtn" type="button">Proceed to Book</button>
+      <button class="btn btn-primary btn-sm" id="cartBarProceedBtn" type="button" data-i18n="proceedBtn">Proceed to Book →</button>
     </div>
   </div>
 
@@ -295,22 +378,22 @@
   <nav class="bottom-nav" aria-label="Mobile navigation">
     <button class="bnav-btn active" data-tab="home" type="button">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      <span>Home</span>
+      <span data-i18n="navHome">Home</span>
     </button>
     <button class="bnav-btn" data-tab="tests" type="button">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v2H9z"/><path d="M10 5v6.5L5.2 19a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 11.5V5"/></svg>
-      <span>All Tests</span>
+      <span data-i18n="navTests">All Tests</span>
     </button>
     <button class="bnav-btn" data-tab="bookings" type="button" id="mobileBookingsNav">
       <span class="bnav-icon-wrap">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span class="nav-badge mobile-badge hidden" id="mobileBookingBadge">0</span>
       </span>
-      <span>Bookings</span>
+      <span data-i18n="navBookings">Bookings</span>
     </button>
     <button class="bnav-btn" data-tab="contact" type="button">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-      <span>Contact</span>
+      <span data-i18n="navContact">Contact</span>
     </button>
   </nav>
 
@@ -327,17 +410,17 @@
       </div>
       <div class="modal-body">
         <div class="detail-meta-grid">
-          <div class="meta-box"><span>Price</span><strong id="detailPrice">₹0</strong></div>
-          <div class="meta-box"><span>Report Time</span><strong id="detailReportTime">-</strong></div>
-          <div class="meta-box"><span>Sample</span><strong id="detailSampleType">-</strong></div>
-          <div class="meta-box"><span>Parameters</span><strong id="detailParams">-</strong></div>
+          <div class="meta-box"><span data-i18n="metaPrice">Price</span><strong id="detailPrice">₹0</strong></div>
+          <div class="meta-box"><span data-i18n="metaReport">Report Time</span><strong id="detailReportTime">-</strong></div>
+          <div class="meta-box"><span data-i18n="metaSample">Sample</span><strong id="detailSampleType">-</strong></div>
+          <div class="meta-box"><span data-i18n="metaParams">Parameters</span><strong id="detailParams">-</strong></div>
         </div>
         <div class="fasting-note" id="detailFastingNote"></div>
         <p class="detail-desc" id="detailDescription"></p>
       </div>
       <div class="modal-footer" id="detailModalFooter">
         <button class="btn btn-outline" type="button" id="detailToggleCartBtn">Add to Booking</button>
-        <button class="btn btn-primary" type="button" id="detailBookNowBtn">Book Now</button>
+        <button class="btn btn-primary" type="button" id="detailBookNowBtn" data-i18n="bookNowShort">Book Now</button>
       </div>
     </div>
   </div>
@@ -347,7 +430,7 @@
     <div class="modal-sheet modal-lg">
       <div class="modal-header">
         <div>
-          <h2 id="bookingModalTitle">Book Blood Sample Collection</h2>
+          <h2 id="bookingModalTitle" data-i18n="bkModalTitle">Book Blood Sample Collection</h2>
           <p class="section-sub" id="bookingModalSub">Sultanganj, Bhagalpur (Pin 813213)</p>
         </div>
         <button class="modal-close" type="button" data-close="bookingModal" aria-label="Close booking form">✕</button>
@@ -360,61 +443,65 @@
             <strong class="price-text" id="bookingSummaryTotal">₹0</strong>
           </div>
           <div class="selected-chips" id="bookingSelectedChips"></div>
-          <button class="btn-link small" type="button" id="addMoreTestsBtn">+ Add / change tests</button>
+          <button class="btn-link small" type="button" id="addMoreTestsBtn" data-i18n="addMoreTests">+ Add / change tests</button>
         </div>
 
         <form id="bookingForm" novalidate>
           <div class="mode-toggle" role="radiogroup" aria-label="Collection type">
             <button type="button" class="mode-btn active" data-mode="Home Sample Collection">
-              Home Collection (Free)
+              <span aria-hidden="true">🏠</span>
+              <span data-i18n="modeHome">Home Pickup (Free)</span>
             </button>
             <button type="button" class="mode-btn" data-mode="Lab Centre Visit">
-              Station Road Centre Visit
+              <span aria-hidden="true">🏥</span>
+              <span data-i18n="modeCentre">Visit Lab Centre</span>
             </button>
           </div>
 
           <div class="form-row-2">
             <label class="field">
-              <span>Patient Full Name *</span>
+              <span data-i18n="bkNameLbl">Patient Full Name *</span>
               <input type="text" id="bkName" maxlength="60" placeholder="Enter patient name" required />
             </label>
             <label class="field">
-              <span>10-Digit Mobile Number *</span>
+              <span data-i18n="bkPhoneLbl">10-Digit Mobile Number *</span>
               <input type="tel" id="bkPhone" maxlength="10" inputmode="numeric" placeholder="e.g. 9801234567" required />
             </label>
           </div>
 
           <div class="form-row-2">
             <label class="field">
-              <span>Preferred Date *</span>
+              <span data-i18n="bkDateLbl">Preferred Date *</span>
               <select id="bkDate"></select>
             </label>
             <label class="field">
-              <span>Preferred Time Slot *</span>
+              <span data-i18n="bkSlotLbl">Preferred Time Slot *</span>
               <select id="bkSlot"></select>
             </label>
           </div>
 
           <div id="homeAddressFields">
             <label class="field">
-              <span>Sultanganj Locality / Ward *</span>
+              <span data-i18n="bkAreaLbl">Sultanganj Locality / Ward *</span>
               <select id="bkLocality"></select>
             </label>
             <label class="field">
-              <span>Full Address / Landmark *</span>
+              <span data-i18n="bkAddrLbl">Full Address / Landmark *</span>
               <input type="text" id="bkAddress" maxlength="200" placeholder="House no., street, nearby landmark" />
             </label>
           </div>
 
           <label class="field">
-            <span>Optional Notes (Doctor / Age / Symptoms)</span>
+            <span data-i18n="bkNotesLbl">Optional Notes (Doctor / Age / Symptoms)</span>
             <textarea id="bkNotes" rows="2" maxlength="200" placeholder="e.g. Elderly patient, prefer early morning pickup"></textarea>
           </label>
+
+          <p class="remember-hint" data-i18n="rememberHint">Your name &amp; address stay saved on this phone for faster next booking.</p>
 
           <p class="form-error hidden" id="bkError"></p>
 
           <div class="modal-footer-inline">
-            <button class="btn btn-primary full-width" type="submit">Confirm &amp; Generate Booking Slip</button>
+            <button class="btn btn-primary btn-lg full-width" type="submit" data-i18n="bkConfirmBtn">Confirm &amp; Get Booking Slip</button>
           </div>
         </form>
       </div>
@@ -422,15 +509,15 @@
       <div class="modal-body hidden" id="bookingSuccessView">
         <div class="success-banner">
           <div class="success-check" aria-hidden="true">✓</div>
-          <h3>Booking Saved!</h3>
-          <p>Booking ID: <strong id="confirmedBookingId"></strong></p>
-          <p class="small-muted">Tap WhatsApp below to send this slip to Sultanganj Labs and confirm your sample collector slot.</p>
+          <h3 data-i18n="bkSavedTitle">Booking Saved!</h3>
+          <p><span data-i18n="bkIdLbl">Booking ID:</span> <strong id="confirmedBookingId"></strong></p>
+          <p class="small-muted" data-i18n="bkSavedSub">Tap the green WhatsApp button below to confirm your sample pickup time.</p>
         </div>
         <pre class="slip-preview" id="confirmedSlipPreview"></pre>
         <div class="action-btn-group">
-          <a class="btn btn-whatsapp" id="confirmedWhatsappBtn" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
-          <button class="btn btn-outline" type="button" id="copySlipBtn">Copy Slip</button>
-          <button class="btn btn-primary" type="button" id="viewMyBookingsBtn">View Bookings</button>
+          <a class="btn btn-whatsapp btn-lg full-width" id="confirmedWhatsappBtn" target="_blank" rel="noopener noreferrer" data-i18n="sendWaBtn">Send on WhatsApp (Confirm Slot)</a>
+          <button class="btn btn-outline" type="button" id="copySlipBtn" data-i18n="copySlipBtn">Copy Slip</button>
+          <button class="btn btn-primary" type="button" id="viewMyBookingsBtn" data-i18n="viewBookingsBtn">View Bookings</button>
         </div>
       </div>
     </div>
@@ -449,7 +536,7 @@
         <span id="footerSep2">·</span>
         <a id="footerMapLink" href="https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213" target="_blank" rel="noopener noreferrer">Map</a>
         <span id="footerAdminSep">·</span>
-        <a id="footerAdminLink" href="admin.html">Super Admin</a>
+        <a id="footerAdminLink" href="admin.html">Admin</a>
       </div>
     </div>
   </footer>

@@ -4,6 +4,203 @@
   const STORAGE_CONFIG_KEY = 'sultanganj_labs_site_config_v1';
   const STORAGE_BOOKINGS_KEY = 'sultanganj_labs_bookings_v1';
   const STORAGE_CART_KEY = 'sultanganj_labs_cart_v1';
+  const STORAGE_LANG_KEY = 'sultanganj_labs_lang_v1';
+  const STORAGE_PROFILE_KEY = 'sultanganj_labs_customer_profile_v1';
+
+  const I18N = {
+    en: {
+      toggleBtn: 'हिंदी',
+      navHome: 'Home',
+      navTests: 'All Tests',
+      navBookings: 'Bookings',
+      navContact: 'Contact',
+      callShort: 'Call',
+      bookShort: 'Book',
+      step1Title: 'Pick Test',
+      step1Sub: 'Select test or package',
+      step2Title: 'Choose Time',
+      step2Sub: 'Home address & slot',
+      step3Title: 'Sample Pickup',
+      step3Sub: 'Same-day report',
+      needTitle: 'What test do you need?',
+      needSub: 'Tap any problem below to see tests instantly',
+      needFever: 'Fever / Bukhar',
+      needSugar: 'Sugar / Diabetes',
+      needThyroid: 'Thyroid & Vitamins',
+      needFullBody: 'Full Body Checkup',
+      needLiver: 'Liver & Kidney',
+      needBlood: 'CBC / Hemoglobin',
+      rxTitle: "Have a Doctor's Prescription?",
+      rxSub: "Not sure which test to pick? Send a photo of your doctor's parchi on WhatsApp — we will book it for you in 2 minutes.",
+      rxBtn: 'Send Parchi on WhatsApp',
+      tileCall: 'Call Centre',
+      tileWa: 'WhatsApp',
+      tileWaSub: 'Instant booking',
+      tileMap: 'Directions',
+      tileMapSub: 'Google Maps',
+      tilePkg: 'Packages',
+      tilePkgSub: 'Full body combos',
+      popularPkgTitle: 'Popular Health Packages',
+      popularPkgSub: 'Bundled diagnostics at affordable Sultanganj rates',
+      viewAllTests: 'View all tests →',
+      popularTestsTitle: 'Frequently Booked Tests',
+      popularTestsSub: 'Tap any test to view preparation or add to booking',
+      catalogTitle: 'All Diagnostic Tests',
+      catalogSub: 'Search in English or Hindi (e.g. sugar, bukhar, thyroid, piliya)',
+      searchPlaceholder: 'Search CBC, Sugar, Thyroid, Dengue, Bukhar...',
+      noTestFound: 'No matching tests found',
+      noTestSub: 'Try another word or clear your category filter.',
+      showAllBtn: 'Show All Tests',
+      bookingsTitle: 'My Bookings',
+      bookingsSub: 'Saved on this phone. Send on WhatsApp to confirm your time slot.',
+      newBookingBtn: '+ New Booking',
+      emptyBkTitle: 'No bookings yet',
+      emptyBkSub: 'Pick your blood tests or full-body package and book a doorstep pickup in Sultanganj.',
+      browseBookBtn: 'Browse Tests & Book',
+      phoneLabel: 'Phone / Helpline',
+      hoursLabel: 'Daily Hours',
+      pinLabel: 'Service Pin Code',
+      callNowBtn: 'Call Now',
+      openMapsBtn: 'Open Maps',
+      copyAddrBtn: 'Copy Address',
+      areasTitle: 'Home Sample Collection Areas',
+      cbTitle: 'Request a Callback',
+      cbSub: 'Need help choosing a test? Send your question directly on WhatsApp.',
+      cbNameLabel: 'Your Name *',
+      cbPhoneLabel: '10-Digit Mobile Number *',
+      cbAreaLabel: 'Locality / Ward',
+      cbMsgLabel: 'Message / Test Name *',
+      cbSubmitBtn: 'Send Inquiry on WhatsApp',
+      proceedBtn: 'Proceed to Book →',
+      metaPrice: 'Price',
+      metaReport: 'Report Time',
+      metaSample: 'Sample',
+      metaParams: 'Parameters',
+      bookNowShort: 'Book Now',
+      bkModalTitle: 'Book Blood Sample Collection',
+      addMoreTests: '+ Add / change tests',
+      modeHome: 'Home Pickup (Free)',
+      modeCentre: 'Visit Lab Centre',
+      bkNameLbl: 'Patient Full Name *',
+      bkPhoneLbl: '10-Digit Mobile Number *',
+      bkDateLbl: 'Preferred Date *',
+      bkSlotLbl: 'Preferred Time Slot *',
+      bkAreaLbl: 'Sultanganj Locality / Ward *',
+      bkAddrLbl: 'Full Address / Landmark *',
+      bkNotesLbl: 'Optional Notes (Doctor / Age / Symptoms)',
+      rememberHint: 'Your name & address stay saved on this phone for faster next booking.',
+      bkConfirmBtn: 'Confirm & Get Booking Slip',
+      bkSavedTitle: 'Booking Saved!',
+      bkIdLbl: 'Booking ID:',
+      bkSavedSub: 'Tap the green WhatsApp button below to confirm your sample pickup time.',
+      sendWaBtn: 'Send on WhatsApp (Confirm Slot)',
+      copySlipBtn: 'Copy Slip',
+      viewBookingsBtn: 'View Bookings',
+      addBtn: '+ Add',
+      selectedBtn: '✓ Added',
+      detailsBtn: 'Details',
+      fastingBadge: 'Fasting Req.',
+      noFastingBadge: 'No Fasting',
+      fastingNoteReq: '8–10 hours overnight fasting required (plain water allowed).',
+      fastingNoteNone: 'No fasting required. Sample can be collected any time during lab hours.',
+    },
+    hi: {
+      toggleBtn: 'EN',
+      navHome: 'होम',
+      navTests: 'सभी जांच',
+      navBookings: 'बुकिंग',
+      navContact: 'संपर्क',
+      callShort: 'कॉल',
+      bookShort: 'बुक',
+      step1Title: 'जांच चुनें',
+      step1Sub: 'टेस्ट या पैकेज चुनें',
+      step2Title: 'समय चुनें',
+      step2Sub: 'पता और स्लॉट डालें',
+      step3Title: 'सैंपल पिकअप',
+      step3Sub: 'उसी दिन रिपोर्ट',
+      needTitle: 'कौन सी जांच करवानी है?',
+      needSub: 'नीचे किसी भी समस्या पर टैप करें',
+      needFever: 'बुखार (Fever)',
+      needSugar: 'शुगर (Diabetes)',
+      needThyroid: 'थायरॉइड / कमजोरी',
+      needFullBody: 'पूरा शरीर जांच',
+      needLiver: 'लिवर व किडनी',
+      needBlood: 'खून / CBC जांच',
+      rxTitle: 'डॉक्टर की पर्ची है?',
+      rxSub: 'टेस्ट समझने में दिक्कत है? WhatsApp पर पर्ची की फोटो भेजें — हम 2 मिनट में बुक कर देंगे।',
+      rxBtn: 'WhatsApp पर पर्ची भेजें',
+      tileCall: 'कॉल करें',
+      tileWa: 'WhatsApp',
+      tileWaSub: 'तुरंत बुकिंग',
+      tileMap: 'रास्ता देखें',
+      tileMapSub: 'Google Maps',
+      tilePkg: 'पैकेज',
+      tilePkgSub: 'फुल बॉडी जांच',
+      popularPkgTitle: 'लोकप्रिय हेल्थ पैकेज',
+      popularPkgSub: 'सुलतानगंज में किफायती रेट पर पूरी जांच',
+      viewAllTests: 'सभी जांच देखें →',
+      popularTestsTitle: 'सबसे ज्यादा होने वाली जांच',
+      popularTestsSub: 'जानकारी देखने या जोड़ने के लिए टैप करें',
+      catalogTitle: 'सभी ब्लड और पैथोलॉजी जांच',
+      catalogSub: 'अंग्रेज़ी या हिंदी में खोजें (जैसे sugar, bukhar, thyroid, piliya)',
+      searchPlaceholder: 'CBC, शुगर, थायरॉइड, डेंगू, बुखार खोजें...',
+      noTestFound: 'कोई जांच नहीं मिली',
+      noTestSub: 'दूसरा नाम लिखें या फ़िल्टर हटाएँ।',
+      showAllBtn: 'सभी जांच दिखाएँ',
+      bookingsTitle: 'मेरी बुकिंग',
+      bookingsSub: 'यह बुकिंग आपके फोन में सेव है। कन्फर्म करने के लिए WhatsApp पर भेजें।',
+      newBookingBtn: '+ नई बुकिंग',
+      emptyBkTitle: 'अभी कोई बुकिंग नहीं है',
+      emptyBkSub: 'अपनी जांच चुनें और घर बैठे सैंपल कलेक्शन बुक करें।',
+      browseBookBtn: 'जांच चुनें और बुक करें',
+      phoneLabel: 'फोन / हेल्पलाइन',
+      hoursLabel: 'समय',
+      pinLabel: 'सर्विस पिन कोड',
+      callNowBtn: 'अभी कॉल करें',
+      openMapsBtn: 'मैप खोलें',
+      copyAddrBtn: 'पता कॉपी करें',
+      areasTitle: 'घर से सैंपल कलेक्शन एरिया',
+      cbTitle: 'कॉल बैक मांगें',
+      cbSub: 'कोई सवाल हो तो सीधे WhatsApp पर संदेश भेजें।',
+      cbNameLabel: 'आपका नाम *',
+      cbPhoneLabel: '10 अंकों का मोबाइल नंबर *',
+      cbAreaLabel: 'मोहल्ला / वार्ड',
+      cbMsgLabel: 'सवाल / जांच का नाम *',
+      cbSubmitBtn: 'WhatsApp पर भेजें',
+      proceedBtn: 'बुक करें →',
+      metaPrice: 'शुल्क',
+      metaReport: 'रिपोर्ट समय',
+      metaSample: 'सैंपल',
+      metaParams: 'पैरामीटर',
+      bookNowShort: 'अभी बुक करें',
+      bkModalTitle: 'ब्लड सैंपल कलेक्शन बुक करें',
+      addMoreTests: '+ और जांच जोड़ें / बदलें',
+      modeHome: 'घर से सैंपल (फ्री)',
+      modeCentre: 'लैब सेंटर पर आएँ',
+      bkNameLbl: 'मरीज़ का पूरा नाम *',
+      bkPhoneLbl: '10 अंकों का मोबाइल नंबर *',
+      bkDateLbl: 'तारीख चुनें *',
+      bkSlotLbl: 'समय चुनें *',
+      bkAreaLbl: 'मोहल्ला / वार्ड (813213) *',
+      bkAddrLbl: 'पूरा पता / पहचान *',
+      bkNotesLbl: 'कोई खास बात (डॉक्टर / उम्र / समस्या)',
+      rememberHint: 'अगली बुकिंग आसान हो इसलिए आपका नाम और पता इस फोन में सेव रहेगा।',
+      bkConfirmBtn: 'बुकिंग कन्फर्म करें और पर्ची पाएँ',
+      bkSavedTitle: 'बुकिंग सेव हो गई!',
+      bkIdLbl: 'बुकिंग आईडी:',
+      bkSavedSub: 'सैंपल कलेक्शन टाइम पक्का करने के लिए नीचे WhatsApp बटन दबाएँ।',
+      sendWaBtn: 'WhatsApp पर भेजें (कन्फर्म करें)',
+      copySlipBtn: 'पर्ची कॉपी करें',
+      viewBookingsBtn: 'मेरी बुकिंग देखें',
+      addBtn: '+ जोड़ें',
+      selectedBtn: '✓ जुड़ा हुआ',
+      detailsBtn: 'देखें',
+      fastingBadge: 'खाली पेट',
+      noFastingBadge: 'खाकर भी',
+      fastingNoteReq: 'रात भर 8–10 घंटे खाली पेट रहना ज़रूरी है (सादा पानी पी सकते हैं)।',
+      fastingNoteNone: 'खाली पेट रहने की ज़रूरत नहीं है। कभी भी सैंपल दे सकते हैं।',
+    },
+  };
 
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -52,6 +249,15 @@
     }
   }
 
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(STORAGE_PROFILE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
   function saveJson(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
@@ -80,6 +286,7 @@
   const activeTests = () => config.tests.filter((t) => t.active !== false);
 
   const state = {
+    lang: localStorage.getItem(STORAGE_LANG_KEY) === 'hi' ? 'hi' : 'en',
     tab: 'home',
     category: 'ALL',
     search: '',
@@ -90,8 +297,25 @@
     lastSlipText: '',
   };
 
+  function tr(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = state.lang === 'hi' ? 'hi' : 'en';
+    document.getElementById('langToggleBtn').textContent = tr('toggleBtn');
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.dataset.i18n;
+      if (I18N[state.lang][key] !== undefined) el.textContent = I18N[state.lang][key];
+    });
+    document.getElementById('testSearchInput').placeholder = tr('searchPlaceholder');
+    renderCategoryChips();
+    renderAllCatalogs();
+    updateCartUI();
+  }
+
   function categoryLabel(key) {
-    if (key === 'ALL') return 'All Tests';
+    if (key === 'ALL') return state.lang === 'hi' ? 'सभी जांच' : 'All Tests';
     const found = config.categories.find((c) => c.key === key);
     return found ? found.label : key;
   }
@@ -176,7 +400,6 @@
     const metaTheme = document.getElementById('metaThemeColor');
     if (metaTheme && config.theme.primaryColor) metaTheme.setAttribute('content', config.theme.primaryColor);
 
-    // Branding
     const brandName = config.branding.name || 'Sultanganj Labs';
     document.title = `${brandName} — Blood Collection & Diagnostics`;
     document.getElementById('brandTitleText').textContent = brandName;
@@ -188,7 +411,6 @@
     document.getElementById('brandLogoImg').src = logoUrl;
     document.getElementById('faviconLink').href = logoUrl;
 
-    // Announcement banner
     const annEl = document.getElementById('announcementBar');
     const showAnn = config.sections.showAnnouncement !== false && config.announcement.enabled && config.announcement.text;
     annEl.classList.toggle('hidden', !showAnn);
@@ -197,7 +419,6 @@
       annEl.textContent = config.announcement.text;
     }
 
-    // Hero
     document.getElementById('heroBadgeText').textContent = config.hero.badge || '';
     document.getElementById('heroTitlePrefix').textContent = config.hero.titlePrefix || '';
     document.getElementById('heroTitleAccent').textContent = config.hero.titleAccent || '';
@@ -214,10 +435,10 @@
     document.getElementById('heroStat3Val').textContent = config.hero.stat3Value || '';
     document.getElementById('heroStat3Lbl').textContent = config.hero.stat3Label || '';
 
-    // Centre Contact
     const telHref = `tel:${String(config.centre.phoneDigits || '+919801234567').replace(/[^\d+]/g, '')}`;
     const mapsUrl = safeUrl(config.centre.mapsUrl, 'https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213');
     const waIntro = whatsappUrl(`Namaste ${brandName}, mujhe blood test ki jankari chahiye.`);
+    const waRx = whatsappUrl(`Namaste ${brandName}, main apni doctor ki parchi bhej raha/rahi hoon. Kripya test aur charge bataye.`);
 
     document.getElementById('centreNameHeading').textContent = config.centre.name || brandName;
     document.getElementById('centreAddressText').textContent = config.centre.address || '';
@@ -238,12 +459,12 @@
     document.getElementById('quickWhatsappLink').href = waIntro;
     document.getElementById('contactWaBtn').href = waIntro;
     document.getElementById('footerWaLink').href = waIntro;
+    document.getElementById('rxWhatsappBtn').href = waRx;
 
     document.getElementById('quickMapsLink').href = mapsUrl;
     document.getElementById('contactMapBtn').href = mapsUrl;
     document.getElementById('footerMapLink').href = mapsUrl;
 
-    // Photo cards
     const pcGrid = document.getElementById('homePhotoCardsGrid');
     pcGrid.innerHTML = (config.photoCards || [])
       .map(
@@ -263,7 +484,6 @@
       )
       .join('');
 
-    // APK Banner
     document.getElementById('apkTitle').textContent = config.apkBanner.title || '';
     document.getElementById('apkDesc').textContent = config.apkBanner.description || '';
     const apkLink = document.getElementById('githubApkLink');
@@ -278,7 +498,6 @@
       detectGitHubApkLink();
     }
 
-    // Section & Feature toggles
     const s = config.sections;
     document.getElementById('sectionHero').classList.toggle('hidden', s.showHero === false);
     document.getElementById('sectionQuickTiles').classList.toggle('hidden', s.showQuickTiles === false);
@@ -305,6 +524,7 @@
     document.getElementById('quickWhatsappLink').classList.toggle('hidden', !waOn);
     document.getElementById('contactWaBtn').classList.toggle('hidden', !waOn);
     document.getElementById('footerWaLink').classList.toggle('hidden', !waOn);
+    document.getElementById('rxHelpCard').classList.toggle('hidden', !waOn);
 
     const mapOn = s.enableMapButtons !== false;
     document.getElementById('quickMapsLink').classList.toggle('hidden', !mapOn);
@@ -318,12 +538,8 @@
 
   function switchTab(tabName) {
     state.tab = tabName;
-    document.querySelectorAll('.tab-panel').forEach((p) => {
-      p.classList.toggle('active', p.id === `tab-${tabName}`);
-    });
-    document.querySelectorAll('[data-tab]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tabName);
-    });
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+    document.querySelectorAll('[data-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tabName));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -333,10 +549,10 @@
     if (idx === -1) {
       if (!test) return;
       state.cart.push(testId);
-      showToast(`Added: ${test.name}`);
+      showToast(state.lang === 'hi' ? `जुड़ गया: ${test.name}` : `Added: ${test.name}`);
     } else {
       state.cart.splice(idx, 1);
-      if (test) showToast(`Removed: ${test.name}`);
+      if (test) showToast(state.lang === 'hi' ? `हटाया गया: ${test.name}` : `Removed: ${test.name}`);
     }
     saveJson(STORAGE_CART_KEY, state.cart);
     renderAllCatalogs();
@@ -347,15 +563,15 @@
   function renderTestCard(test) {
     const isSelected = state.cart.includes(test.id);
     const fastingBadge = test.fasting
-      ? '<span class="chip chip-amber">Fasting Req.</span>'
-      : '<span class="chip chip-green">No Fasting</span>';
+      ? `<span class="chip chip-amber">${escapeHtml(tr('fastingBadge'))}</span>`
+      : `<span class="chip chip-green">${escapeHtml(tr('noFastingBadge'))}</span>`;
     const pkgBadge = test.isPackage
       ? '<span class="chip chip-coral">Package</span>'
       : `<span class="chip chip-teal">${escapeHtml(categoryLabel(test.category))}</span>`;
 
     const actionBtn = config.sections.enableBooking !== false
-      ? `<button type="button" class="btn btn-sm ${isSelected ? 'btn-primary' : 'btn-outline'}" data-toggle-cart="${escapeHtml(test.id)}">${isSelected ? '✓ Selected' : '+ Add'}</button>`
-      : `<button type="button" class="btn btn-sm btn-outline" data-detail="${escapeHtml(test.id)}">Details</button>`;
+      ? `<button type="button" class="btn btn-sm ${isSelected ? 'btn-primary' : 'btn-outline'}" data-toggle-cart="${escapeHtml(test.id)}">${isSelected ? escapeHtml(tr('selectedBtn')) : escapeHtml(tr('addBtn'))}</button>`
+      : `<button type="button" class="btn btn-sm btn-outline" data-detail="${escapeHtml(test.id)}">${escapeHtml(tr('detailsBtn'))}</button>`;
 
     return `
       <article class="test-card ${isSelected ? 'selected' : ''}">
@@ -367,8 +583,8 @@
           <h3>${escapeHtml(test.name)}</h3>
           <p class="hindi-hint">${escapeHtml(test.hint)}</p>
           <div class="test-meta">
-            <span>🧪 ${escapeHtml(test.params)} param${test.params > 1 ? 's' : ''}</span>
             <span>⏱ ${escapeHtml(test.report)}</span>
+            <span>🧪 ${escapeHtml(test.params)} param${test.params > 1 ? 's' : ''}</span>
           </div>
         </div>
         <div class="test-card-footer">
@@ -383,7 +599,7 @@
   }
 
   function renderCategoryChips() {
-    const allCats = [{ key: 'ALL', label: 'All Tests' }, ...config.categories];
+    const allCats = [{ key: 'ALL', label: state.lang === 'hi' ? 'सभी जांच' : 'All Tests' }, ...config.categories];
     const container = document.getElementById('categoryChips');
     container.innerHTML = allCats
       .map(
@@ -428,7 +644,8 @@
 
     const filtered = getFilteredTests();
     document.getElementById('allTestsGrid').innerHTML = filtered.map(renderTestCard).join('');
-    document.getElementById('testsCountLabel').textContent = `${filtered.length} test${filtered.length === 1 ? '' : 's'}`;
+    const labelUnit = state.lang === 'hi' ? 'जांच' : (filtered.length === 1 ? 'test' : 'tests');
+    document.getElementById('testsCountLabel').textContent = `${filtered.length} ${labelUnit}`;
     document.getElementById('noTestsState').classList.toggle('hidden', filtered.length > 0);
   }
 
@@ -440,7 +657,8 @@
     document.getElementById('topCartCount').textContent = String(count);
     const bar = document.getElementById('floatingCartBar');
     bar.classList.toggle('hidden', count === 0 || config.sections.enableBooking === false);
-    document.getElementById('cartBarCount').textContent = `${count} test${count === 1 ? '' : 's'} selected`;
+    const countLabel = state.lang === 'hi' ? `${count} जांच चुनी गई` : `${count} test${count === 1 ? '' : 's'} selected`;
+    document.getElementById('cartBarCount').textContent = countLabel;
     document.getElementById('cartBarTotal').textContent = `₹${total}`;
   }
 
@@ -529,25 +747,26 @@
     const note = document.getElementById('detailFastingNote');
     if (test.fasting) {
       note.className = 'fasting-note required';
-      note.textContent = '8–10 hours overnight fasting required (plain water allowed).';
+      note.textContent = tr('fastingNoteReq');
     } else {
       note.className = 'fasting-note none';
-      note.textContent = 'No fasting required. Sample can be collected any time during lab hours.';
+      note.textContent = tr('fastingNoteNone');
     }
 
     const inCart = state.cart.includes(testId);
-    document.getElementById('detailToggleCartBtn').textContent = inCart ? 'Remove from Booking' : 'Add to Booking';
+    document.getElementById('detailToggleCartBtn').textContent = inCart ? tr('selectedBtn') : tr('addBtn');
     openModal('testDetailModal');
   }
 
   function renderBookingSummary() {
     const selected = getSelectedTests();
     const total = selected.reduce((s, t) => s + (Number(t.price) || 0), 0);
-    document.getElementById('bookingSummaryTitle').textContent = `Selected Tests (${selected.length})`;
+    document.getElementById('bookingSummaryTitle').textContent =
+      state.lang === 'hi' ? `चुनी गई जांच (${selected.length})` : `Selected Tests (${selected.length})`;
     document.getElementById('bookingSummaryTotal').textContent = `₹${total}`;
     const chipsEl = document.getElementById('bookingSelectedChips');
     if (selected.length === 0) {
-      chipsEl.innerHTML = '<span class="hindi-hint">No tests selected yet. Tap below to pick tests.</span>';
+      chipsEl.innerHTML = `<span class="hindi-hint">${state.lang === 'hi' ? 'अभी कोई जांच नहीं चुनी गई है।' : 'No tests selected yet. Tap below to pick tests.'}</span>`;
       return;
     }
     chipsEl.innerHTML = selected
@@ -562,10 +781,22 @@
       .join('');
   }
 
+  function prefillCustomerProfile() {
+    const prof = loadProfile();
+    if (prof.name && !document.getElementById('bkName').value) document.getElementById('bkName').value = prof.name;
+    if (prof.phone && !document.getElementById('bkPhone').value) document.getElementById('bkPhone').value = prof.phone;
+    if (prof.address && !document.getElementById('bkAddress').value) document.getElementById('bkAddress').value = prof.address;
+    if (prof.locality) {
+      const sel = document.getElementById('bkLocality');
+      if ([...sel.options].some((o) => o.value === prof.locality)) sel.value = prof.locality;
+    }
+  }
+
   function openBookingModal() {
     document.getElementById('bookingFormView').classList.remove('hidden');
     document.getElementById('bookingSuccessView').classList.add('hidden');
     document.getElementById('bkError').classList.add('hidden');
+    prefillCustomerProfile();
     renderBookingSummary();
     openModal('bookingModal');
   }
@@ -593,13 +824,20 @@
   }
 
   function bindEvents() {
+    document.getElementById('langToggleBtn').addEventListener('click', () => {
+      state.lang = state.lang === 'en' ? 'hi' : 'en';
+      localStorage.setItem(STORAGE_LANG_KEY, state.lang);
+      applyLanguage();
+      showToast(state.lang === 'hi' ? 'भाषा: हिंदी' : 'Language: English');
+    });
+
     document.getElementById('brandHomeBtn').addEventListener('click', () => switchTab('home'));
     document.getElementById('heroBookBtn').addEventListener('click', openBookingModal);
     document.getElementById('newBookingTopBtn').addEventListener('click', openBookingModal);
     document.getElementById('topCartBtn').addEventListener('click', openBookingModal);
     document.getElementById('cartBarProceedBtn').addEventListener('click', openBookingModal);
-
     document.getElementById('heroBrowseBtn').addEventListener('click', () => switchTab('tests'));
+
     document.getElementById('viewAllPackagesBtn').addEventListener('click', () => {
       state.category = 'ALL';
       renderCategoryChips();
@@ -607,12 +845,26 @@
       switchTab('tests');
     });
     document.getElementById('quickPackagesBtn').addEventListener('click', () => {
-      const pkgKey = config.categories.some((c) => c.key === 'PACKAGES') ? 'PACKAGES' : 'ALL';
-      state.category = pkgKey;
+      state.category = config.categories.some((c) => c.key === 'PACKAGES') ? 'PACKAGES' : 'ALL';
       renderCategoryChips();
       renderAllCatalogs();
       switchTab('tests');
     });
+
+    // Quick Need tiles
+    document.querySelectorAll('[data-quick-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.quickCat;
+        state.category = config.categories.some((c) => c.key === key) ? key : 'ALL';
+        state.search = '';
+        document.getElementById('testSearchInput').value = '';
+        document.getElementById('clearSearchBtn').classList.add('hidden');
+        renderCategoryChips();
+        renderAllCatalogs();
+        switchTab('tests');
+      });
+    });
+
     document.getElementById('emptyBookBtn').addEventListener('click', () => switchTab('tests'));
     document.getElementById('addMoreTestsBtn').addEventListener('click', () => {
       closeModal('bookingModal');
@@ -623,7 +875,6 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // Search
     const searchInput = document.getElementById('testSearchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
     searchInput.addEventListener('input', (e) => {
@@ -646,7 +897,6 @@
       renderAllCatalogs();
     });
 
-    // Category chips
     document.getElementById('categoryChips').addEventListener('click', (e) => {
       const chip = e.target.closest('[data-category]');
       if (!chip) return;
@@ -655,7 +905,6 @@
       renderAllCatalogs();
     });
 
-    // Delegated clicks
     document.addEventListener('click', (e) => {
       const cardAct = e.target.closest('[data-card-action]');
       if (cardAct) {
@@ -717,7 +966,7 @@
       if (!state.detailTestId) return;
       toggleCart(state.detailTestId);
       const inCart = state.cart.includes(state.detailTestId);
-      document.getElementById('detailToggleCartBtn').textContent = inCart ? 'Remove from Booking' : 'Add to Booking';
+      document.getElementById('detailToggleCartBtn').textContent = inCart ? tr('selectedBtn') : tr('addBtn');
     });
     document.getElementById('detailBookNowBtn').addEventListener('click', () => {
       if (state.detailTestId && !state.cart.includes(state.detailTestId)) toggleCart(state.detailTestId);
@@ -740,7 +989,7 @@
 
       const selected = getSelectedTests();
       if (selected.length === 0) {
-        errEl.textContent = 'Please select at least one diagnostic test or package.';
+        errEl.textContent = state.lang === 'hi' ? 'कृपया कम से कम एक जांच चुनें।' : 'Please select at least one diagnostic test or package.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -754,20 +1003,23 @@
       const notes = document.getElementById('bkNotes').value.trim().slice(0, 200);
 
       if (patientName.length < 2) {
-        errEl.textContent = 'Please enter the patient full name.';
+        errEl.textContent = state.lang === 'hi' ? 'कृपया मरीज़ का पूरा नाम लिखें।' : 'Please enter the patient full name.';
         errEl.classList.remove('hidden');
         return;
       }
       if (!/^[6-9]\d{9}$/.test(phone)) {
-        errEl.textContent = 'Please enter a valid 10-digit Indian mobile number.';
+        errEl.textContent = state.lang === 'hi' ? 'कृपया सही 10 अंकों का मोबाइल नंबर लिखें।' : 'Please enter a valid 10-digit Indian mobile number.';
         errEl.classList.remove('hidden');
         return;
       }
       if (state.collectionMode === 'Home Sample Collection' && address.length < 5) {
-        errEl.textContent = 'Please enter your house/street address or landmark for home pickup.';
+        errEl.textContent = state.lang === 'hi' ? 'कृपया घर का पूरा पता या पास की पहचान लिखें।' : 'Please enter your house/street address or landmark for home pickup.';
         errEl.classList.remove('hidden');
         return;
       }
+
+      // Save customer profile for super-fast repeat bookings
+      saveJson(STORAGE_PROFILE_KEY, { name: patientName, phone, locality, address });
 
       const booking = {
         id: `SL-${String(Date.now()).slice(-6)}`,
@@ -802,7 +1054,7 @@
 
       document.getElementById('bookingFormView').classList.add('hidden');
       document.getElementById('bookingSuccessView').classList.remove('hidden');
-      document.getElementById('bookingForm').reset();
+      document.getElementById('bkNotes').value = '';
     });
 
     document.getElementById('copySlipBtn').addEventListener('click', () => copyText(state.lastSlipText, 'Booking slip copied'));
@@ -823,17 +1075,17 @@
       const message = document.getElementById('cbMessage').value.trim().slice(0, 300);
 
       if (name.length < 2) {
-        errEl.textContent = 'Please enter your name.';
+        errEl.textContent = state.lang === 'hi' ? 'कृपया अपना नाम लिखें।' : 'Please enter your name.';
         errEl.classList.remove('hidden');
         return;
       }
       if (!/^[6-9]\d{9}$/.test(phone)) {
-        errEl.textContent = 'Please enter a valid 10-digit mobile number.';
+        errEl.textContent = state.lang === 'hi' ? 'कृपया सही 10 अंकों का मोबाइल नंबर लिखें।' : 'Please enter a valid 10-digit mobile number.';
         errEl.classList.remove('hidden');
         return;
       }
       if (message.length < 3) {
-        errEl.textContent = 'Please enter your question or test name.';
+        errEl.textContent = state.lang === 'hi' ? 'कृपया अपना सवाल या जांच का नाम लिखें।' : 'Please enter your question or test name.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -855,9 +1107,7 @@
   // Init
   applyThemeAndContent();
   populateSelects();
-  renderCategoryChips();
-  renderAllCatalogs();
-  updateCartUI();
+  applyLanguage();
   updateBookingsUI();
   bindEvents();
 })();
