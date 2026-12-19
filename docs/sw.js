@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sultanganj-labs-v2';
+const CACHE_NAME = 'sultanganj-labs-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -36,6 +36,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.origin !== self.location.origin ||
     url.pathname.endsWith('admin.html') ||
+    url.pathname.endsWith('admin.css') ||
     url.pathname.endsWith('admin.js') ||
     url.pathname.endsWith('admin-reports.js')
   ) {

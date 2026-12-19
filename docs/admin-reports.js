@@ -147,24 +147,38 @@ function hideAuthGate() {
 }
 
 async function initBuiltinFirebase() {
+  let authResolved = false;
+  const fallbackTimer = setTimeout(() => {
+    if (!authResolved) {
+      showAuthGate({
+        checking: false,
+        showSignIn: true,
+        showSignOut: false,
+        error: pendingGateError || '',
+      });
+    }
+  }, 5000);
+
   try {
     const app = initializeApp(BUILTIN_FIREBASE_CONFIG, 'sultanganj-admin-reports');
     auth = getAuth(app);
     db = getFirestore(app, DATABASE_ID);
-    try {
-      await setPersistence(auth, browserLocalPersistence);
-    } catch {
+    setPersistence(auth, browserLocalPersistence).catch(() => {
       // Fallback to default persistence if restricted by browser privacy mode
-    }
-    try {
-      await getRedirectResult(auth);
-    } catch (err) {
+    });
+    onAuthStateChanged(auth, (user) => {
+      authResolved = true;
+      clearTimeout(fallbackTimer);
+      handleAuthChange(user);
+    });
+    getRedirectResult(auth).catch((err) => {
       pendingGateError = `Google Sign-In failed: ${err.message || err}`;
       setGateError(pendingGateError);
-    }
-    onAuthStateChanged(auth, handleAuthChange);
+    });
     return true;
   } catch (err) {
+    authResolved = true;
+    clearTimeout(fallbackTimer);
     const msg = `Could not initialize Firebase Login: ${err.message || err}`;
     showAuthGate({ checking: false, showSignIn: false, showSignOut: false, error: msg });
     setAuthError(msg);
