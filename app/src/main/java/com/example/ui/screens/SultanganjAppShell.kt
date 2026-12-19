@@ -401,17 +401,14 @@ fun SultanganjAppShell(
                             },
                             onUpdateWebBookingStatus = viewModel::updateWebBookingStatus,
                             onDeleteWebBooking = viewModel::deleteWebBooking,
-                            onUploadReport = { bookingDocId, reportId, bookingCode, patientName, phone, file, testsSummary, notes, onSuccess ->
-                                viewModel.uploadLabReport(
+                            onUploadReport = { bookingDocId, reportId, bookingCode, patientName, phone, files, testsSummary, notes, onSuccess ->
+                                viewModel.uploadLabReportBundle(
                                     bookingDocId = bookingDocId,
                                     reportId = reportId,
                                     bookingCode = bookingCode,
                                     patientName = patientName,
                                     phone = phone,
-                                    fileName = file.fileName,
-                                    mimeType = file.mimeType,
-                                    dataBase64 = file.dataBase64,
-                                    sizeBytes = file.sizeBytes,
+                                    files = files,
                                     testsSummary = testsSummary,
                                     notes = notes,
                                     onSuccess = onSuccess

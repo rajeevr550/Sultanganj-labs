@@ -19,11 +19,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.WebBooking
 import com.example.ui.theme.SuccessGreen
@@ -78,10 +81,10 @@ fun UploadReportDialog(
         bookingCode: String,
         patientName: String,
         phone: String,
-        file: PreparedReportFile,
+        files: List<PreparedReportFile>,
         testsSummary: String?,
         notes: String?,
-        onSuccess: (String) -> Unit
+        onSuccess: (String, Int) -> Unit
     ) -> Unit,
     onShowMessage: (String) -> Unit,
     onDismiss: () -> Unit
@@ -94,33 +97,48 @@ fun UploadReportDialog(
     var phone by remember(draft) { mutableStateOf(draft.phone) }
     var testsSummary by remember(draft) { mutableStateOf(draft.testsSummary) }
     var labNotes by remember(draft) { mutableStateOf("") }
-    var preparedFile by remember(draft) { mutableStateOf<PreparedReportFile?>(null) }
+    var selectedFiles by remember(draft) { mutableStateOf<List<PreparedReportFile>>(emptyList()) }
     var isPreparingFile by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
-    var uploadedReportId by remember { mutableStateOf<String?>(null) }
+    var uploadedResult by remember { mutableStateOf<Pair<String, Int>?>(null) }
 
     val documentPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris: List<Uri> ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
         errorText = null
         isPreparingFile = true
         scope.launch {
-            val result = ReportFileHelper.prepareFromUri(context, uri)
+            val remaining = (ReportFileHelper.MAX_FILES_PER_REPORT - selectedFiles.size).coerceAtLeast(0)
+            val targets = uris.take(remaining)
+            val added = mutableListOf<PreparedReportFile>()
+            var firstError: String? = null
+            for (uri in targets) {
+                val res = ReportFileHelper.prepareFromUri(context, uri)
+                res.onSuccess { added.add(it) }
+                    .onFailure { err ->
+                        if (firstError == null) {
+                            firstError = err.localizedMessage ?: "Could not prepare selected file."
+                        }
+                    }
+            }
             isPreparingFile = false
-            result.onSuccess { prepared ->
-                preparedFile = prepared
-            }.onFailure { err ->
-                preparedFile = null
-                errorText = err.localizedMessage ?: "Could not prepare selected file."
+            if (added.isNotEmpty()) {
+                selectedFiles = selectedFiles + added
+            }
+            errorText = when {
+                uris.size > remaining -> "Maximum ${ReportFileHelper.MAX_FILES_PER_REPORT} files allowed per booking."
+                firstError != null -> firstError
+                else -> null
             }
         }
     }
 
-    val doneId = uploadedReportId
-    if (doneId != null) {
+    val done = uploadedResult
+    if (done != null) {
+        val (doneId, totalCount) = done
         val link = ReportFileHelper.buildReportLink(doneId)
-        val waMsg = "Namaste ${patientName.trim()}, Sultanganj Labs se aapki report (${bookingCode.trim()}) ready hai. View / Download link: $link"
+        val waMsg = "Namaste ${patientName.trim()}, Sultanganj Labs se aapki diagnostic report${if (totalCount > 1) "s" else ""} (${bookingCode.trim()}) ready hai. View / Download link: $link"
         AlertDialog(
             onDismissRequest = onDismiss,
             icon = {
@@ -131,10 +149,10 @@ fun UploadReportDialog(
                     modifier = Modifier.size(36.dp)
                 )
             },
-            title = { Text("Report Delivered!") },
+            title = { Text(if (totalCount > 1) "$totalCount Reports Delivered!" else "Report Delivered!") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Report is live for ${patientName.trim()} (${bookingCode.trim()}). Website bookings automatically show it inside My Bookings.")
+                    Text("$totalCount report file(s) are live for ${patientName.trim()} (${bookingCode.trim()}). Website bookings automatically show all files inside My Bookings.")
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = SuccessGreenContainer,
@@ -179,7 +197,7 @@ fun UploadReportDialog(
         onDismissRequest = { if (!isSubmitting && !isPreparingFile) onDismiss() },
         title = {
             Text(
-                if (draft.bookingDocId != null) "Upload Patient Report" else "Upload Walk-in Report"
+                if (draft.bookingDocId != null) "Upload Patient Report(s)" else "Upload Walk-in Report(s)"
             )
         },
         text = {
@@ -230,7 +248,7 @@ fun UploadReportDialog(
                     onClick = {
                         documentPicker.launch(arrayOf("application/pdf", "image/jpeg", "image/png"))
                     },
-                    enabled = !isSubmitting && !isPreparingFile,
+                    enabled = !isSubmitting && !isPreparingFile && selectedFiles.size < ReportFileHelper.MAX_FILES_PER_REPORT,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -240,31 +258,57 @@ fun UploadReportDialog(
                     if (isPreparingFile) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Preparing file…")
+                        Text("Preparing file(s)…")
                     } else {
                         Icon(Icons.Filled.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (preparedFile == null) "Choose PDF or Photo" else "Change File")
+                        Text(
+                            if (selectedFiles.isEmpty()) "Choose PDF(s) or Photo(s)"
+                            else "Add More Files (${selectedFiles.size}/${ReportFileHelper.MAX_FILES_PER_REPORT})"
+                        )
                     }
                 }
 
-                val file = preparedFile
-                if (file != null) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = SuccessGreenContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Ready: ${file.fileName} (${maxOf(1, file.sizeBytes / 1024)} KB)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SuccessGreen,
-                            modifier = Modifier.padding(10.dp)
-                        )
+                if (selectedFiles.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        selectedFiles.forEachIndexed { index, file ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = SuccessGreenContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(start = 10.dp, end = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "${index + 1}. ${file.fileName} (${maxOf(1, file.sizeBytes / 1024)} KB)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = SuccessGreen,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            selectedFiles = selectedFiles.toMutableList().also { it.removeAt(index) }
+                                        },
+                                        enabled = !isSubmitting
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Close,
+                                            contentDescription = "Remove ${file.fileName}",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 } else {
                     Text(
-                        text = "PDF ≤ 600 KB or JPG/PNG photo (auto-compressed for fast loading).",
+                        text = "Select 1 or more PDF (≤ 600 KB) or JPG/PNG photos. Max ${ReportFileHelper.MAX_FILES_PER_REPORT} files per booking.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -293,12 +337,11 @@ fun UploadReportDialog(
                     val cleanCode = bookingCode.trim()
                     val cleanName = patientName.trim()
                     val cleanPhone = phone.filter { it.isDigit() }
-                    val file = preparedFile
                     when {
                         cleanCode.length < 2 -> errorText = "Enter Booking or Lab ID."
                         cleanName.length < 2 -> errorText = "Enter Patient Name."
                         cleanPhone.length !in 10..15 -> errorText = "Enter a valid 10-digit mobile number."
-                        file == null -> errorText = "Pick a PDF or photo report first."
+                        selectedFiles.isEmpty() -> errorText = "Pick at least 1 PDF or photo report first."
                         else -> {
                             errorText = null
                             val reportId = draft.existingReportId?.takeIf {
@@ -310,11 +353,11 @@ fun UploadReportDialog(
                                 cleanCode,
                                 cleanName,
                                 cleanPhone,
-                                file,
+                                selectedFiles,
                                 testsSummary.trim().ifBlank { null },
                                 labNotes.trim().ifBlank { null }
-                            ) { uploadedId ->
-                                uploadedReportId = uploadedId
+                            ) { uploadedId, totalCount ->
+                                uploadedResult = uploadedId to totalCount
                             }
                         }
                     }
@@ -335,7 +378,7 @@ fun UploadReportDialog(
                 } else {
                     Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Upload")
+                    Text(if (selectedFiles.size > 1) "Upload (${selectedFiles.size})" else "Upload")
                 }
             }
         },

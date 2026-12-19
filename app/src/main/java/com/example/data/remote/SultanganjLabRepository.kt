@@ -5,6 +5,8 @@ import com.example.R
 import com.example.data.model.BloodBooking
 import com.example.data.model.CallbackInquiry
 import com.example.data.model.WebBooking
+import com.example.ui.screens.PreparedReportFile
+import com.example.ui.screens.ReportFileHelper
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -321,19 +323,16 @@ class SultanganjLabRepository(
         }
     }
 
-    suspend fun uploadLabReport(
+    suspend fun uploadLabReportBundle(
         bookingDocId: String?,
         reportId: String,
         bookingCode: String,
         patientName: String,
         phone: String,
-        fileName: String,
-        mimeType: String,
-        dataBase64: String,
-        sizeBytes: Int,
+        files: List<PreparedReportFile>,
         testsSummary: String?,
         notes: String?
-    ): Result<String> {
+    ): Result<Pair<String, Int>> {
         val docPath = "reports/$reportId"
         return try {
             requireUserId()
@@ -343,37 +342,101 @@ class SultanganjLabRepository(
             val cleanCode = bookingCode.trim().take(30)
             val cleanName = patientName.trim().take(60)
             val cleanPhone = phone.filter { it.isDigit() }.take(15)
-            val cleanFile = fileName.trim().ifBlank { "lab-report" }.take(120)
             val cleanSummary = testsSummary?.trim()?.takeIf { it.isNotEmpty() }?.take(500)
             val cleanNotes = notes?.trim()?.takeIf { it.isNotEmpty() }?.take(300)
 
             require(cleanCode.length in 2..30) { "Enter a valid Booking ID." }
             require(cleanName.length in 2..60) { "Enter patient name (2-60 characters)." }
             require(cleanPhone.length in 10..15) { "Enter a valid 10-digit mobile number." }
-            require(mimeType in listOf("application/pdf", "image/jpeg", "image/png")) {
-                "Only PDF, JPG, or PNG reports are supported."
-            }
-            require(dataBase64.length in 10..900000 && sizeBytes in 1..680000) {
-                "Report file is too large. Keep PDFs under 600 KB or pick a clear photo."
+            require(files.isNotEmpty()) { "Please select at least 1 report file." }
+
+            files.forEach { f ->
+                require(f.mimeType in listOf("application/pdf", "image/jpeg", "image/png")) {
+                    "Only PDF, JPG, or PNG reports are supported."
+                }
+                require(f.dataBase64.length in 10..900000 && f.sizeBytes in 1..680000) {
+                    "${f.fileName} is too large. Keep PDFs under 600 KB or pick a clear photo."
+                }
             }
 
             val reportRef = db.collection("reports").document(reportId)
+            val filesRef = reportRef.collection("files")
             val existing = reportRef.get().await()
+
+            val fileIds = mutableListOf<String>()
+            val fileNames = mutableListOf<String>()
+            val createdAtValue: Any = if (existing.exists()) {
+                existing.getTimestamp("createdAt") ?: FieldValue.serverTimestamp()
+            } else {
+                FieldValue.serverTimestamp()
+            }
+
+            if (existing.exists()) {
+                @Suppress("UNCHECKED_CAST")
+                val existingIds = (existing.get("fileIds") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+                @Suppress("UNCHECKED_CAST")
+                val existingNames = (existing.get("fileNames") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+                if (existingIds.isNotEmpty()) {
+                    fileIds.addAll(existingIds)
+                    existingIds.forEachIndexed { idx, _ ->
+                        fileNames.add(existingNames.getOrElse(idx) { "Report ${idx + 1}" })
+                    }
+                } else {
+                    val legacyB64 = existing.getString("dataBase64")
+                    if (!legacyB64.isNullOrBlank()) {
+                        val legacyId = "f_legacy"
+                        val legacyName = (existing.getString("fileName") ?: "lab-report").take(120)
+                        val legacyMime = existing.getString("mimeType") ?: "application/pdf"
+                        val legacySize = (existing.getLong("sizeBytes") ?: (legacyB64.length * 3L / 4L))
+                            .toInt()
+                            .coerceIn(1, 680000)
+                        filesRef.document(legacyId).set(
+                            mapOf(
+                                "fileName" to legacyName,
+                                "mimeType" to legacyMime,
+                                "dataBase64" to legacyB64,
+                                "sizeBytes" to legacySize,
+                                "createdAt" to createdAtValue,
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        ).await()
+                        fileIds.add(legacyId)
+                        fileNames.add(legacyName)
+                    }
+                }
+            }
+
+            require(fileIds.size + files.size <= ReportFileHelper.MAX_FILES_PER_REPORT) {
+                "This booking already has ${fileIds.size} file(s). Max ${ReportFileHelper.MAX_FILES_PER_REPORT} files allowed per booking."
+            }
+
+            for (file in files) {
+                val cleanFile = file.fileName.trim().ifBlank { "lab-report" }.take(120)
+                val fileId = ReportFileHelper.generateFileId()
+                filesRef.document(fileId).set(
+                    mapOf(
+                        "fileName" to cleanFile,
+                        "mimeType" to file.mimeType,
+                        "dataBase64" to file.dataBase64,
+                        "sizeBytes" to file.sizeBytes,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                fileIds.add(fileId)
+                fileNames.add(cleanFile)
+            }
+
             val rawPayload: Map<String, Any?> = mapOf(
                 "bookingCode" to cleanCode,
                 "patientName" to cleanName,
                 "phone" to cleanPhone,
-                "fileName" to cleanFile,
-                "mimeType" to mimeType,
-                "dataBase64" to dataBase64,
-                "sizeBytes" to sizeBytes,
+                "fileCount" to fileIds.size,
+                "fileIds" to fileIds,
+                "fileNames" to fileNames,
                 "testsSummary" to cleanSummary,
                 "notes" to cleanNotes,
-                "createdAt" to if (existing.exists()) {
-                    existing.getTimestamp("createdAt") ?: FieldValue.serverTimestamp()
-                } else {
-                    FieldValue.serverTimestamp()
-                },
+                "createdAt" to createdAtValue,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             @Suppress("UNCHECKED_CAST")
@@ -390,7 +453,7 @@ class SultanganjLabRepository(
                         )
                     ).await()
             }
-            Result.success(reportId)
+            Result.success(reportId to fileIds.size)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

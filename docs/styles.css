@@ -1233,6 +1233,15 @@ form { display: grid; gap: 12px; margin-top: 14px; }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .footer p { margin: 2px 0 0; }
 .footer-links { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--teal); }
+.footer-credit {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-alt);
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.footer-credit strong { color: var(--teal-dark); font-weight: 700; }
 
 /* Toast */
 .toast {
@@ -1347,4 +1356,31 @@ form { display: grid; gap: 12px; margin-top: 14px; }
 .report-ready-chip {
   background: var(--green-soft);
   color: #114d2d;
+}
+.report-files-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  scrollbar-width: thin;
+}
+.report-file-tab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--outline);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.report-file-tab.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
 }

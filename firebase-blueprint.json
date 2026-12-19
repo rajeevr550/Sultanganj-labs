@@ -253,7 +253,7 @@
     },
     "LabReport": {
       "title": "LabReport",
-      "description": "Uploaded diagnostic report (PDF or compressed JPEG/PNG) keyed by an unguessable report ID so only the patient with the link/booking token can fetch it.",
+      "description": "Diagnostic report bundle keyed by an unguessable report ID. Supports multiple files via the /files subcollection (with optional legacy single-file fields for backward compatibility).",
       "type": "object",
       "properties": {
         "bookingCode": {
@@ -268,22 +268,34 @@
           "type": "string",
           "description": "10-digit patient mobile number."
         },
+        "fileCount": {
+          "type": "integer",
+          "description": "Number of report files stored in the bundle subcollection."
+        },
+        "fileIds": {
+          "type": "array",
+          "description": "Ordered list of file document IDs in /reports/{reportId}/files."
+        },
+        "fileNames": {
+          "type": "array",
+          "description": "Display filenames matching fileIds order."
+        },
         "fileName": {
           "type": "string",
-          "description": "Original or normalized report file name."
+          "description": "Legacy single-file name (optional)."
         },
         "mimeType": {
           "type": "string",
           "enum": ["application/pdf", "image/jpeg", "image/png"],
-          "description": "MIME type of the report file."
+          "description": "Legacy single-file MIME type (optional)."
         },
         "dataBase64": {
           "type": "string",
-          "description": "Base64-encoded report payload (under 900,000 chars so Firestore doc stays below 1 MiB)."
+          "description": "Legacy single-file base64 payload (optional)."
         },
         "sizeBytes": {
           "type": "integer",
-          "description": "Decoded file size in bytes."
+          "description": "Legacy single-file size in bytes (optional)."
         },
         "testsSummary": {
           "type": "string",
@@ -296,25 +308,35 @@
         "createdAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp when report was first uploaded."
+          "description": "Server timestamp when report bundle was first uploaded."
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp when report was last updated."
+          "description": "Server timestamp when report bundle was last updated."
         }
       },
       "required": [
         "bookingCode",
         "patientName",
         "phone",
-        "fileName",
-        "mimeType",
-        "dataBase64",
-        "sizeBytes",
         "createdAt",
         "updatedAt"
       ]
+    },
+    "LabReportFile": {
+      "title": "LabReportFile",
+      "description": "Individual PDF or compressed JPEG/PNG report file inside a patient report bundle.",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string", "enum": ["application/pdf", "image/jpeg", "image/png"] },
+        "dataBase64": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileName", "mimeType", "dataBase64", "sizeBytes", "createdAt", "updatedAt"]
     },
     "SiteConfig": {
       "title": "SiteConfig",
@@ -361,7 +383,13 @@
       "schema": {
         "$ref": "#/entities/LabReport"
       },
-      "description": "Admin-managed diagnostic reports accessible via single-doc unguessable token lookup only."
+      "description": "Admin-managed diagnostic report bundles accessible via single-doc unguessable token lookup only."
+    },
+    "/reports/{reportId}/files/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/LabReportFile"
+      },
+      "description": "Individual report files belonging to a patient's report bundle."
     },
     "/site_config/{configId}": {
       "schema": {

@@ -11,6 +11,7 @@ import com.example.data.model.TestCategory
 import com.example.data.model.UiState
 import com.example.data.model.WebBooking
 import com.example.data.remote.SultanganjLabRepository
+import com.example.ui.screens.PreparedReportFile
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -342,42 +343,36 @@ class SultanganjLabViewModel(
         }
     }
 
-    fun uploadLabReport(
+    fun uploadLabReportBundle(
         bookingDocId: String?,
         reportId: String,
         bookingCode: String,
         patientName: String,
         phone: String,
-        fileName: String,
-        mimeType: String,
-        dataBase64: String,
-        sizeBytes: Int,
+        files: List<PreparedReportFile>,
         testsSummary: String?,
         notes: String?,
-        onSuccess: (String) -> Unit
+        onSuccess: (String, Int) -> Unit
     ) {
         if (!isLabAdmin) return
         viewModelScope.launch {
             _isSubmitting.value = true
-            val result = repository.uploadLabReport(
+            val result = repository.uploadLabReportBundle(
                 bookingDocId = bookingDocId,
                 reportId = reportId,
                 bookingCode = bookingCode,
                 patientName = patientName,
                 phone = phone,
-                fileName = fileName,
-                mimeType = mimeType,
-                dataBase64 = dataBase64,
-                sizeBytes = sizeBytes,
+                files = files,
                 testsSummary = testsSummary,
                 notes = notes
             )
             _isSubmitting.value = false
-            result.onSuccess { uploadedId ->
-                _statusMessage.value = "Report uploaded & sent to customer booking!"
-                onSuccess(uploadedId)
+            result.onSuccess { (uploadedId, totalCount) ->
+                _statusMessage.value = "$totalCount report file(s) live for customer booking!"
+                onSuccess(uploadedId, totalCount)
             }.onFailure { err ->
-                _statusMessage.value = err.localizedMessage ?: "Could not upload report."
+                _statusMessage.value = err.localizedMessage ?: "Could not upload report(s)."
             }
         }
     }

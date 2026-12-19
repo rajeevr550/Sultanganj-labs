@@ -213,6 +213,23 @@ service cloud.firestore {
              data.updatedAt <= request.time;
     }
 
+    function isValidReportFile(data) {
+      return data.fileName is string &&
+             data.fileName.size() >= 1 &&
+             data.fileName.size() <= 120 &&
+             data.mimeType in ['application/pdf', 'image/jpeg', 'image/png'] &&
+             data.dataBase64 is string &&
+             data.dataBase64.size() >= 10 &&
+             data.dataBase64.size() <= 900000 &&
+             data.sizeBytes is int &&
+             data.sizeBytes >= 1 &&
+             data.sizeBytes <= 680000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
     function isValidReport(data) {
       return data.bookingCode is string &&
              data.bookingCode.size() >= 2 &&
@@ -224,16 +241,13 @@ service cloud.firestore {
              data.phone.size() >= 10 &&
              data.phone.size() <= 15 &&
              data.phone.matches('^[0-9]{10,15}$') &&
-             data.fileName is string &&
-             data.fileName.size() >= 1 &&
-             data.fileName.size() <= 120 &&
-             data.mimeType in ['application/pdf', 'image/jpeg', 'image/png'] &&
-             data.dataBase64 is string &&
-             data.dataBase64.size() >= 10 &&
-             data.dataBase64.size() <= 900000 &&
-             data.sizeBytes is int &&
-             data.sizeBytes >= 1 &&
-             data.sizeBytes <= 680000 &&
+             (!('fileCount' in data) || (data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 20)) &&
+             (!('fileIds' in data) || (data.fileIds is list && data.fileIds.size() <= 20)) &&
+             (!('fileNames' in data) || (data.fileNames is list && data.fileNames.size() <= 20)) &&
+             (!('fileName' in data) || (data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120)) &&
+             (!('mimeType' in data) || (data.mimeType in ['application/pdf', 'image/jpeg', 'image/png'])) &&
+             (!('dataBase64' in data) || (data.dataBase64 is string && data.dataBase64.size() >= 10 && data.dataBase64.size() <= 900000)) &&
+             (!('sizeBytes' in data) || (data.sizeBytes is int && data.sizeBytes >= 1 && data.sizeBytes <= 680000)) &&
              (!('testsSummary' in data) || (data.testsSummary is string && data.testsSummary.size() <= 500)) &&
              (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
              data.createdAt is timestamp &&
@@ -278,7 +292,7 @@ service cloud.firestore {
     }
 
     // Lab diagnostic reports: ONLY verified lab admin can list/upload/update/delete.
-    // Customers fetch ONLY their own report via unguessable >=16-char reportId (get only).
+    // Customers fetch ONLY their own report bundle & listed fileIds via unguessable >=16-char reportId.
     match /reports/{reportId} {
       allow get: if isValidId(reportId) && reportId.size() >= 16;
       allow list: if isLabAdmin();
@@ -287,13 +301,12 @@ service cloud.firestore {
                        isValidId(reportId) &&
                        reportId.size() >= 16 &&
                        incoming().keys().hasAll([
-                         'bookingCode', 'patientName', 'phone', 'fileName',
-                         'mimeType', 'dataBase64', 'sizeBytes', 'createdAt', 'updatedAt'
+                         'bookingCode', 'patientName', 'phone', 'createdAt', 'updatedAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'bookingCode', 'patientName', 'phone', 'fileName',
-                         'mimeType', 'dataBase64', 'sizeBytes', 'testsSummary',
-                         'notes', 'createdAt', 'updatedAt'
+                         'bookingCode', 'patientName', 'phone', 'fileCount', 'fileIds',
+                         'fileNames', 'fileName', 'mimeType', 'dataBase64', 'sizeBytes',
+                         'testsSummary', 'notes', 'createdAt', 'updatedAt'
                        ]) &&
                        isValidReport(incoming());
 
@@ -301,18 +314,49 @@ service cloud.firestore {
                        isValidId(reportId) &&
                        reportId.size() >= 16 &&
                        incoming().keys().hasAll([
-                         'bookingCode', 'patientName', 'phone', 'fileName',
-                         'mimeType', 'dataBase64', 'sizeBytes', 'createdAt', 'updatedAt'
+                         'bookingCode', 'patientName', 'phone', 'createdAt', 'updatedAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'bookingCode', 'patientName', 'phone', 'fileName',
-                         'mimeType', 'dataBase64', 'sizeBytes', 'testsSummary',
-                         'notes', 'createdAt', 'updatedAt'
+                         'bookingCode', 'patientName', 'phone', 'fileCount', 'fileIds',
+                         'fileNames', 'fileName', 'mimeType', 'dataBase64', 'sizeBytes',
+                         'testsSummary', 'notes', 'createdAt', 'updatedAt'
                        ]) &&
                        incoming().createdAt == existing().createdAt &&
                        isValidReport(incoming());
 
       allow delete: if isLabAdmin() && isValidId(reportId);
+
+      match /files/{fileId} {
+        allow get: if isValidId(reportId) && reportId.size() >= 16 && isValidId(fileId);
+        allow list: if isLabAdmin() && isValidId(reportId);
+
+        allow create: if isLabAdmin() &&
+                         isValidId(reportId) &&
+                         reportId.size() >= 16 &&
+                         isValidId(fileId) &&
+                         incoming().keys().hasAll([
+                           'fileName', 'mimeType', 'dataBase64', 'sizeBytes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'fileName', 'mimeType', 'dataBase64', 'sizeBytes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidReportFile(incoming());
+
+        allow update: if isLabAdmin() &&
+                         isValidId(reportId) &&
+                         reportId.size() >= 16 &&
+                         isValidId(fileId) &&
+                         incoming().keys().hasAll([
+                           'fileName', 'mimeType', 'dataBase64', 'sizeBytes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'fileName', 'mimeType', 'dataBase64', 'sizeBytes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidReportFile(incoming());
+
+        allow delete: if isLabAdmin() && isValidId(reportId) && isValidId(fileId);
+      }
     }
 
     function isValidSiteConfig(data) {

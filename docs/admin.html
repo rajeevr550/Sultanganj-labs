@@ -480,9 +480,10 @@
           <div id="rptWorkspace" class="hidden stack-lg" style="margin-top:16px;">
             <div class="card">
               <div class="card-head">
-                <h2>Upload New / Replacement Report</h2>
+                <h2>Upload Lab Report(s)</h2>
+                <span class="muted" style="font-size:0.82rem;">Up to 20 PDF/photo files per booking</span>
               </div>
-              <form id="rptUploadForm" class="stack-form">
+              <form id="rptUploadForm" class="stack-form" novalidate>
                 <input type="hidden" id="rptBookingDocId" />
                 <input type="hidden" id="rptCustomId" />
                 <div class="form-grid-3">
@@ -505,17 +506,18 @@
                     <input type="text" id="rptTestsSummary" maxlength="500" placeholder="e.g. CBC, Blood Sugar, Thyroid" />
                   </label>
                   <label class="field">
-                    <span>Report File (PDF ≤ 600 KB or JPG/PNG photo) *</span>
-                    <input type="file" id="rptFileInput" accept="application/pdf,image/jpeg,image/png" required />
+                    <span>Report Files — PDF ≤ 600 KB or JPG/PNG photos (Select 1 or more) *</span>
+                    <input type="file" id="rptFileInput" accept="application/pdf,image/jpeg,image/png" multiple />
                   </label>
                 </div>
+                <div id="rptSelectedFilesList" class="hidden" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
                 <label class="field">
                   <span>Lab Note for Patient (optional)</span>
                   <input type="text" id="rptNotes" maxlength="300" placeholder="e.g. All values normal. Consult doctor if needed." />
                 </label>
                 <p class="form-error hidden" id="rptUploadError"></p>
                 <div class="btn-row">
-                  <button class="btn btn-primary" id="rptUploadSubmitBtn" type="submit">Upload Report &amp; Notify Customer</button>
+                  <button class="btn btn-primary" id="rptUploadSubmitBtn" type="submit">Upload Report(s) &amp; Notify Customer</button>
                   <button class="btn btn-outline btn-sm" id="rptResetFormBtn" type="button">Clear Form</button>
                 </div>
               </form>

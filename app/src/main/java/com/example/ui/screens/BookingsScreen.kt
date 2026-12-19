@@ -79,10 +79,10 @@ fun BookingsScreen(
         bookingCode: String,
         patientName: String,
         phone: String,
-        file: PreparedReportFile,
+        files: List<PreparedReportFile>,
         testsSummary: String?,
         notes: String?,
-        onSuccess: (String) -> Unit
+        onSuccess: (String, Int) -> Unit
     ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     onShowMessage: (String) -> Unit = {}
 ) {

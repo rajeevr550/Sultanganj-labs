@@ -8,7 +8,7 @@ Official website and Android app for **Sultanganj Labs** — Blood Sample Home C
   [Download sultanganj-labs.apk](https://github.com/rajeevr550/Sultanganj-labs/releases/latest/download/sultanganj-labs.apk)
 
 - **Package ID:** `com.aistudio.sultanganjlab.krtmvx`
-- **Updates Existing App:** Yes — the package name and signing keystore stay identical, and `versionCode` is bumped (`v1.5`, `versionCode 6`), so installing this APK updates your already-installed app directly without uninstalling.
+- **Updates Existing App:** Yes — the package name and signing keystore stay identical, and `versionCode` is bumped (`v1.6`, `versionCode 7`), so installing this APK updates your already-installed app directly without uninstalling.
 
 ## Live Website
 

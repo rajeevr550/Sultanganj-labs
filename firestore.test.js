@@ -291,6 +291,25 @@ test("Reports: only verified admin can list/upload/update/delete; public can onl
     reportId,
     updatedAt: new Date(Date.now() - 500),
   }));
+  await assertSucceeds(adminDb.collection("reports").doc(reportId).collection("files").doc("f_cbc_01").set({
+    fileName: "cbc.pdf",
+    mimeType: "application/pdf",
+    dataBase64: "JVBERi0xLjQKJcTl8uXrp/Og0MTGCg==",
+    sizeBytes: 1200,
+    createdAt: new Date(Date.now() - 500),
+    updatedAt: new Date(Date.now() - 500),
+  }));
+  await assertSucceeds(unauthDb.collection("reports").doc(reportId).collection("files").doc("f_cbc_01").get());
+  await assertFails(unauthDb.collection("reports").doc(reportId).collection("files").get());
+  await assertFails(aliceDb.collection("reports").doc(reportId).collection("files").doc("f_bad").set({
+    fileName: "hack.pdf",
+    mimeType: "application/pdf",
+    dataBase64: "JVBERi0xLjQKJcTl8uXrp/Og0MTGCg==",
+    sizeBytes: 100,
+    createdAt: new Date(Date.now() - 500),
+    updatedAt: new Date(Date.now() - 500),
+  }));
+  await assertSucceeds(adminDb.collection("reports").doc(reportId).collection("files").doc("f_cbc_01").delete());
   await assertSucceeds(adminDb.collection("reports").doc(reportId).delete());
 });
 

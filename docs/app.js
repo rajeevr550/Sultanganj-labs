@@ -689,7 +689,8 @@
         const slip = formatSlip(bk);
         const rptId = bk.reportKey || '';
         const reportData = rptId ? reportCache.get(rptId) : null;
-        const st = reportData ? 'Report Ready' : (bk.status || 'Pending');
+        const rptCount = reportData ? (reportData.files?.length || 1) : 0;
+        const st = reportData ? (rptCount > 1 ? `Report Ready (${rptCount} files)` : 'Report Ready') : (bk.status || 'Pending');
         const badgeCls = reportData ? 'report-ready-chip' : statusBadgeClass(st);
         const testChips = (bk.tests || [])
           .map((t) => `<span class="chip chip-muted">${escapeHtml(t.name)} (₹${Number(t.price) || 0})</span>`)
@@ -712,7 +713,7 @@
               ${rptId ? `<div><strong>Report ID:</strong> ${escapeHtml(rptId)}</div>` : ''}
             </div>
             <div class="action-btn-group">
-              ${reportData ? `<button class="btn btn-primary btn-sm" type="button" data-open-report="${escapeHtml(rptId)}">View / Download Report</button>` : ''}
+              ${reportData ? `<button class="btn btn-primary btn-sm" type="button" data-open-report="${escapeHtml(rptId)}">${rptCount > 1 ? `View / Download Reports (${rptCount})` : 'View / Download Report'}</button>` : ''}
               ${config.sections.enableWhatsappButtons !== false ? `<a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappUrl(slip))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>` : ''}
               <button class="btn btn-outline btn-sm" type="button" data-copy-booking="${escapeHtml(bk.id)}">Copy Slip</button>
               <button class="btn btn-danger-ghost btn-sm" type="button" data-delete-booking="${escapeHtml(bk.id)}">Remove</button>
@@ -739,20 +740,54 @@
     return 'rpt_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   }
 
+  function extractStringList(fieldVal) {
+    const values = fieldVal?.arrayValue?.values;
+    if (!Array.isArray(values)) return [];
+    return values.map((v) => v?.stringValue || '').filter(Boolean);
+  }
+
   function decodeFirestoreReportDoc(doc) {
     const f = doc && doc.fields;
-    if (!f || !f.dataBase64 || !f.dataBase64.stringValue) return null;
-    return {
+    if (!f) return null;
+    const fileIds = extractStringList(f.fileIds);
+    const fileNames = extractStringList(f.fileNames);
+    const base = {
       bookingCode: f.bookingCode?.stringValue || '',
       patientName: f.patientName?.stringValue || 'Patient',
       phone: f.phone?.stringValue || '',
-      fileName: f.fileName?.stringValue || 'lab-report',
-      mimeType: f.mimeType?.stringValue || 'application/pdf',
-      dataBase64: f.dataBase64.stringValue,
-      sizeBytes: Number(f.sizeBytes?.integerValue || 0),
+      fileIds,
+      fileNames,
+      fileCount: Number(f.fileCount?.integerValue || fileIds.length || 0),
       testsSummary: f.testsSummary?.stringValue || '',
       notes: f.notes?.stringValue || '',
       updatedAt: f.updatedAt?.timestampValue || f.createdAt?.timestampValue || '',
+      files: [],
+    };
+    if (fileIds.length > 0) return base;
+    // Legacy single-file report fallback
+    if (f.dataBase64?.stringValue) {
+      base.files = [
+        {
+          fileName: f.fileName?.stringValue || 'lab-report',
+          mimeType: f.mimeType?.stringValue || 'application/pdf',
+          dataBase64: f.dataBase64.stringValue,
+          sizeBytes: Number(f.sizeBytes?.integerValue || 0),
+        },
+      ];
+      base.fileCount = 1;
+      return base;
+    }
+    return null;
+  }
+
+  function decodeFirestoreReportFileDoc(doc, fallbackName) {
+    const f = doc && doc.fields;
+    if (!f || !f.dataBase64?.stringValue) return null;
+    return {
+      fileName: f.fileName?.stringValue || fallbackName || 'lab-report',
+      mimeType: f.mimeType?.stringValue || 'application/pdf',
+      dataBase64: f.dataBase64.stringValue,
+      sizeBytes: Number(f.sizeBytes?.integerValue || 0),
     };
   }
 
@@ -760,16 +795,37 @@
     const cleanId = String(reportId || '').trim();
     if (!/^[a-zA-Z0-9_-]{16,64}$/.test(cleanId)) return null;
     if (!force && reportCache.has(cleanId) && reportCache.get(cleanId)) return reportCache.get(cleanId);
-    const url = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DB_ID}/documents/reports/${encodeURIComponent(cleanId)}`;
-    const res = await fetch(url);
+    const baseUrl = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DB_ID}/documents/reports/${encodeURIComponent(cleanId)}`;
+    const res = await fetch(baseUrl, { cache: 'no-store' });
     if (!res.ok) {
       if (res.status === 404) reportCache.set(cleanId, null);
       return null;
     }
     const json = await res.json();
-    const parsed = decodeFirestoreReportDoc(json);
-    if (parsed) reportCache.set(cleanId, parsed);
-    return parsed;
+    const manifest = decodeFirestoreReportDoc(json);
+    if (!manifest) {
+      reportCache.set(cleanId, null);
+      return null;
+    }
+    if (manifest.fileIds.length > 0) {
+      const fetched = await Promise.all(
+        manifest.fileIds.map(async (fid, idx) => {
+          if (!/^[a-zA-Z0-9_-]{1,128}$/.test(fid)) return null;
+          const fres = await fetch(`${baseUrl}/files/${encodeURIComponent(fid)}`, { cache: 'no-store' });
+          if (!fres.ok) return null;
+          const fjson = await fres.json();
+          return decodeFirestoreReportFileDoc(fjson, manifest.fileNames[idx] || `report-${idx + 1}`);
+        })
+      );
+      manifest.files = fetched.filter(Boolean);
+      manifest.fileCount = manifest.files.length;
+    }
+    if (manifest.files.length === 0) {
+      reportCache.set(cleanId, null);
+      return null;
+    }
+    reportCache.set(cleanId, manifest);
+    return manifest;
   }
 
   function base64ToBlobUrl(b64, mimeType) {
@@ -789,14 +845,15 @@
   }
 
   function showReportModal(report) {
-    revokeActiveReportUrl();
-    const blobUrl = base64ToBlobUrl(report.dataBase64, report.mimeType);
-    activeReportBlobUrl = blobUrl;
+    const files = Array.isArray(report.files) ? report.files : [];
+    if (files.length === 0) return;
 
     document.getElementById('reportModalCodeBadge').textContent = report.bookingCode || 'REPORT';
-    document.getElementById('reportModalTitle').textContent = `${report.patientName} — Lab Report`;
+    document.getElementById('reportModalTitle').textContent =
+      files.length > 1
+        ? `${report.patientName} — Lab Reports (${files.length})`
+        : `${report.patientName} — Lab Report`;
     const dateLabel = report.updatedAt ? new Date(report.updatedAt).toLocaleString() : '';
-    document.getElementById('reportModalMeta').textContent = [report.testsSummary, report.fileName, dateLabel].filter(Boolean).join(' · ');
 
     const notesEl = document.getElementById('reportModalNotes');
     if (report.notes) {
@@ -806,26 +863,89 @@
       notesEl.classList.add('hidden');
     }
 
-    const previewBox = document.getElementById('reportPreviewBox');
-    previewBox.innerHTML = '';
-    if (report.mimeType.startsWith('image/')) {
-      const img = document.createElement('img');
-      img.src = blobUrl;
-      img.alt = `${report.patientName} diagnostic report`;
-      previewBox.appendChild(img);
-    } else {
-      const iframe = document.createElement('iframe');
-      iframe.src = blobUrl;
-      iframe.title = `${report.patientName} PDF report`;
-      previewBox.appendChild(iframe);
+    const tabsEl = document.getElementById('reportFilesTabs');
+    const dlAllBtn = document.getElementById('reportDownloadAllBtn');
+
+    function renderSelectedReportFile(index) {
+      const file = files[index] || files[0];
+      revokeActiveReportUrl();
+      const blobUrl = base64ToBlobUrl(file.dataBase64, file.mimeType);
+      activeReportBlobUrl = blobUrl;
+
+      document.getElementById('reportModalMeta').textContent = [report.testsSummary, file.fileName, dateLabel]
+        .filter(Boolean)
+        .join(' · ');
+
+      const previewBox = document.getElementById('reportPreviewBox');
+      previewBox.innerHTML = '';
+      if (file.mimeType.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.src = blobUrl;
+        img.alt = `${report.patientName} — ${file.fileName}`;
+        previewBox.appendChild(img);
+      } else {
+        const iframe = document.createElement('iframe');
+        iframe.src = blobUrl;
+        iframe.title = `${report.patientName} — ${file.fileName}`;
+        previewBox.appendChild(iframe);
+      }
+
+      const dlBtn = document.getElementById('reportDownloadBtn');
+      dlBtn.href = blobUrl;
+      dlBtn.download = file.fileName || 'sultanganj-lab-report';
+      dlBtn.textContent = files.length > 1 ? `Download This File (${index + 1}/${files.length})` : 'Download Report';
+      document.getElementById('reportOpenTabBtn').onclick = () => {
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      };
+
+      if (tabsEl) {
+        tabsEl.querySelectorAll('.report-file-tab').forEach((btn, idx) => {
+          const isActive = idx === index;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-selected', String(isActive));
+        });
+      }
     }
 
-    const dlBtn = document.getElementById('reportDownloadBtn');
-    dlBtn.href = blobUrl;
-    dlBtn.download = report.fileName || 'sultanganj-lab-report';
-    document.getElementById('reportOpenTabBtn').onclick = () => {
-      window.open(blobUrl, '_blank', 'noopener,noreferrer');
-    };
+    if (files.length > 1) {
+      tabsEl.classList.remove('hidden');
+      tabsEl.innerHTML = files
+        .map(
+          (f, idx) =>
+            `<button type="button" role="tab" class="report-file-tab ${idx === 0 ? 'active' : ''}" data-rpt-tab-idx="${idx}" aria-selected="${idx === 0}">${idx + 1}. ${escapeHtml(f.fileName)}</button>`
+        )
+        .join('');
+      tabsEl.onclick = (e) => {
+        const tab = e.target.closest('[data-rpt-tab-idx]');
+        if (!tab) return;
+        renderSelectedReportFile(Number(tab.dataset.rptTabIdx) || 0);
+      };
+
+      dlAllBtn.classList.remove('hidden');
+      dlAllBtn.textContent = `Download All (${files.length})`;
+      dlAllBtn.onclick = () => {
+        files.forEach((f, idx) => {
+          setTimeout(() => {
+            const tempUrl = base64ToBlobUrl(f.dataBase64, f.mimeType);
+            const a = document.createElement('a');
+            a.href = tempUrl;
+            a.download = f.fileName || `lab-report-${idx + 1}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(tempUrl), 4000);
+          }, idx * 450);
+        });
+      };
+    } else {
+      tabsEl.classList.add('hidden');
+      tabsEl.innerHTML = '';
+      tabsEl.onclick = null;
+      dlAllBtn.classList.add('hidden');
+      dlAllBtn.onclick = null;
+    }
+
+    renderSelectedReportFile(0);
     openModal('reportViewerModal');
   }
 

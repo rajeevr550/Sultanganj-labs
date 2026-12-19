@@ -67,10 +67,10 @@ fun WebOrdersList(
         bookingCode: String,
         patientName: String,
         phone: String,
-        file: PreparedReportFile,
+        files: List<PreparedReportFile>,
         testsSummary: String?,
         notes: String?,
-        onSuccess: (String) -> Unit
+        onSuccess: (String, Int) -> Unit
     ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -143,7 +143,7 @@ fun WebOrdersList(
             ) {
                 Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Upload Walk-in / Phone Report (PDF or Photo)")
+                Text("Upload Walk-in Report(s) (PDF or Photo)")
             }
         }
 
@@ -468,7 +468,7 @@ private fun WebOrderCard(
                 ) {
                     Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (uploadedId.isNullOrBlank()) "Upload Report" else "Replace Report")
+                    Text(if (uploadedId.isNullOrBlank()) "Upload Reports" else "Add Reports")
                 }
                 if (!uploadedId.isNullOrBlank()) {
                     OutlinedButton(

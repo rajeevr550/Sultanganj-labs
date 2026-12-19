@@ -21,6 +21,7 @@ data class PreparedReportFile(
 )
 
 object ReportFileHelper {
+    const val MAX_FILES_PER_REPORT = 20
     private const val MAX_PDF_BYTES = 600 * 1024
     private const val MAX_IMAGE_BYTES = 450 * 1024
     private const val MAX_IMAGE_DIMENSION = 1400
@@ -31,6 +32,13 @@ object ReportFileHelper {
         secureRandom.nextBytes(bytes)
         val hex = bytes.joinToString("") { "%02x".format(it) }
         return "rpt_$hex"
+    }
+
+    fun generateFileId(): String {
+        val bytes = ByteArray(6)
+        secureRandom.nextBytes(bytes)
+        val hex = bytes.joinToString("") { "%02x".format(it) }
+        return "f_$hex"
     }
 
     fun buildReportLink(reportId: String): String {

@@ -25,12 +25,15 @@ const ADMIN_EMAIL = 'rajeevr550@gmail.com';
 const STORAGE_FB_CFG_KEY = 'sultanganj_labs_web_fb_cfg_v1';
 const MAX_PDF_BYTES = 600 * 1024;
 const MAX_IMG_BYTES = 450 * 1024;
+const MAX_FILES_PER_REPORT = 20;
 
 let auth = null;
 let db = null;
 let isAdminVerified = false;
 let cloudConfigVersion = 0;
 let cachedOrders = [];
+let cachedReports = [];
+let selectedFiles = [];
 
 const $ = (id) => document.getElementById(id);
 
@@ -47,6 +50,12 @@ function generateReportId() {
   const bytes = new Uint8Array(12);
   window.crypto.getRandomValues(bytes);
   return 'rpt_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function generateFileId() {
+  const bytes = new Uint8Array(6);
+  window.crypto.getRandomValues(bytes);
+  return 'f_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function buildReportLink(reportId) {
@@ -257,6 +266,32 @@ async function prepareReportFile(file) {
   throw new Error('Only PDF, JPG, or PNG files are supported.');
 }
 
+function renderSelectedFiles() {
+  const listEl = $('rptSelectedFilesList');
+  const submitBtn = $('rptUploadSubmitBtn');
+  if (!listEl) return;
+  if (selectedFiles.length === 0) {
+    listEl.classList.add('hidden');
+    listEl.innerHTML = '';
+    if (submitBtn && !submitBtn.disabled) submitBtn.textContent = 'Upload Report(s) & Notify Customer';
+    return;
+  }
+  listEl.classList.remove('hidden');
+  listEl.innerHTML = selectedFiles
+    .map(
+      (f, idx) => `
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#eef8f9;border:1px solid #c8f0f2;font-size:0.84rem;font-weight:600;color:#075258;">
+          ${escapeHtml(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)
+          <button type="button" data-rpt-remove-selected="${idx}" aria-label="Remove ${escapeHtml(f.name)}" style="border:0;background:transparent;color:#c93b3b;font-weight:800;cursor:pointer;padding:0 2px;font-size:1rem;line-height:1;">×</button>
+        </span>
+      `
+    )
+    .join('');
+  if (submitBtn && !submitBtn.disabled) {
+    submitBtn.textContent = `Upload ${selectedFiles.length} Report${selectedFiles.length === 1 ? '' : 's'} & Notify Customer`;
+  }
+}
+
 async function refreshWebBookings() {
   if (!db) return;
   const listEl = $('rptWebBookingsList');
@@ -282,7 +317,7 @@ async function refreshWebBookings() {
             </div>
             <p class="muted" style="margin:4px 0;">Ph: ${escapeHtml(o.phone)} · ₹${Number(o.totalAmount) || 0} · ${escapeHtml(o.testsSummary)}</p>
             <div class="btn-row" style="margin-top:8px;">
-              <button class="btn btn-primary btn-sm" type="button" data-rpt-pick-order="${escapeHtml(o.id)}">${ready ? 'Replace Report' : 'Upload Report'}</button>
+              <button class="btn btn-primary btn-sm" type="button" data-rpt-pick-order="${escapeHtml(o.id)}">${ready ? 'Add Reports' : 'Upload Report(s)'}</button>
               ${ready && link ? `<a class="btn btn-outline btn-sm" href="${escapeHtml(buildWhatsappUrl(o.phone, `Namaste ${o.patientName}, Sultanganj Labs se aapki report (${o.bookingCode}) ready hai. Download link: ${link}`))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>` : ''}
             </div>
           </div>
@@ -300,24 +335,49 @@ async function refreshUploadedReports() {
   listEl.innerHTML = '<p class="muted">Loading uploaded reports…</p>';
   try {
     const snap = await getDocs(collection(db, 'reports'));
-    const reports = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    reports.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
-    if (reports.length === 0) {
+    cachedReports = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    cachedReports.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+    if (cachedReports.length === 0) {
       listEl.innerHTML = '<p class="muted">No reports uploaded yet.</p>';
       return;
     }
-    listEl.innerHTML = reports
+    listEl.innerHTML = cachedReports
       .map((r) => {
         const link = buildReportLink(r.id);
-        const waMsg = `Namaste ${r.patientName}, Sultanganj Labs se aapki diagnostic report (${r.bookingCode}) ready hai. Open / Download: ${link}`;
+        const fileIds = Array.isArray(r.fileIds) ? r.fileIds : [];
+        const fileNames = Array.isArray(r.fileNames) ? r.fileNames : [];
+        const isBundle = fileIds.length > 0;
+        const count = isBundle ? fileIds.length : (r.dataBase64 ? 1 : 0);
+        const waMsg = `Namaste ${r.patientName}, Sultanganj Labs se aapki diagnostic report${count > 1 ? 's' : ''} (${r.bookingCode}) ready hai. Open / Download: ${link}`;
+        const filesHtml = isBundle
+          ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+              ${fileIds
+                .map((fid, idx) => {
+                  const fname = fileNames[idx] || `Report ${idx + 1}`;
+                  return `
+                    <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#eef8f9;border:1px solid #d5e4e5;font-size:0.78rem;color:#075258;">
+                      ${escapeHtml(fname)}
+                      <button type="button" data-rpt-del-file="${escapeHtml(r.id)}|${escapeHtml(fid)}" aria-label="Delete ${escapeHtml(fname)}" style="border:0;background:transparent;color:#c93b3b;font-weight:800;cursor:pointer;padding:0;line-height:1;">×</button>
+                    </span>
+                  `;
+                })
+                .join('')}
+            </div>`
+          : `<p class="muted" style="margin:4px 0;">${escapeHtml(r.fileName || 'lab-report')} (${Math.max(1, Math.round((r.sizeBytes || 0) / 1024))} KB)</p>`;
+
         return `
           <div style="padding:12px;border:1px solid #d5e4e5;border-radius:12px;background:#fff;">
-            <strong>${escapeHtml(r.bookingCode)} · ${escapeHtml(r.patientName)}</strong>
-            <p class="muted" style="margin:4px 0;">${escapeHtml(r.fileName)} (${Math.max(1, Math.round((r.sizeBytes || 0) / 1024))} KB) · Ph: ${escapeHtml(r.phone)}</p>
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+              <strong>${escapeHtml(r.bookingCode)} · ${escapeHtml(r.patientName)}</strong>
+              <span class="snav-pill">${count} file${count === 1 ? '' : 's'}</span>
+            </div>
+            <p class="muted" style="margin:3px 0 0;">Ph: ${escapeHtml(r.phone)}</p>
+            ${filesHtml}
             <div class="btn-row" style="margin-top:8px;">
+              <button class="btn btn-outline btn-sm" type="button" data-rpt-add-more="${escapeHtml(r.id)}">+ Add More</button>
               <a class="btn btn-outline btn-sm" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Open Link</a>
               <a class="btn btn-primary btn-sm" href="${escapeHtml(buildWhatsappUrl(r.phone, waMsg))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <button class="btn btn-danger-ghost btn-sm" type="button" data-rpt-del="${escapeHtml(r.id)}">Delete</button>
+              <button class="btn btn-danger-ghost btn-sm" type="button" data-rpt-del="${escapeHtml(r.id)}">Delete All</button>
             </div>
           </div>
         `;
@@ -369,10 +429,39 @@ function bindReportEvents() {
   $('rptSignOutBtn').addEventListener('click', () => signOut(auth));
   $('rptRefreshOrdersBtn').addEventListener('click', refreshWebBookings);
   $('rptRefreshReportsBtn').addEventListener('click', refreshUploadedReports);
+  $('rptFileInput').addEventListener('change', (e) => {
+    const errEl = $('rptUploadError');
+    errEl.classList.add('hidden');
+    const incoming = Array.from(e.target.files || []);
+    if (incoming.length === 0) return;
+    if (selectedFiles.length + incoming.length > MAX_FILES_PER_REPORT) {
+      errEl.textContent = `Maximum ${MAX_FILES_PER_REPORT} files allowed per booking.`;
+      errEl.classList.remove('hidden');
+      const allowed = Math.max(0, MAX_FILES_PER_REPORT - selectedFiles.length);
+      selectedFiles = selectedFiles.concat(incoming.slice(0, allowed));
+    } else {
+      selectedFiles = selectedFiles.concat(incoming);
+    }
+    e.target.value = '';
+    renderSelectedFiles();
+  });
+
+  $('rptSelectedFilesList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-rpt-remove-selected]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.rptRemoveSelected);
+    if (Number.isInteger(idx) && idx >= 0 && idx < selectedFiles.length) {
+      selectedFiles.splice(idx, 1);
+      renderSelectedFiles();
+    }
+  });
+
   $('rptResetFormBtn').addEventListener('click', () => {
     $('rptUploadForm').reset();
     $('rptBookingDocId').value = '';
     $('rptCustomId').value = '';
+    selectedFiles = [];
+    renderSelectedFiles();
     $('rptUploadError').classList.add('hidden');
   });
 
@@ -392,11 +481,74 @@ function bindReportEvents() {
   });
 
   $('rptUploadedList').addEventListener('click', async (e) => {
+    const addMoreBtn = e.target.closest('[data-rpt-add-more]');
+    if (addMoreBtn) {
+      const rpt = cachedReports.find((r) => r.id === addMoreBtn.dataset.rptAddMore);
+      if (!rpt) return;
+      $('rptBookingDocId').value = '';
+      $('rptCustomId').value = rpt.id;
+      $('rptBookingCode').value = rpt.bookingCode || '';
+      $('rptPatientName').value = rpt.patientName || '';
+      $('rptPhone').value = String(rpt.phone || '').replace(/\D/g, '').slice(0, 15);
+      $('rptTestsSummary').value = rpt.testsSummary || '';
+      $('rptNotes').value = rpt.notes || '';
+      $('rptBookingCode').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const delFileBtn = e.target.closest('[data-rpt-del-file]');
+    if (delFileBtn) {
+      const [reportId, fileId] = String(delFileBtn.dataset.rptDelFile).split('|');
+      if (!reportId || !fileId) return;
+      if (!confirm('Delete this report file?')) return;
+      try {
+        await deleteDoc(doc(db, 'reports', reportId, 'files', fileId));
+        const rptRef = doc(db, 'reports', reportId);
+        const rptSnap = await getDoc(rptRef);
+        if (rptSnap.exists()) {
+          const data = rptSnap.data();
+          const curIds = Array.isArray(data.fileIds) ? data.fileIds : [];
+          const curNames = Array.isArray(data.fileNames) ? data.fileNames : [];
+          const nextIds = [];
+          const nextNames = [];
+          curIds.forEach((fid, idx) => {
+            if (fid !== fileId) {
+              nextIds.push(fid);
+              nextNames.push(curNames[idx] || `Report ${nextIds.length}`);
+            }
+          });
+          if (nextIds.length === 0) {
+            await deleteDoc(rptRef);
+          } else {
+            const payload = {
+              bookingCode: data.bookingCode,
+              patientName: data.patientName,
+              phone: data.phone,
+              fileCount: nextIds.length,
+              fileIds: nextIds,
+              fileNames: nextNames,
+              createdAt: data.createdAt,
+              updatedAt: serverTimestamp(),
+            };
+            if (data.testsSummary) payload.testsSummary = data.testsSummary;
+            if (data.notes) payload.notes = data.notes;
+            await setDoc(rptRef, payload);
+          }
+        }
+        await refreshUploadedReports();
+      } catch (err) {
+        setAuthError(`Could not delete file: ${err.message || err}`);
+      }
+      return;
+    }
+
     const btn = e.target.closest('[data-rpt-del]');
     if (!btn) return;
     const id = btn.dataset.rptDel;
-    if (!confirm('Delete this uploaded report?')) return;
+    if (!confirm('Delete this entire report bundle and all its files?')) return;
     try {
+      const filesSnap = await getDocs(collection(db, 'reports', id, 'files'));
+      await Promise.all(filesSnap.docs.map((fd) => deleteDoc(fd.ref)));
       await deleteDoc(doc(db, 'reports', id));
       await refreshUploadedReports();
     } catch (err) {
@@ -417,30 +569,87 @@ function bindReportEvents() {
     const phone = $('rptPhone').value.replace(/\D/g, '').slice(0, 15);
     const testsSummary = $('rptTestsSummary').value.trim().slice(0, 500);
     const notes = $('rptNotes').value.trim().slice(0, 300);
-    const file = $('rptFileInput').files?.[0];
 
     if (bookingCode.length < 2 || patientName.length < 2 || !/^\d{10,15}$/.test(phone)) {
       errEl.textContent = 'Enter valid Booking ID, Patient Name, and 10-digit mobile number.';
       errEl.classList.remove('hidden');
       return;
     }
+    if (selectedFiles.length === 0) {
+      errEl.textContent = 'Please select at least 1 PDF or image report file.';
+      errEl.classList.remove('hidden');
+      return;
+    }
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Uploading…';
+    submitBtn.textContent = `Uploading 0/${selectedFiles.length}…`;
     try {
-      const prepared = await prepareReportFile(file);
+      const preparedList = [];
+      for (const file of selectedFiles) {
+        preparedList.push(await prepareReportFile(file));
+      }
+
       const reportId = /^[a-zA-Z0-9_-]{16,64}$/.test(existingReportId) ? existingReportId : generateReportId();
       const reportRef = doc(db, 'reports', reportId);
       const existingSnap = await getDoc(reportRef);
+
+      let fileIds = [];
+      let fileNames = [];
+      let createdAtVal = serverTimestamp();
+
+      if (existingSnap.exists()) {
+        const ex = existingSnap.data();
+        if (ex.createdAt) createdAtVal = ex.createdAt;
+        if (Array.isArray(ex.fileIds) && ex.fileIds.length > 0) {
+          fileIds = [...ex.fileIds];
+          fileNames = Array.isArray(ex.fileNames) ? [...ex.fileNames] : ex.fileIds.map((_, i) => `Report ${i + 1}`);
+        } else if (ex.dataBase64) {
+          // Migrate legacy single-file report into subcollection before appending
+          const legacyId = 'f_legacy';
+          const legacyRef = doc(db, 'reports', reportId, 'files', legacyId);
+          await setDoc(legacyRef, {
+            fileName: String(ex.fileName || 'lab-report').slice(0, 120),
+            mimeType: ex.mimeType || 'application/pdf',
+            dataBase64: ex.dataBase64,
+            sizeBytes: Number(ex.sizeBytes) || Math.round(ex.dataBase64.length * 0.75),
+            createdAt: createdAtVal,
+            updatedAt: serverTimestamp(),
+          });
+          fileIds = [legacyId];
+          fileNames = [String(ex.fileName || 'lab-report').slice(0, 120)];
+        }
+      }
+
+      if (fileIds.length + preparedList.length > MAX_FILES_PER_REPORT) {
+        throw new Error(
+          `This booking already has ${fileIds.length} file(s). Max ${MAX_FILES_PER_REPORT} files allowed per booking.`
+        );
+      }
+
+      for (let i = 0; i < preparedList.length; i += 1) {
+        const prepared = preparedList[i];
+        submitBtn.textContent = `Uploading ${i + 1}/${preparedList.length}…`;
+        const fileId = generateFileId();
+        await setDoc(doc(db, 'reports', reportId, 'files', fileId), {
+          fileName: prepared.fileName,
+          mimeType: prepared.mimeType,
+          dataBase64: prepared.base64,
+          sizeBytes: prepared.sizeBytes,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        fileIds.push(fileId);
+        fileNames.push(prepared.fileName);
+      }
+
       const payload = {
         bookingCode,
         patientName,
         phone,
-        fileName: prepared.fileName,
-        mimeType: prepared.mimeType,
-        dataBase64: prepared.base64,
-        sizeBytes: prepared.sizeBytes,
-        createdAt: existingSnap.exists() ? existingSnap.data().createdAt : serverTimestamp(),
+        fileCount: fileIds.length,
+        fileIds,
+        fileNames,
+        createdAt: createdAtVal,
         updatedAt: serverTimestamp(),
       };
       if (testsSummary) payload.testsSummary = testsSummary;
@@ -456,27 +665,29 @@ function bindReportEvents() {
       }
 
       const link = buildReportLink(reportId);
-      const waMsg = `Namaste ${patientName}, Sultanganj Labs se aapki diagnostic report (${bookingCode}) ready hai. View / Download link: ${link}`;
+      const waMsg = `Namaste ${patientName}, Sultanganj Labs se aapki diagnostic report${fileIds.length > 1 ? 's' : ''} (${bookingCode}) ready hai. View / Download link: ${link}`;
       const doneBox = $('rptLastUploadedBox');
       doneBox.classList.remove('hidden');
       doneBox.innerHTML = `
-        <strong>Report uploaded!</strong> ID: <code>${escapeHtml(reportId)}</code>
+        <strong>${preparedList.length} report file${preparedList.length === 1 ? '' : 's'} uploaded!</strong> Total in booking: <strong>${fileIds.length}</strong> · ID: <code>${escapeHtml(reportId)}</code>
         <div class="btn-row" style="margin-top:8px;">
           <a class="btn btn-primary btn-sm" href="${escapeHtml(buildWhatsappUrl(phone, waMsg))}" target="_blank" rel="noopener noreferrer">Send Link on WhatsApp</a>
-          <a class="btn btn-outline btn-sm" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Preview Report</a>
+          <a class="btn btn-outline btn-sm" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Preview Reports</a>
         </div>
       `;
 
       $('rptUploadForm').reset();
       $('rptBookingDocId').value = '';
       $('rptCustomId').value = '';
+      selectedFiles = [];
+      renderSelectedFiles();
       await Promise.all([refreshWebBookings(), refreshUploadedReports()]);
     } catch (err) {
       errEl.textContent = err.message || 'Upload failed. Please check file size and connection.';
       errEl.classList.remove('hidden');
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Upload Report & Notify Customer';
+      renderSelectedFiles();
     }
   });
 }
