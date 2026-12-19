@@ -1427,3 +1427,212 @@ form { display: grid; gap: 12px; margin-top: 14px; }
   border-color: var(--teal);
   color: #fff;
 }
+
+/* Prescription button group */
+.rx-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Trust highlights strip */
+.trust-highlights-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 22px 0;
+}
+.trust-hl-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--teal-soft);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  box-shadow: var(--shadow-sm);
+}
+.trust-hl-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--teal-tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+.trust-hl-card strong { display: block; font-size: 0.94rem; color: var(--ink); }
+.trust-hl-card span { display: block; font-size: 0.78rem; color: var(--muted); }
+
+/* Reviews cards */
+.review-card {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.review-stars { color: #d98200; font-size: 1rem; letter-spacing: 0.08em; }
+.review-text { margin: 0; color: var(--ink); font-size: 0.92rem; line-height: 1.48; }
+.review-author { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+
+.apk-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Lookup mode tabs */
+.lookup-tabs {
+  display: inline-flex;
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+.lookup-tab {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.lookup-tab.active {
+  background: var(--surface);
+  color: var(--teal-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Privacy policy content */
+.stack-policy {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+}
+.stack-policy h2 {
+  font-size: 1.15rem;
+  color: var(--teal-dark);
+  margin-bottom: 6px;
+}
+.stack-policy p,
+.stack-policy li {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.stack-policy ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+
+/* Printable Invoice / Bill Sheet */
+.invoice-sheet {
+  background: #fff;
+  border: 1.5px solid var(--outline);
+  border-radius: 14px;
+  padding: 18px;
+  color: #121c1e;
+}
+.invoice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 2px solid var(--teal);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.invoice-head h3 {
+  font-family: "Outfit", sans-serif;
+  color: var(--teal-dark);
+  font-size: 1.25rem;
+  margin: 0;
+}
+.invoice-head p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+.invoice-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+.invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-bottom: 12px;
+}
+.invoice-table th,
+.invoice-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #d8e5e6;
+  text-align: left;
+}
+.invoice-table th {
+  background: var(--teal-tint);
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+.invoice-table .amt { text-align: right; font-variant-numeric: tabular-nums; }
+.invoice-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  font-family: "Outfit", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--teal-dark);
+}
+.invoice-foot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--outline);
+  font-size: 0.78rem;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  #billReceiptModal,
+  #billReceiptModal .invoice-sheet,
+  #billReceiptModal .invoice-sheet * {
+    visibility: visible !important;
+  }
+  #billReceiptModal {
+    position: fixed !important;
+    inset: 0 !important;
+    background: #fff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  #billReceiptModal .modal-sheet {
+    max-width: 100% !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  #billReceiptModal .invoice-sheet {
+    border: 1px solid #ccc !important;
+    border-radius: 0 !important;
+  }
+  .no-print { display: none !important; }
+}

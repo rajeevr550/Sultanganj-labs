@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.R
 import com.example.data.model.BloodBooking
 import com.example.data.model.CallbackInquiry
+import com.example.data.model.Prescription
 import com.example.data.model.WebBooking
 import com.example.ui.screens.PreparedReportFile
 import com.example.ui.screens.ReportFileHelper
@@ -323,6 +324,92 @@ class SultanganjLabRepository(
         }
     }
 
+    suspend fun updateWebBookingPaymentStatus(bookingId: String, paymentStatus: String): Result<Unit> {
+        val docPath = "web_bookings/$bookingId"
+        return try {
+            requireUserId()
+            require(bookingId.isNotBlank()) { "Web booking ID is missing." }
+            require(paymentStatus in listOf("PENDING", "CASH", "UPI")) {
+                "Invalid payment status."
+            }
+            db.collection("web_bookings").document(bookingId)
+                .update(
+                    mapOf(
+                        "paymentStatus" to paymentStatus,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observePrescriptions(userId: String): Flow<List<Prescription>> = flow {
+        val path = "prescriptions"
+        emitAll(
+            db.collection("prescriptions")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        Prescription::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == userId) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun updatePrescriptionStatus(rxId: String, newStatus: String): Result<Unit> {
+        val docPath = "prescriptions/$rxId"
+        return try {
+            requireUserId()
+            require(rxId.isNotBlank()) { "Prescription ID is missing." }
+            require(newStatus in listOf("NEW", "CONTACTED", "BOOKED")) { "Invalid prescription status." }
+            db.collection("prescriptions").document(rxId)
+                .update(
+                    mapOf(
+                        "status" to newStatus,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deletePrescription(rxId: String): Result<Unit> {
+        val docPath = "prescriptions/$rxId"
+        return try {
+            requireUserId()
+            require(rxId.isNotBlank()) { "Prescription ID is missing." }
+            db.collection("prescriptions").document(rxId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
     suspend fun uploadLabReportBundle(
         bookingDocId: String?,
         reportId: String,
@@ -442,6 +529,18 @@ class SultanganjLabRepository(
             @Suppress("UNCHECKED_CAST")
             val payload = rawPayload.filterValues { it != null } as Map<String, Any>
             reportRef.set(payload).await()
+
+            val lookupId = ReportFileHelper.computeReportLookupId(cleanCode, cleanPhone)
+            if (lookupId != null) {
+                db.collection("report_lookups").document(lookupId)
+                    .set(
+                        mapOf(
+                            "reportId" to reportId,
+                            "bookingCode" to cleanCode,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+            }
 
             if (!bookingDocId.isNullOrBlank()) {
                 db.collection("web_bookings").document(bookingDocId)

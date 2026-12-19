@@ -219,6 +219,11 @@
           "type": "string",
           "description": "Optional Firestore report document ID linked by the lab admin after upload."
         },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["PENDING", "CASH", "UPI"],
+          "description": "Optional payment collection status managed by the lab admin."
+        },
         "notes": {
           "type": "string",
           "description": "Optional patient or doctor notes."
@@ -358,6 +363,36 @@
         }
       },
       "required": ["configJson", "version", "updatedAt"]
+    },
+    "ReportLookup": {
+      "title": "ReportLookup",
+      "description": "SHA-256 keyed lookup pointer mapping (bookingCode + phone) to a reportId without allowing public enumeration.",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string" },
+        "bookingCode": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reportId", "bookingCode", "updatedAt"]
+    },
+    "Prescription": {
+      "title": "Prescription",
+      "description": "Doctor prescription (parchi) photo/PDF uploaded by a patient from the website for the lab admin to review and book.",
+      "type": "object",
+      "properties": {
+        "patientName": { "type": "string" },
+        "phone": { "type": "string" },
+        "locality": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string", "enum": ["application/pdf", "image/jpeg", "image/png"] },
+        "dataBase64": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["NEW", "CONTACTED", "BOOKED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientName", "phone", "locality", "fileName", "mimeType", "dataBase64", "sizeBytes", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -396,6 +431,18 @@
         "$ref": "#/entities/SiteConfig"
       },
       "description": "Live website configuration document ('public') readable by all site visitors and writable only by the verified lab admin."
+    },
+    "/report_lookups/{lookupId}": {
+      "schema": {
+        "$ref": "#/entities/ReportLookup"
+      },
+      "description": "Hash-keyed report lookup pointers written by admin on report upload."
+    },
+    "/prescriptions/{rxId}": {
+      "schema": {
+        "$ref": "#/entities/Prescription"
+      },
+      "description": "Create-only public prescription dropbox readable and manageable only by the verified lab admin."
     }
   }
 }

@@ -11,6 +11,7 @@ import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.security.SecureRandom
 
 data class PreparedReportFile(
@@ -43,6 +44,17 @@ object ReportFileHelper {
 
     fun buildReportLink(reportId: String): String {
         return "https://sultanganjlab.online/#report=$reportId"
+    }
+
+    fun computeReportLookupId(bookingCode: String, phone: String): String? {
+        val normCode = bookingCode.trim().uppercase()
+        val digits = phone.filter { it.isDigit() }
+        if (normCode.isEmpty() || digits.length < 10) return null
+        val last10 = digits.takeLast(10)
+        val raw = "$normCode|$last10".toByteArray(Charsets.UTF_8)
+        val digest = MessageDigest.getInstance("SHA-256").digest(raw)
+        val hex = digest.joinToString("") { "%02x".format(it) }
+        return "lkp_${hex.take(32)}"
     }
 
     suspend fun prepareFromUri(context: Context, uri: Uri): Result<PreparedReportFile> =

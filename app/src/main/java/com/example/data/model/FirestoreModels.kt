@@ -62,7 +62,25 @@ data class WebBooking(
     val source: String = "WEB",
     val reportKey: String? = null,
     val reportId: String? = null,
+    val paymentStatus: String = "PENDING",
     val notes: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class Prescription(
+    @DocumentId val id: String = "",
+    val patientName: String = "",
+    val phone: String = "",
+    val locality: String = "",
+    val notes: String? = null,
+    val fileName: String = "prescription.jpg",
+    val mimeType: String = "image/jpeg",
+    val dataBase64: String = "",
+    val sizeBytes: Long = 0L,
+    val status: String = "NEW",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )

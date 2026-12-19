@@ -105,6 +105,7 @@ fun SultanganjAppShell(
     val bookingsState by viewModel.bookingsState.collectAsStateWithLifecycle()
     val inquiriesState by viewModel.inquiriesState.collectAsStateWithLifecycle()
     val webBookingsState by viewModel.webBookingsState.collectAsStateWithLifecycle()
+    val prescriptionsState by viewModel.prescriptionsState.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val lastBookedCode by viewModel.lastBookedCode.collectAsStateWithLifecycle()
@@ -114,7 +115,8 @@ fun SultanganjAppShell(
         ?.count { it.status == "CONFIRMED" }
         ?: 0
     val newWebBookingsCount = if (viewModel.isLabAdmin) {
-        (webBookingsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0
+        ((webBookingsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0) +
+            ((prescriptionsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0)
     } else {
         0
     }
@@ -389,6 +391,7 @@ fun SultanganjAppShell(
                             onBrowseTests = { selectedTab = AppTab.TESTS },
                             isLabAdmin = viewModel.isLabAdmin,
                             webBookingsState = webBookingsState,
+                            prescriptionsState = prescriptionsState,
                             showWebOrdersTab = showWebOrdersTab,
                             onSelectWebOrdersTab = { showWebOrdersTab = it },
                             notificationsGranted = notificationsGranted,
@@ -400,6 +403,9 @@ fun SultanganjAppShell(
                                 }
                             },
                             onUpdateWebBookingStatus = viewModel::updateWebBookingStatus,
+                            onUpdateWebBookingPaymentStatus = viewModel::updateWebBookingPaymentStatus,
+                            onUpdatePrescriptionStatus = viewModel::updatePrescriptionStatus,
+                            onDeletePrescription = viewModel::deletePrescription,
                             onDeleteWebBooking = viewModel::deleteWebBooking,
                             onUploadReport = { bookingDocId, reportId, bookingCode, patientName, phone, files, testsSummary, notes, onSuccess ->
                                 viewModel.uploadLabReportBundle(

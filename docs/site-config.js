@@ -24,10 +24,10 @@ window.SULTANGANJ_DEFAULT_CONFIG = {
   announcement: {
     enabled: false,
     tone: 'info', // 'info' | 'success' | 'warning' | 'urgent'
-    text: 'Free home blood sample collection across all Sultanganj wards (813213) from 6:00 AM!',
+    text: 'Free home blood sample collection across all Sultanganj wards (813213) from 8:00 AM!',
   },
   hero: {
-    badge: 'Open Daily · 6:00 AM – 8:00 PM',
+    badge: 'Open Daily · 8:00 AM – 8:00 PM',
     titlePrefix: 'Ghar Baithe Blood Sample Collection in',
     titleAccent: 'Sultanganj',
     description:
@@ -39,7 +39,7 @@ window.SULTANGANJ_DEFAULT_CONFIG = {
     locationSub: 'Near Referral Hospital Gate · 813213',
     stat1Value: '38+',
     stat1Label: 'Tests & Packages',
-    stat2Value: '6 AM',
+    stat2Value: '8 AM',
     stat2Label: 'Fasting Slots',
     stat3Value: 'Same Day',
     stat3Label: 'Digital Reports',
@@ -50,7 +50,7 @@ window.SULTANGANJ_DEFAULT_CONFIG = {
     phoneDigits: '+919801234567',
     whatsappNumber: '919801234567',
     address: 'Station Road, Near Referral Hospital Gate, Sultanganj, Bhagalpur, Bihar - 813213',
-    hours: '6:00 AM – 8:00 PM (Home pickup from 6:00 AM)',
+    hours: '8:00 AM – 8:00 PM (Home pickup from 8:00 AM)',
     pinCode: '813213 (Sultanganj & nearby wards)',
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213',
   },
@@ -94,12 +94,14 @@ window.SULTANGANJ_DEFAULT_CONFIG = {
     showPhotoCards: true,
     showPopularTests: true,
     showApkBanner: true,
+    showReviews: true,
     showCallbackForm: true,
     enableBooking: true,
     enableCallButtons: true,
     enableWhatsappButtons: true,
     enableMapButtons: true,
   },
+  reviews: [],
   localities: [
     'Station Road & Railway Chowk',
     'Ajgaibinath Mandir Road & Ganga Ghat',
@@ -113,8 +115,7 @@ window.SULTANGANJ_DEFAULT_CONFIG = {
     'Other Sultanganj Ward (813213)',
   ],
   timeSlots: [
-    '6:00 AM - 8:00 AM (Fasting)',
-    '8:00 AM - 10:00 AM',
+    '8:00 AM - 10:00 AM (Fasting)',
     '10:00 AM - 12:00 PM',
     '12:00 PM - 2:00 PM',
     '4:00 PM - 6:00 PM',

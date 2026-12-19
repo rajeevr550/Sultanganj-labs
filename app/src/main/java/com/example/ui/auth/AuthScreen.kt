@@ -158,7 +158,7 @@ fun AuthScreen(
                     color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Text(
-                        text = "6 AM – 8 PM",
+                        text = "8 AM – 8 PM",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)

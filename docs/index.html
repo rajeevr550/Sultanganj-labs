@@ -20,6 +20,8 @@
   <meta name="twitter:image" content="https://sultanganjlab.online/assets/hero.jpg" />
   <title>Sultanganj Labs — Blood Collection &amp; Diagnostics (813213)</title>
   <link rel="icon" type="image/jpeg" href="assets/logo.jpg" id="faviconLink" />
+  <link rel="apple-touch-icon" href="assets/logo.jpg" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -45,7 +47,7 @@
       "@type": "City",
       "name": "Sultanganj, Bhagalpur"
     },
-    "openingHours": "Mo-Su 06:00-20:00"
+    "openingHours": "Mo-Su 08:00-20:00"
   }
   </script>
 </head>
@@ -98,7 +100,7 @@
           <div class="hero-content">
             <span class="pill-badge">
               <span class="dot-live" aria-hidden="true"></span>
-              <span id="heroBadgeText">Open Daily · 6:00 AM – 8:00 PM</span>
+              <span id="heroBadgeText">Open Daily · 8:00 AM – 8:00 PM</span>
             </span>
             <h1>
               <span id="heroTitlePrefix">Ghar Baithe Blood Sample Collection in</span>
@@ -113,7 +115,7 @@
             </div>
             <div class="trust-row">
               <div class="trust-item"><strong id="heroStat1Val">38+</strong><span id="heroStat1Lbl">Tests &amp; Packages</span></div>
-              <div class="trust-item"><strong id="heroStat2Val">6 AM</strong><span id="heroStat2Lbl">Fasting Slots</span></div>
+              <div class="trust-item"><strong id="heroStat2Val">8 AM</strong><span id="heroStat2Lbl">Fasting Slots</span></div>
               <div class="trust-item"><strong id="heroStat3Val">Same Day</strong><span id="heroStat3Lbl">Digital Reports</span></div>
             </div>
           </div>
@@ -197,11 +199,14 @@
         <div class="rx-help-card" id="rxHelpCard">
           <div class="rx-help-text">
             <h3 data-i18n="rxTitle">Have a Doctor's Prescription?</h3>
-            <p data-i18n="rxSub">Not sure which test to pick? Send a photo of your doctor's parchi on WhatsApp — we will book it for you in 2 minutes.</p>
+            <p data-i18n="rxSub">Not sure which test to pick? Upload your doctor's parchi photo here or send on WhatsApp — we will book it for you.</p>
           </div>
-          <a class="btn btn-whatsapp btn-lg" id="rxWhatsappBtn" href="https://wa.me/919801234567" target="_blank" rel="noopener noreferrer" data-i18n="rxBtn">
-            Send Parchi on WhatsApp
-          </a>
+          <div class="rx-btn-group">
+            <button class="btn btn-primary btn-lg" id="openRxUploadBtn" type="button">Upload Parchi Photo</button>
+            <a class="btn btn-whatsapp btn-lg" id="rxWhatsappBtn" href="https://wa.me/919801234567" target="_blank" rel="noopener noreferrer" data-i18n="rxBtn">
+              Send on WhatsApp
+            </a>
+          </div>
         </div>
 
         <!-- Quick Contact Tiles -->
@@ -262,13 +267,59 @@
           <div class="cards-grid" id="homePopularTestsGrid"></div>
         </div>
 
+        <!-- Why Choose Us / Trust Highlights -->
+        <div class="trust-highlights-strip" aria-label="Lab standards">
+          <div class="trust-hl-card">
+            <span class="trust-hl-icon" aria-hidden="true">🩺</span>
+            <div>
+              <strong>Trained Staff</strong>
+              <span>Hygienic &amp; gentle blood collection</span>
+            </div>
+          </div>
+          <div class="trust-hl-card">
+            <span class="trust-hl-icon" aria-hidden="true">🧴</span>
+            <div>
+              <strong>Sterile Single-Use Vials</strong>
+              <span>Fresh barcoded vacutainer tubes</span>
+            </div>
+          </div>
+          <div class="trust-hl-card">
+            <span class="trust-hl-icon" aria-hidden="true">⚡</span>
+            <div>
+              <strong>Same-Day Digital Reports</strong>
+              <span>Direct PDF download &amp; WhatsApp</span>
+            </div>
+          </div>
+          <div class="trust-hl-card">
+            <span class="trust-hl-icon" aria-hidden="true">🏠</span>
+            <div>
+              <strong>All 813213 Wards</strong>
+              <span>Free doorstep pickup from 8 AM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Patient Reviews (shown only when real reviews are added in Admin Panel) -->
+        <div id="sectionReviews" class="hidden">
+          <div class="section-header">
+            <div>
+              <h2>Patient Feedback</h2>
+              <p class="section-sub">Verified experiences shared with Sultanganj Labs</p>
+            </div>
+          </div>
+          <div class="cards-grid" id="homeReviewsGrid"></div>
+        </div>
+
         <div class="apk-banner" id="apkBanner">
           <div>
-            <h3 id="apkTitle">Prefer the Android App?</h3>
-            <p id="apkDesc">Install the native Sultanganj Labs Android app on your phone for cloud-synced booking history.</p>
+            <h3 id="apkTitle">Prefer the App Experience?</h3>
+            <p id="apkDesc">Install Sultanganj Labs on your phone home screen (Android &amp; iPhone) or download the Android APK.</p>
           </div>
-          <a class="btn btn-outline btn-sm hidden" id="githubApkLink" target="_blank" rel="noopener noreferrer">Download APK from GitHub</a>
-          <span class="apk-hint" id="githubApkHint">Available in your GitHub repository → Actions tab</span>
+          <div class="apk-banner-actions">
+            <button class="btn btn-primary btn-sm hidden" id="pwaInstallBtn" type="button" style="background:#fff;color:var(--teal-dark);">Install Web App</button>
+            <a class="btn btn-outline btn-sm hidden" id="githubApkLink" target="_blank" rel="noopener noreferrer">Download APK from GitHub</a>
+            <span class="apk-hint" id="githubApkHint">Available in your GitHub repository → Actions tab</span>
+          </div>
         </div>
       </div>
     </section>
@@ -318,12 +369,21 @@
         <div class="card report-lookup-card" id="reportLookupCard">
           <div class="report-lookup-row">
             <div>
-              <strong>Have a Lab Report Link / Code?</strong>
-              <p class="small-muted" style="margin:2px 0 0;">Enter the Report ID sent on WhatsApp to view or download your report.</p>
+              <strong>Find &amp; Download Your Lab Report</strong>
+              <p class="small-muted" style="margin:2px 0 0;">Search by Booking ID + Mobile number, or paste the Report ID sent on WhatsApp.</p>
             </div>
             <button class="btn btn-outline btn-sm" id="refreshReportsBtn" type="button">Check New Reports</button>
           </div>
-          <form id="reportLookupForm" class="report-lookup-form" novalidate>
+          <div class="lookup-tabs" role="tablist" aria-label="Report search method">
+            <button type="button" class="lookup-tab active" data-lookup-mode="booking" role="tab" aria-selected="true">Booking ID + Mobile</button>
+            <button type="button" class="lookup-tab" data-lookup-mode="code" role="tab" aria-selected="false">Report ID (rpt_...)</button>
+          </div>
+          <form id="reportLookupByBookingForm" class="report-lookup-form" novalidate>
+            <input type="text" id="lookupBookingCodeInput" maxlength="30" placeholder="Booking ID (e.g. SL-482910)" autocomplete="off" />
+            <input type="tel" id="lookupPhoneInput" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="off" />
+            <button class="btn btn-primary btn-sm" type="submit">Find Report</button>
+          </form>
+          <form id="reportLookupForm" class="report-lookup-form hidden" novalidate>
             <input type="text" id="reportCodeInput" maxlength="64" placeholder="Paste Report ID (e.g. rpt_...)" autocomplete="off" />
             <button class="btn btn-primary btn-sm" type="submit">Open Report</button>
           </form>
@@ -365,7 +425,7 @@
               </div>
               <div class="info-row">
                 <span class="info-label" data-i18n="hoursLabel">Daily Hours</span>
-                <span class="info-value" id="centreHoursText">6:00 AM – 8:00 PM (Home pickup from 6:00 AM)</span>
+                <span class="info-value" id="centreHoursText">8:00 AM – 8:00 PM (Home pickup from 8:00 AM)</span>
               </div>
               <div class="info-row">
                 <span class="info-label" data-i18n="pinLabel">Service Pin Code</span>
@@ -599,6 +659,73 @@
     </div>
   </div>
 
+  <!-- Prescription (Parchi) Upload Modal -->
+  <div class="modal-backdrop hidden" id="prescriptionModal" role="dialog" aria-modal="true" aria-labelledby="rxModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="chip chip-green">Direct Upload</span>
+          <h2 id="rxModalTitle">Upload Doctor's Prescription</h2>
+          <p class="section-sub">Sent straight to Sultanganj Labs app. We will call to confirm rates &amp; slot.</p>
+        </div>
+        <button class="modal-close" type="button" data-close="prescriptionModal" aria-label="Close prescription upload">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="rxUploadForm" novalidate>
+          <div class="form-row-2">
+            <label class="field">
+              <span>Patient Name *</span>
+              <input type="text" id="rxName" maxlength="60" placeholder="Enter patient name" required />
+            </label>
+            <label class="field">
+              <span>10-Digit Mobile *</span>
+              <input type="tel" id="rxPhone" maxlength="10" inputmode="numeric" placeholder="e.g. 9876543210" required />
+            </label>
+          </div>
+          <label class="field">
+            <span>Locality / Ward (813213) *</span>
+            <select id="rxLocality"></select>
+          </label>
+          <label class="field">
+            <span>Parchi Photo or PDF (JPG/PNG/PDF ≤ 600 KB) *</span>
+            <input type="file" id="rxFileInput" accept="application/pdf,image/jpeg,image/png" required />
+          </label>
+          <label class="field">
+            <span>Optional Note</span>
+            <input type="text" id="rxNotes" maxlength="300" placeholder="e.g. Prefer morning home pickup" />
+          </label>
+          <p class="form-error hidden" id="rxError"></p>
+          <button class="btn btn-primary btn-lg full-width" id="rxSubmitBtn" type="submit">Send Prescription to Lab</button>
+        </form>
+        <div id="rxSuccessBox" class="hidden success-banner" style="margin-top:12px;">
+          <div class="success-check" aria-hidden="true">✓</div>
+          <h3>Parchi Received!</h3>
+          <p class="small-muted">Our Sultanganj Labs team will review your prescription and call you shortly with rates and slot confirmation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Printable Bill / Invoice Modal -->
+  <div class="modal-backdrop hidden" id="billReceiptModal" role="dialog" aria-modal="true" aria-labelledby="billModalTitle">
+    <div class="modal-sheet modal-lg">
+      <div class="modal-header no-print">
+        <div>
+          <span class="chip chip-teal">Invoice / Receipt</span>
+          <h2 id="billModalTitle">Diagnostic Bill</h2>
+        </div>
+        <button class="modal-close" type="button" data-close="billReceiptModal" aria-label="Close bill receipt">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="invoice-sheet" id="invoiceSheetContent"></div>
+        <div class="action-btn-group no-print" style="margin-top:14px;">
+          <button class="btn btn-primary btn-lg full-width" type="button" id="printBillBtn">Save PDF / Print Bill</button>
+          <button class="btn btn-outline" type="button" data-close="billReceiptModal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <footer class="footer">
     <div class="container footer-inner">
       <div>
@@ -611,6 +738,8 @@
         <a id="footerWaLink" href="https://wa.me/919801234567" target="_blank" rel="noopener noreferrer">WhatsApp</a>
         <span id="footerSep2">·</span>
         <a id="footerMapLink" href="https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213" target="_blank" rel="noopener noreferrer">Map</a>
+        <span>·</span>
+        <a href="privacy.html">Privacy</a>
       </div>
     </div>
     <div class="container footer-credit">

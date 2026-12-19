@@ -18,10 +18,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
@@ -48,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.model.Prescription
 import com.example.data.model.UiState
 import com.example.data.model.WebBooking
 import com.example.ui.theme.SuccessGreen
@@ -61,6 +64,10 @@ fun WebOrdersList(
     onRequestNotifications: () -> Unit,
     onUpdateStatus: (String, String) -> Unit,
     onDelete: (String) -> Unit,
+    prescriptionsState: UiState<List<Prescription>> = UiState.Success(emptyList()),
+    onUpdatePaymentStatus: (String, String) -> Unit = { _, _ -> },
+    onUpdatePrescriptionStatus: (String, String) -> Unit = { _, _ -> },
+    onDeletePrescription: (String) -> Unit = {},
     onUploadReport: (
         bookingDocId: String?,
         reportId: String,
@@ -77,6 +84,7 @@ fun WebOrdersList(
 ) {
     val context = LocalContext.current
     var pendingDelete by remember { mutableStateOf<WebBooking?>(null) }
+    var pendingDeleteRx by remember { mutableStateOf<Prescription?>(null) }
     var uploadDraft by remember { mutableStateOf<ReportUploadDraft?>(null) }
 
     LazyColumn(
@@ -235,6 +243,8 @@ fun WebOrdersList(
                             },
                             onConfirm = { onUpdateStatus(order.id, "CONFIRMED") },
                             onMarkCollected = { onUpdateStatus(order.id, "COLLECTED") },
+                            onUpdatePayment = { pay -> onUpdatePaymentStatus(order.id, pay) },
+                            onShareBillPdf = { InvoicePdfHelper.shareInvoicePdf(context, order, onShowMessage) },
                             onUploadReportClick = { uploadDraft = ReportUploadDraft.fromWebBooking(order) },
                             onSendReportLink = { rptId ->
                                 val link = ReportFileHelper.buildReportLink(rptId)
@@ -242,6 +252,86 @@ fun WebOrdersList(
                                 safeWhatsAppToNumber(context, order.phone, msg, onShowMessage)
                             },
                             onDeleteClick = { pendingDelete = order }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Uploaded Doctor Prescriptions (Parchi) Inbox
+        item(key = "rx_section_header") {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Description,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Uploaded Prescriptions (Parchi)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+        }
+
+        when (prescriptionsState) {
+            is UiState.Loading -> {
+                item(key = "rx_loading") {
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+
+            is UiState.Error -> {
+                item(key = "rx_error") {
+                    Text(
+                        text = prescriptionsState.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            is UiState.Success -> {
+                val rxList = prescriptionsState.data
+                if (rxList.isEmpty()) {
+                    item(key = "rx_empty") {
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "No prescriptions uploaded from sultanganjlab.online yet.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    }
+                } else {
+                    items(rxList, key = { "rx_${it.id}" }) { rx ->
+                        PrescriptionCard(
+                            rx = rx,
+                            isSubmitting = isSubmitting,
+                            onViewFile = { InvoicePdfHelper.openPrescriptionFile(context, rx, onShowMessage) },
+                            onCall = { safeDialNumber(context, rx.phone, onShowMessage) },
+                            onWhatsApp = {
+                                val msg = "Namaste ${rx.patientName}, Sultanganj Labs ko aapki doctor ki parchi mil gayi hai. Kripya apna preferred home sample pickup time bataye."
+                                safeWhatsAppToNumber(context, rx.phone, msg, onShowMessage)
+                            },
+                            onMarkBooked = { onUpdatePrescriptionStatus(rx.id, "BOOKED") },
+                            onDeleteClick = { pendingDeleteRx = rx }
                         )
                     }
                 }
@@ -276,6 +366,33 @@ fun WebOrdersList(
             }
         )
     }
+    val targetDeleteRx = pendingDeleteRx
+    if (targetDeleteRx != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteRx = null },
+            title = { Text("Delete Prescription?") },
+            text = { Text("Remove ${targetDeleteRx.patientName}'s uploaded parchi permanently?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeletePrescription(targetDeleteRx.id)
+                        pendingDeleteRx = null
+                    },
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingDeleteRx = null },
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text("Keep")
+                }
+            }
+        )
+    }
     val activeDraft = uploadDraft
     if (activeDraft != null) {
         UploadReportDialog(
@@ -296,6 +413,8 @@ private fun WebOrderCard(
     onWhatsApp: () -> Unit,
     onConfirm: () -> Unit,
     onMarkCollected: () -> Unit,
+    onUpdatePayment: (String) -> Unit,
+    onShareBillPdf: () -> Unit,
     onUploadReportClick: () -> Unit,
     onSendReportLink: (String) -> Unit,
     onDeleteClick: () -> Unit
@@ -452,6 +571,59 @@ private fun WebOrderCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+            val curPay = order.paymentStatus.ifBlank { "PENDING" }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                listOf("PENDING" to "Unpaid", "CASH" to "Cash", "UPI" to "UPI").forEach { (key, label) ->
+                    val active = curPay == key
+                    if (active) {
+                        Button(
+                            onClick = { },
+                            enabled = !isSubmitting,
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("pay_${key}_${order.bookingCode}")
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelMedium)
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onUpdatePayment(key) },
+                            enabled = !isSubmitting,
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("pay_${key}_${order.bookingCode}")
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onShareBillPdf,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("bill_pdf_${order.bookingCode}")
+            ) {
+                Icon(Icons.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Generate & Share Bill PDF")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
             val uploadedId = order.reportId
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -480,6 +652,132 @@ private fun WebOrderCard(
                     ) {
                         Text("Send Report")
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrescriptionCard(
+    rx: Prescription,
+    isSubmitting: Boolean,
+    onViewFile: () -> Unit,
+    onCall: () -> Unit,
+    onWhatsApp: () -> Unit,
+    onMarkBooked: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    val isBooked = rx.status == "BOOKED"
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("rx_card_${rx.id}")
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = rx.patientName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "${rx.phone} • ${rx.locality}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isBooked) SuccessGreenContainer else MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Text(
+                        text = rx.status.ifBlank { "NEW" },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isBooked) SuccessGreen else MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            if (!rx.notes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Note: ${rx.notes}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "${rx.fileName} (${maxOf(1L, rx.sizeBytes / 1024L)} KB)",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Button(
+                    onClick = onViewFile,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Text("View Parchi")
+                }
+                if (!isBooked) {
+                    OutlinedButton(
+                        onClick = onMarkBooked,
+                        enabled = !isSubmitting,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Text("Mark Booked")
+                    }
+                }
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        imageVector = Icons.Filled.DeleteOutline,
+                        contentDescription = "Delete prescription"
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedButton(
+                    onClick = onCall,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Call")
+                }
+                OutlinedButton(
+                    onClick = onWhatsApp,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Text("WhatsApp")
                 }
             }
         }

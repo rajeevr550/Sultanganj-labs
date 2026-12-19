@@ -224,6 +224,7 @@
       dateOptions: Array.isArray(override.dateOptions) ? clone(override.dateOptions) : clone(base.dateOptions),
       categories: Array.isArray(override.categories) ? clone(override.categories) : clone(base.categories),
       tests: Array.isArray(override.tests) ? clone(override.tests) : clone(base.tests),
+      reviews: Array.isArray(override.reviews) ? clone(override.reviews) : clone(base.reviews || []),
     };
   }
 
@@ -507,6 +508,36 @@
     document.getElementById('apkBanner').classList.toggle('hidden', s.showApkBanner === false);
     document.getElementById('callbackCardSection').classList.toggle('hidden', s.showCallbackForm === false);
 
+    // Real admin-added patient reviews (hidden when empty)
+    const revSection = document.getElementById('sectionReviews');
+    const revGrid = document.getElementById('homeReviewsGrid');
+    const reviewsList = Array.isArray(config.reviews) ? config.reviews : [];
+    const showReviews = s.showReviews !== false && reviewsList.length > 0;
+    if (revSection && revGrid) {
+      revSection.classList.toggle('hidden', !showReviews);
+      if (showReviews) {
+        revGrid.innerHTML = reviewsList
+          .slice(0, 12)
+          .map((rv) => {
+            const rating = Math.max(1, Math.min(5, Math.round(Number(rv.rating) || 5)));
+            const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+            return `
+              <article class="review-card">
+                <div class="review-stars" aria-label="${rating} out of 5 stars">${stars}</div>
+                <p class="review-comment">"${escapeHtml(rv.comment || '')}"</p>
+                <div class="review-author">
+                  <strong>${escapeHtml(rv.name || 'Patient')}</strong>
+                  ${rv.area ? `<span>${escapeHtml(rv.area)}</span>` : ''}
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      } else {
+        revGrid.innerHTML = '';
+      }
+    }
+
     const bookOn = s.enableBooking !== false;
     document.getElementById('topCartBtn').classList.toggle('hidden', !bookOn);
     document.getElementById('heroBookBtn').classList.toggle('hidden', !bookOn);
@@ -714,6 +745,7 @@
             </div>
             <div class="action-btn-group">
               ${reportData ? `<button class="btn btn-primary btn-sm" type="button" data-open-report="${escapeHtml(rptId)}">${rptCount > 1 ? `View / Download Reports (${rptCount})` : 'View / Download Report'}</button>` : ''}
+              <button class="btn btn-outline btn-sm" type="button" data-open-bill="${escapeHtml(bk.id)}">Bill / Receipt</button>
               ${config.sections.enableWhatsappButtons !== false ? `<a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappUrl(slip))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>` : ''}
               <button class="btn btn-outline btn-sm" type="button" data-copy-booking="${escapeHtml(bk.id)}">Copy Slip</button>
               <button class="btn btn-danger-ghost btn-sm" type="button" data-delete-booking="${escapeHtml(bk.id)}">Remove</button>
@@ -974,6 +1006,162 @@
     }
   }
 
+  async function computeReportLookupId(bookingCode, phone) {
+    const normCode = String(bookingCode || '').trim().toUpperCase();
+    const last10 = String(phone || '').replace(/\D/g, '').slice(-10);
+    if (!normCode || last10.length !== 10 || !window.crypto?.subtle) return null;
+    const data = new TextEncoder().encode(`${normCode}|${last10}`);
+    const digest = await window.crypto.subtle.digest('SHA-256', data);
+    const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+    return `lkp_${hex.slice(0, 32)}`;
+  }
+
+  async function lookupReportByBookingAndPhone(bookingCode, phone) {
+    const lookupId = await computeReportLookupId(bookingCode, phone);
+    if (!lookupId) return null;
+    const url = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DB_ID}/documents/report_lookups/${encodeURIComponent(lookupId)}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const reportId = json?.fields?.reportId?.stringValue || '';
+    if (!/^[a-zA-Z0-9_-]{16,64}$/.test(reportId)) return null;
+    return fetchReportById(reportId, true);
+  }
+
+  function openBillModal(booking) {
+    const contentEl = document.getElementById('invoiceSheetContent');
+    if (!contentEl || !booking) return;
+    const brandName = config.branding.name || 'Sultanganj Labs';
+    const createdDate = booking.createdAt ? new Date(booking.createdAt).toLocaleDateString('en-IN') : new Date().toLocaleDateString('en-IN');
+    const testsRows = (booking.tests || [])
+      .map(
+        (t, idx) => `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(t.name)}</td>
+            <td style="text-align:right;">₹${Number(t.price) || 0}</td>
+          </tr>
+        `
+      )
+      .join('');
+    const total = Number(booking.total) || 0;
+    const payStatus = booking.paymentStatus || 'PENDING';
+    contentEl.innerHTML = `
+      <div class="invoice-head">
+        <div>
+          <h3>${escapeHtml(brandName)}</h3>
+          <p class="small-muted">${escapeHtml(config.centre.address || '')}</p>
+          <p class="small-muted">Phone: ${escapeHtml(config.centre.phoneDisplay || '')}</p>
+        </div>
+        <div class="invoice-meta">
+          <strong>BOOKING RECEIPT</strong>
+          <div>ID: <strong>${escapeHtml(booking.id)}</strong></div>
+          <div>Date: ${escapeHtml(createdDate)}</div>
+          <div>Payment: <span class="chip ${payStatus === 'PENDING' ? 'chip-amber' : 'chip-green'}">${escapeHtml(payStatus)}</span></div>
+        </div>
+      </div>
+      <div class="invoice-patient">
+        <div><strong>Patient:</strong> ${escapeHtml(booking.patientName)}</div>
+        <div><strong>Mobile:</strong> ${escapeHtml(booking.phone)}</div>
+        <div><strong>Mode:</strong> ${escapeHtml(booking.mode)}</div>
+        <div><strong>Slot:</strong> ${escapeHtml(booking.date)} · ${escapeHtml(booking.slot)}</div>
+        ${booking.mode === 'Home Sample Collection' ? `<div><strong>Area:</strong> ${escapeHtml(booking.locality)}</div>` : ''}
+        ${booking.address ? `<div><strong>Address:</strong> ${escapeHtml(booking.address)}</div>` : ''}
+      </div>
+      <table class="invoice-table">
+        <thead>
+          <tr><th>#</th><th>Test / Package</th><th style="text-align:right;">Amount</th></tr>
+        </thead>
+        <tbody>${testsRows}</tbody>
+        <tfoot>
+          <tr><td colspan="2" style="text-align:right;"><strong>Total</strong></td><td style="text-align:right;"><strong>₹${total}</strong></td></tr>
+        </tfoot>
+      </table>
+      <p class="invoice-foot">Thank you for choosing ${escapeHtml(brandName)}. Keep this receipt &amp; Booking ID (${escapeHtml(booking.id)}) handy to download your lab report online at sultanganjlab.online.</p>
+    `;
+    openModal('billReceiptModal');
+  }
+
+  const MAX_RX_PDF_BYTES = 600 * 1024;
+  const MAX_RX_IMG_BYTES = 450 * 1024;
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  async function compressRxImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const maxDim = 1400;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const scale = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        let quality = 0.78;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+        while (dataUrl.length * 0.75 > MAX_RX_IMG_BYTES && quality > 0.35) {
+          quality -= 0.1;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+        }
+        const base64 = dataUrl.split(',')[1];
+        const sizeBytes = Math.round(base64.length * 0.75);
+        if (sizeBytes > MAX_RX_IMG_BYTES) {
+          reject(new Error('Photo is too large even after compression. Please retake closer to the parchi.'));
+          return;
+        }
+        resolve({
+          base64,
+          mimeType: 'image/jpeg',
+          fileName: (file.name.replace(/\.[^.]+$/, '') || 'prescription') + '.jpg',
+          sizeBytes,
+        });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Could not read the selected image.'));
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  async function preparePrescriptionFile(file) {
+    if (!file) throw new Error('Please attach your prescription photo or PDF.');
+    if (file.type === 'application/pdf') {
+      if (file.size > MAX_RX_PDF_BYTES) {
+        throw new Error('PDF must be 600 KB or smaller. Please upload a photo instead.');
+      }
+      const buf = await file.arrayBuffer();
+      return {
+        base64: arrayBufferToBase64(buf),
+        mimeType: 'application/pdf',
+        fileName: String(file.name || 'prescription.pdf').slice(0, 120),
+        sizeBytes: file.size,
+      };
+    }
+    if (file.type === 'image/jpeg' || file.type === 'image/png') {
+      return compressRxImage(file);
+    }
+    throw new Error('Only JPG, PNG, or PDF files are accepted.');
+  }
+
   async function handleReportHash() {
     const hash = window.location.hash || '';
     const match = hash.match(/report=([a-zA-Z0-9_-]{16,64})/);
@@ -1073,8 +1261,11 @@
   }
 
   function populateSelects() {
-    document.getElementById('bkLocality').innerHTML = config.localities.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
-    document.getElementById('cbLocality').innerHTML = config.localities.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+    const locOptions = config.localities.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+    document.getElementById('bkLocality').innerHTML = locOptions;
+    document.getElementById('cbLocality').innerHTML = locOptions;
+    const rxLoc = document.getElementById('rxLocality');
+    if (rxLoc) rxLoc.innerHTML = locOptions;
     document.getElementById('bkDate').innerHTML = config.dateOptions.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
     document.getElementById('bkSlot').innerHTML = config.timeSlots.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
     document.getElementById('areasList').innerHTML = config.localities.map((l) => `<li>${escapeHtml(l)}</li>`).join('');
@@ -1236,6 +1427,13 @@
         return;
       }
 
+      const openBillBtn = e.target.closest('[data-open-bill]');
+      if (openBillBtn) {
+        const bk = state.bookings.find((b) => b.id === openBillBtn.dataset.openBill);
+        if (bk) openBillModal(bk);
+        return;
+      }
+
       const delBkBtn = e.target.closest('[data-delete-booking]');
       if (delBkBtn) {
         state.bookings = state.bookings.filter((b) => b.id !== delBkBtn.dataset.deleteBooking);
@@ -1250,6 +1448,8 @@
         closeModal('testDetailModal');
         closeModal('bookingModal');
         closeModal('reportViewerModal');
+        closeModal('prescriptionModal');
+        closeModal('billReceiptModal');
       } else if (e.key === 'Enter' && e.target.matches('[data-detail]')) {
         openTestDetail(e.target.dataset.detail);
       }
@@ -1462,6 +1662,46 @@
       checkReportsForMyBookings(true);
     });
 
+    // Report lookup mode toggle
+    document.querySelectorAll('.lookup-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const mode = tab.dataset.lookupMode;
+        document.querySelectorAll('.lookup-tab').forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        document.getElementById('reportLookupByBookingForm').classList.toggle('hidden', mode !== 'booking');
+        document.getElementById('reportLookupForm').classList.toggle('hidden', mode !== 'code');
+        document.getElementById('reportLookupError').classList.add('hidden');
+      });
+    });
+
+    document.getElementById('reportLookupByBookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('reportLookupError');
+      errEl.classList.add('hidden');
+      const bookingCode = document.getElementById('lookupBookingCodeInput').value.trim();
+      const phone = document.getElementById('lookupPhoneInput').value.replace(/\D/g, '').slice(-10);
+      if (bookingCode.length < 3 || phone.length !== 10) {
+        errEl.textContent = 'Enter both your Booking ID (e.g. SL-482910) and 10-digit mobile number.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      try {
+        const rpt = await lookupReportByBookingAndPhone(bookingCode, phone);
+        if (rpt) {
+          showReportModal(rpt);
+        } else {
+          errEl.textContent = 'No report found for that Booking ID and mobile number yet. Check details or contact the lab.';
+          errEl.classList.remove('hidden');
+        }
+      } catch {
+        errEl.textContent = 'Could not search reports right now. Please check your internet.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
     document.getElementById('reportLookupForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('reportLookupError');
@@ -1488,7 +1728,147 @@
       }
     });
 
+    // Prescription (Parchi) Upload Modal
+    const openRxBtn = document.getElementById('openRxUploadBtn');
+    if (openRxBtn) {
+      openRxBtn.addEventListener('click', () => {
+        const form = document.getElementById('rxUploadForm');
+        form.reset();
+        form.classList.remove('hidden');
+        document.getElementById('rxSuccessBox').classList.add('hidden');
+        document.getElementById('rxError').classList.add('hidden');
+        const prof = loadProfile();
+        if (prof.name) document.getElementById('rxName').value = prof.name;
+        if (prof.phone) document.getElementById('rxPhone').value = prof.phone;
+        if (prof.locality) {
+          const sel = document.getElementById('rxLocality');
+          if ([...sel.options].some((o) => o.value === prof.locality)) sel.value = prof.locality;
+        }
+        openModal('prescriptionModal');
+      });
+    }
+
+    const rxForm = document.getElementById('rxUploadForm');
+    if (rxForm) {
+      rxForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('rxError');
+        const submitBtn = document.getElementById('rxSubmitBtn');
+        errEl.classList.add('hidden');
+
+        const patientName = document.getElementById('rxName').value.trim().slice(0, 60);
+        const phone = document.getElementById('rxPhone').value.replace(/\D/g, '').slice(0, 10);
+        const locality = document.getElementById('rxLocality').value.trim().slice(0, 80);
+        const notes = document.getElementById('rxNotes').value.trim().slice(0, 300);
+        const file = document.getElementById('rxFileInput').files?.[0];
+
+        if (patientName.length < 2) {
+          errEl.textContent = 'Please enter patient name.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!/^[6-9]\d{9}$/.test(phone)) {
+          errEl.textContent = 'Please enter a valid 10-digit mobile number.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!file) {
+          errEl.textContent = 'Please choose your prescription photo or PDF.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Uploading…';
+        try {
+          const prepared = await preparePrescriptionFile(file);
+          const rxId = `rx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const docName = `projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DB_ID}/documents/prescriptions/${rxId}`;
+          const fields = {
+            patientName: { stringValue: patientName },
+            phone: { stringValue: phone },
+            locality: { stringValue: locality || 'Sultanganj' },
+            fileName: { stringValue: prepared.fileName },
+            mimeType: { stringValue: prepared.mimeType },
+            dataBase64: { stringValue: prepared.base64 },
+            sizeBytes: { integerValue: String(prepared.sizeBytes) },
+            status: { stringValue: 'NEW' },
+          };
+          if (notes) fields.notes = { stringValue: notes };
+
+          const res = await fetch(
+            `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DB_ID}/documents:commit`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                writes: [
+                  { update: { name: docName, fields }, currentDocument: { exists: false } },
+                  {
+                    transform: {
+                      document: docName,
+                      fieldTransforms: [
+                        { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+                        { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+                      ],
+                    },
+                  },
+                ],
+              }),
+            }
+          );
+          if (!res.ok) throw new Error('Upload could not be saved. Please try WhatsApp instead.');
+          rxForm.classList.add('hidden');
+          document.getElementById('rxSuccessBox').classList.remove('hidden');
+          showToast('Prescription sent to Sultanganj Labs!');
+        } catch (err) {
+          errEl.textContent = err.message || 'Could not upload prescription. Please try WhatsApp.';
+          errEl.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send Prescription to Lab';
+        }
+      });
+    }
+
+    // Printable Bill / Invoice modal print trigger
+    const printBillBtn = document.getElementById('printBillBtn');
+    if (printBillBtn) {
+      printBillBtn.addEventListener('click', () => window.print());
+    }
+
     window.addEventListener('hashchange', handleReportHash);
+  }
+
+  // PWA Service Worker + Install Prompt
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = document.getElementById('pwaInstallBtn');
+    if (btn) btn.classList.remove('hidden');
+  });
+  const installBtn = document.getElementById('pwaInstallBtn');
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted') installBtn.classList.add('hidden');
+    });
+  }
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (installBtn) installBtn.classList.add('hidden');
+    showToast('Sultanganj Labs added to Home Screen!');
+  });
+  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // Ignore SW errors in restricted browsers
+      });
+    });
   }
 
   let lastLiveConfigVersion = 0;

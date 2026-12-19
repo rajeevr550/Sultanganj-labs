@@ -12,6 +12,7 @@
     { key: 'showPackages', label: 'Health Packages Section', desc: 'Featured bundled checkups on Home' },
     { key: 'showPhotoCards', label: 'Feature Photo Cards', desc: 'Home collection & fast report highlight cards' },
     { key: 'showPopularTests', label: 'Popular Tests Section', desc: 'Frequently booked tests grid on Home' },
+    { key: 'showReviews', label: 'Patient Feedback / Reviews', desc: 'Show real patient reviews added in Categories & Areas' },
     { key: 'showApkBanner', label: 'Android APK Banner', desc: 'GitHub APK download promotion card' },
     { key: 'showCallbackForm', label: 'Callback Inquiry Form', desc: 'WhatsApp inquiry form on Contact page' },
     { key: 'enableBooking', label: 'Online Booking & Cart', desc: 'Show Add buttons, cart bag & booking modal' },
@@ -51,6 +52,7 @@
       dateOptions: Array.isArray(override.dateOptions) ? clone(override.dateOptions) : clone(base.dateOptions),
       categories: Array.isArray(override.categories) ? clone(override.categories) : clone(base.categories),
       tests: Array.isArray(override.tests) ? clone(override.tests) : clone(base.tests),
+      reviews: Array.isArray(override.reviews) ? clone(override.reviews) : clone(base.reviews || []),
     };
   }
 
@@ -219,6 +221,14 @@
   }
 
   function renderDashboard() {
+    const phoneWarn = document.getElementById('placeholderPhoneStrip');
+    if (phoneWarn) {
+      const cleanDial = String(config.centre?.phoneDigits || '').replace(/\D/g, '');
+      const cleanWa = String(config.centre?.whatsappNumber || '').replace(/\D/g, '');
+      const isPlaceholder = cleanDial.endsWith('9801234567') || cleanWa.endsWith('9801234567') || !cleanDial;
+      phoneWarn.classList.toggle('hidden', !isPlaceholder);
+    }
+
     const activeTests = config.tests.filter((t) => t.active !== false).length;
     const pkgs = config.tests.filter((t) => t.isPackage).length;
     const pendingBks = bookings.filter((b) => (b.status || 'Pending') === 'Pending').length;
@@ -491,7 +501,88 @@
     renderSimpleManageList('localitiesManageList', config.localities, 'localities');
     renderSimpleManageList('slotsManageList', config.timeSlots, 'timeSlots');
     renderSimpleManageList('datesManageList', config.dateOptions, 'dateOptions');
+    renderReviewsManageList();
   }
+
+  function renderReviewsManageList() {
+    const el = document.getElementById('reviewsManageList');
+    if (!el) return;
+    const list = Array.isArray(config.reviews) ? config.reviews : [];
+    if (list.length === 0) {
+      el.innerHTML = '<li class="manage-item"><span class="muted">No patient reviews added yet. The reviews section stays hidden on the website until you add real feedback.</span></li>';
+      return;
+    }
+    el.innerHTML = list
+      .map((rv, idx) => {
+        const stars = '★'.repeat(Math.max(1, Math.min(5, Number(rv.rating) || 5)));
+        return `
+          <li class="manage-item">
+            <span class="manage-item-title">
+              ${escapeHtml(rv.name)} ${rv.area ? `· ${escapeHtml(rv.area)}` : ''} <span style="color:#b45309;">${stars}</span>
+              <small>${escapeHtml(rv.comment)}</small>
+            </span>
+            <div class="row-actions">
+              <button class="icon-btn danger" type="button" data-review-del="${idx}">Del</button>
+            </div>
+          </li>
+        `;
+      })
+      .join('');
+  }
+
+  function openAdminBillModal(order) {
+    const el = document.getElementById('adminInvoiceContent');
+    if (!el || !order) return;
+    const brandName = config.branding?.name || 'Sultanganj Labs';
+    const bookingId = order.bookingCode || order.id || 'SL-BILL';
+    const total = Number(order.totalAmount ?? order.total ?? 0);
+    const payStatus = order.paymentStatus || 'PENDING';
+    const dateLabel = order.preferredDate || order.date || new Date().toLocaleDateString('en-IN');
+    const slotLabel = order.timeSlot || order.slot || '';
+    const modeLabel = order.collectionType === 'HOME' ? 'Home Sample Collection' : (order.collectionType === 'CENTRE' ? 'Lab Centre Visit' : (order.mode || ''));
+
+    let rowsHtml = '';
+    if (Array.isArray(order.tests) && order.tests.length > 0) {
+      rowsHtml = order.tests
+        .map((t, idx) => `<tr><td>${idx + 1}</td><td>${escapeHtml(t.name)}</td><td style="text-align:right;">₹${Number(t.price) || 0}</td></tr>`)
+        .join('');
+    } else {
+      rowsHtml = `<tr><td>1</td><td>${escapeHtml(order.testsSummary || 'Diagnostic Tests')}</td><td style="text-align:right;">₹${total}</td></tr>`;
+    }
+
+    el.innerHTML = `
+      <div class="invoice-head">
+        <div>
+          <h3>${escapeHtml(brandName)}</h3>
+          <p class="muted" style="margin:2px 0;">${escapeHtml(config.centre?.address || '')}</p>
+          <p class="muted" style="margin:0;">Phone: ${escapeHtml(config.centre?.phoneDisplay || '')}</p>
+        </div>
+        <div class="invoice-meta">
+          <strong>LAB BILL / RECEIPT</strong>
+          <div>ID: <strong>${escapeHtml(bookingId)}</strong></div>
+          <div>Date: ${escapeHtml(dateLabel)}</div>
+          <div>Payment: <span class="chip ${payStatus === 'PENDING' ? 'chip-amber' : 'chip-green'}">${escapeHtml(payStatus)}</span></div>
+        </div>
+      </div>
+      <div class="invoice-patient">
+        <div><strong>Patient:</strong> ${escapeHtml(order.patientName || '')}</div>
+        <div><strong>Mobile:</strong> ${escapeHtml(order.phone || '')}</div>
+        ${modeLabel ? `<div><strong>Mode:</strong> ${escapeHtml(modeLabel)}</div>` : ''}
+        ${slotLabel ? `<div><strong>Slot:</strong> ${escapeHtml(slotLabel)}</div>` : ''}
+        ${order.locality ? `<div><strong>Area:</strong> ${escapeHtml(order.locality)}</div>` : ''}
+        ${order.address ? `<div><strong>Address:</strong> ${escapeHtml(order.address)}</div>` : ''}
+      </div>
+      <table class="invoice-table">
+        <thead><tr><th>#</th><th>Test / Package</th><th style="text-align:right;">Amount</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+        <tfoot><tr><td colspan="2" style="text-align:right;"><strong>Total</strong></td><td style="text-align:right;"><strong>₹${total}</strong></td></tr></tfoot>
+      </table>
+      <p class="invoice-foot">Download reports online at <strong>sultanganjlab.online</strong> using Booking ID <strong>${escapeHtml(bookingId)}</strong> &amp; registered mobile number.</p>
+    `;
+    openModal('adminBillModal');
+  }
+
+  window.SULTANGANJ_OPEN_BILL = openAdminBillModal;
 
   // SECTION TOGGLES
   function renderSectionToggles() {
@@ -559,6 +650,10 @@
               <select class="status-select" data-bk-status="${escapeHtml(b.id)}" aria-label="Booking status">
                 ${BOOKING_STATUSES.map((opt) => `<option value="${opt}" ${st === opt ? 'selected' : ''}>${opt}</option>`).join('')}
               </select>
+              <select class="status-select" data-bk-pay="${escapeHtml(b.id)}" aria-label="Payment status">
+                ${['PENDING', 'CASH', 'UPI'].map((p) => `<option value="${p}" ${(b.paymentStatus || 'PENDING') === p ? 'selected' : ''}>Pay: ${p}</option>`).join('')}
+              </select>
+              <button class="btn btn-outline btn-sm" type="button" data-bk-bill="${escapeHtml(b.id)}">Bill / PDF</button>
               ${waPhone ? `<a class="btn btn-whatsapp btn-sm" href="https://wa.me/${waPhone}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer">Reply WhatsApp</a>` : ''}
               <button class="btn btn-danger-ghost btn-sm" type="button" data-bk-del="${escapeHtml(b.id)}">Delete</button>
             </div>
@@ -807,6 +902,26 @@
       renderManageLists();
     });
 
+    const addReviewForm = document.getElementById('addReviewForm');
+    if (addReviewForm) {
+      addReviewForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('rvNameInput').value.trim().slice(0, 50);
+        const area = document.getElementById('rvAreaInput').value.trim().slice(0, 50);
+        const rating = Math.max(1, Math.min(5, parseInt(document.getElementById('rvRatingInput').value, 10) || 5));
+        const comment = document.getElementById('rvCommentInput').value.trim().slice(0, 240);
+        if (name.length < 2 || comment.length < 5) {
+          showToast('Enter patient name and a short real review comment.');
+          return;
+        }
+        if (!Array.isArray(config.reviews)) config.reviews = [];
+        config.reviews.unshift({ id: `rv_${Date.now()}`, name, area, rating, comment });
+        addReviewForm.reset();
+        saveConfig('Patient review added');
+        renderReviewsManageList();
+      });
+    }
+
     // Section toggles
     document.getElementById('sectionTogglesGrid').addEventListener('change', (e) => {
       const key = e.target.dataset.sectionToggle;
@@ -819,6 +934,17 @@
     document.getElementById('adminBookingSearch').addEventListener('input', renderBookings);
     document.getElementById('adminBookingStatusFilter').addEventListener('change', renderBookings);
     document.getElementById('adminBookingsList').addEventListener('change', (e) => {
+      const payId = e.target.dataset.bkPay;
+      if (payId) {
+        const bk = bookings.find((b) => b.id === payId);
+        if (bk) {
+          bk.paymentStatus = e.target.value;
+          saveBookings();
+          renderBookings();
+          showToast(`Payment marked ${bk.paymentStatus}`);
+        }
+        return;
+      }
       const id = e.target.dataset.bkStatus;
       if (!id) return;
       const bk = bookings.find((b) => b.id === id);
@@ -1007,6 +1133,24 @@
         return;
       }
 
+      const revDel = e.target.closest('[data-review-del]');
+      if (revDel) {
+        const idx = parseInt(revDel.dataset.reviewDel, 10);
+        if (Array.isArray(config.reviews) && config.reviews[idx]) {
+          config.reviews.splice(idx, 1);
+          saveConfig('Review deleted');
+          renderReviewsManageList();
+        }
+        return;
+      }
+
+      const bkBill = e.target.closest('[data-bk-bill]');
+      if (bkBill) {
+        const bk = bookings.find((b) => b.id === bkBill.dataset.bkBill);
+        if (bk) openAdminBillModal(bk);
+        return;
+      }
+
       // Booking delete
       const bkDel = e.target.closest('[data-bk-del]');
       if (bkDel) {
@@ -1019,6 +1163,9 @@
         }
       }
     });
+
+    const adminPrintBtn = document.getElementById('adminPrintBillBtn');
+    if (adminPrintBtn) adminPrintBtn.addEventListener('click', () => window.print());
 
     // Item editor submit
     document.getElementById('itemEditForm').addEventListener('submit', (e) => {
@@ -1162,6 +1309,7 @@
       if (e.key === 'Escape') {
         closeModal('testEditorModal');
         closeModal('itemEditModal');
+        closeModal('adminBillModal');
       }
     });
   }

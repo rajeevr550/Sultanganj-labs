@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.model.BloodBooking
 import com.example.data.model.CallbackInquiry
 import com.example.data.model.DiagnosticTest
+import com.example.data.model.Prescription
 import com.example.data.model.SultanganjDiagnosticCatalog
 import com.example.data.model.TestCategory
 import com.example.data.model.UiState
@@ -132,6 +133,32 @@ class SultanganjLabViewModel(
             )
     } else {
         flowOf<UiState<List<WebBooking>>>(UiState.Success(emptyList()))
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Lazily,
+                initialValue = UiState.Success(emptyList())
+            )
+    }
+
+    val prescriptionsState: StateFlow<UiState<List<Prescription>>> = if (isLabAdmin) {
+        repository.observePrescriptions(currentUserId)
+            .map<List<Prescription>, UiState<List<Prescription>>> { UiState.Success(it) }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val rootError = firestoreError ?: error
+                Log.w(TAG, "Error observing prescriptions", rootError)
+                emit(UiState.Error(rootError.localizedMessage ?: "Failed to load prescriptions"))
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = UiState.Loading
+            )
+    } else {
+        flowOf<UiState<List<Prescription>>>(UiState.Success(emptyList()))
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.Lazily,
@@ -339,6 +366,48 @@ class SultanganjLabViewModel(
                 _statusMessage.value = "Web booking marked as $newStatus."
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Could not update web booking."
+            }
+        }
+    }
+
+    fun updateWebBookingPaymentStatus(bookingId: String, paymentStatus: String) {
+        if (!isLabAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.updateWebBookingPaymentStatus(bookingId, paymentStatus)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Payment marked as $paymentStatus."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not update payment status."
+            }
+        }
+    }
+
+    fun updatePrescriptionStatus(rxId: String, newStatus: String) {
+        if (!isLabAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.updatePrescriptionStatus(rxId, newStatus)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Prescription marked as $newStatus."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not update prescription."
+            }
+        }
+    }
+
+    fun deletePrescription(rxId: String) {
+        if (!isLabAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.deletePrescription(rxId)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _statusMessage.value = "Prescription deleted."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not delete prescription."
             }
         }
     }

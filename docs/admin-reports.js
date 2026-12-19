@@ -33,6 +33,7 @@ let isAdminVerified = false;
 let cloudConfigVersion = 0;
 let cachedOrders = [];
 let cachedReports = [];
+let cachedPrescriptions = [];
 let selectedFiles = [];
 
 const $ = (id) => document.getElementById(id);
@@ -60,6 +61,23 @@ function generateFileId() {
 
 function buildReportLink(reportId) {
   return `https://sultanganjlab.online/#report=${encodeURIComponent(reportId)}`;
+}
+
+async function computeReportLookupId(bookingCode, phone) {
+  const normCode = String(bookingCode || '').trim().toUpperCase();
+  const last10 = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (!normCode || last10.length !== 10 || !window.crypto?.subtle) return null;
+  const buf = new TextEncoder().encode(`${normCode}|${last10}`);
+  const digest = await window.crypto.subtle.digest('SHA-256', buf);
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `lkp_${hex.slice(0, 32)}`;
+}
+
+function base64ToBlobUrl(b64, mimeType) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: mimeType || 'application/octet-stream' }));
 }
 
 function buildWhatsappUrl(phone, text) {
@@ -142,7 +160,7 @@ async function handleAuthChange(user) {
   $('rptAuthBadge').textContent = 'Admin Connected';
   $('rptWorkspace').classList.remove('hidden');
   window.dispatchEvent(new CustomEvent('sultanganj-cloud-ready'));
-  await Promise.all([fetchCloudSiteConfig(), refreshWebBookings(), refreshUploadedReports()]);
+  await Promise.all([fetchCloudSiteConfig(), refreshWebBookings(), refreshUploadedReports(), refreshPrescriptions()]);
 }
 
 async function fetchCloudSiteConfig() {
@@ -309,16 +327,24 @@ async function refreshWebBookings() {
         const ready = o.status === 'REPORT_READY' || Boolean(o.reportId);
         const rptId = o.reportId || o.reportKey || '';
         const link = rptId ? buildReportLink(rptId) : '';
+        const payStatus = o.paymentStatus || 'PENDING';
         return `
           <div style="padding:12px;border:1px solid #d5e4e5;border-radius:12px;background:#fff;">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
               <strong>${escapeHtml(o.bookingCode)} · ${escapeHtml(o.patientName)}</strong>
-              <span class="snav-pill ${ready ? '' : 'coral'}">${escapeHtml(o.status || 'NEW')}</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="chip ${payStatus === 'PENDING' ? 'chip-amber' : 'chip-green'}">${escapeHtml(payStatus)}</span>
+                <span class="snav-pill ${ready ? '' : 'coral'}">${escapeHtml(o.status || 'NEW')}</span>
+              </div>
             </div>
             <p class="muted" style="margin:4px 0;">Ph: ${escapeHtml(o.phone)} · ₹${Number(o.totalAmount) || 0} · ${escapeHtml(o.testsSummary)}</p>
-            <div class="btn-row" style="margin-top:8px;">
+            <div class="btn-row" style="margin-top:8px;align-items:center;">
               <button class="btn btn-primary btn-sm" type="button" data-rpt-pick-order="${escapeHtml(o.id)}">${ready ? 'Add Reports' : 'Upload Report(s)'}</button>
-              ${ready && link ? `<a class="btn btn-outline btn-sm" href="${escapeHtml(buildWhatsappUrl(o.phone, `Namaste ${o.patientName}, Sultanganj Labs se aapki report (${o.bookingCode}) ready hai. Download link: ${link}`))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>` : ''}
+              <select class="status-select" data-rpt-order-pay="${escapeHtml(o.id)}" aria-label="Payment status" style="min-height:34px;">
+                ${['PENDING', 'CASH', 'UPI'].map((p) => `<option value="${p}" ${payStatus === p ? 'selected' : ''}>Pay: ${p}</option>`).join('')}
+              </select>
+              <button class="btn btn-outline btn-sm" type="button" data-rpt-order-bill="${escapeHtml(o.id)}">Bill / PDF</button>
+              ${ready && link ? `<a class="btn btn-outline btn-sm" href="${escapeHtml(buildWhatsappUrl(o.phone, `Namaste ${o.patientName}, Sultanganj Labs se aapki report (${o.bookingCode}) ready hai. Download link: ${link}`))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}
             </div>
           </div>
         `;
@@ -326,6 +352,48 @@ async function refreshWebBookings() {
       .join('');
   } catch (err) {
     listEl.innerHTML = `<p class="form-error">Could not load bookings: ${escapeHtml(err.message || err)}</p>`;
+  }
+}
+
+async function refreshPrescriptions() {
+  if (!db) return;
+  const listEl = $('rptPrescriptionsList');
+  if (!listEl) return;
+  listEl.innerHTML = '<p class="muted">Loading prescriptions…</p>';
+  try {
+    const snap = await getDocs(collection(db, 'prescriptions'));
+    cachedPrescriptions = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    cachedPrescriptions.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    if (cachedPrescriptions.length === 0) {
+      listEl.innerHTML = '<p class="muted">No prescriptions uploaded yet.</p>';
+      return;
+    }
+    listEl.innerHTML = cachedPrescriptions
+      .map((rx) => {
+        const st = rx.status || 'NEW';
+        const kb = Math.max(1, Math.round((Number(rx.sizeBytes) || 0) / 1024));
+        const waMsg = `Namaste ${rx.patientName}, Sultanganj Labs ko aapki doctor ki parchi mil gayi hai. Kripya apna preferred home sample pickup time bataye.`;
+        return `
+          <div style="padding:12px;border:1px solid #d5e4e5;border-radius:12px;background:#fff;">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+              <strong>${escapeHtml(rx.patientName)} · ${escapeHtml(rx.phone)}</strong>
+              <span class="snav-pill ${st === 'BOOKED' ? '' : 'coral'}">${escapeHtml(st)}</span>
+            </div>
+            <p class="muted" style="margin:4px 0;">${escapeHtml(rx.locality || '')} · ${escapeHtml(rx.fileName || 'parchi')} (${kb} KB)${rx.notes ? ` · Note: ${escapeHtml(rx.notes)}` : ''}</p>
+            <div class="btn-row" style="margin-top:8px;">
+              <button class="btn btn-primary btn-sm" type="button" data-rx-preview="${escapeHtml(rx.id)}">View Parchi</button>
+              <a class="btn btn-outline btn-sm" href="tel:${escapeHtml(String(rx.phone || '').replace(/\D/g, ''))}">Call</a>
+              <a class="btn btn-outline btn-sm" href="${escapeHtml(buildWhatsappUrl(rx.phone, waMsg))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              ${st !== 'CONTACTED' ? `<button class="btn btn-outline btn-sm" type="button" data-rx-status="${escapeHtml(rx.id)}|CONTACTED">Mark Contacted</button>` : ''}
+              ${st !== 'BOOKED' ? `<button class="btn btn-outline btn-sm" type="button" data-rx-status="${escapeHtml(rx.id)}|BOOKED">Mark Booked</button>` : ''}
+              <button class="btn btn-danger-ghost btn-sm" type="button" data-rx-del="${escapeHtml(rx.id)}">Delete</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  } catch (err) {
+    listEl.innerHTML = `<p class="form-error">Could not load prescriptions: ${escapeHtml(err.message || err)}</p>`;
   }
 }
 
@@ -429,6 +497,8 @@ function bindReportEvents() {
   $('rptSignOutBtn').addEventListener('click', () => signOut(auth));
   $('rptRefreshOrdersBtn').addEventListener('click', refreshWebBookings);
   $('rptRefreshReportsBtn').addEventListener('click', refreshUploadedReports);
+  const rxRefreshBtn = $('rptRefreshRxBtn');
+  if (rxRefreshBtn) rxRefreshBtn.addEventListener('click', refreshPrescriptions);
   $('rptFileInput').addEventListener('change', (e) => {
     const errEl = $('rptUploadError');
     errEl.classList.add('hidden');
@@ -466,6 +536,14 @@ function bindReportEvents() {
   });
 
   $('rptWebBookingsList').addEventListener('click', (e) => {
+    const billBtn = e.target.closest('[data-rpt-order-bill]');
+    if (billBtn) {
+      const order = cachedOrders.find((o) => o.id === billBtn.dataset.rptOrderBill);
+      if (order && typeof window.SULTANGANJ_OPEN_BILL === 'function') {
+        window.SULTANGANJ_OPEN_BILL(order);
+      }
+      return;
+    }
     const btn = e.target.closest('[data-rpt-pick-order]');
     if (!btn) return;
     const order = cachedOrders.find((o) => o.id === btn.dataset.rptPickOrder);
@@ -479,6 +557,60 @@ function bindReportEvents() {
     $('rptNotes').value = '';
     $('rptBookingCode').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
+
+  $('rptWebBookingsList').addEventListener('change', async (e) => {
+    const id = e.target.dataset?.rptOrderPay;
+    if (!id || !db) return;
+    try {
+      await updateDoc(doc(db, 'web_bookings', id), {
+        paymentStatus: e.target.value,
+        updatedAt: serverTimestamp(),
+      });
+      const ord = cachedOrders.find((o) => o.id === id);
+      if (ord) ord.paymentStatus = e.target.value;
+      await refreshWebBookings();
+    } catch (err) {
+      setAuthError(`Could not update payment status: ${err.message || err}`);
+    }
+  });
+
+  const rxListEl = $('rptPrescriptionsList');
+  if (rxListEl) {
+    rxListEl.addEventListener('click', async (e) => {
+      const prevBtn = e.target.closest('[data-rx-preview]');
+      if (prevBtn) {
+        const rx = cachedPrescriptions.find((x) => x.id === prevBtn.dataset.rxPreview);
+        if (rx && rx.dataBase64) {
+          const url = base64ToBlobUrl(rx.dataBase64, rx.mimeType || 'image/jpeg');
+          window.open(url, '_blank', 'noopener,noreferrer');
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+        return;
+      }
+      const stBtn = e.target.closest('[data-rx-status]');
+      if (stBtn) {
+        const [rxId, status] = String(stBtn.dataset.rxStatus).split('|');
+        if (!rxId || !status) return;
+        try {
+          await updateDoc(doc(db, 'prescriptions', rxId), { status, updatedAt: serverTimestamp() });
+          await refreshPrescriptions();
+        } catch (err) {
+          setAuthError(`Could not update prescription: ${err.message || err}`);
+        }
+        return;
+      }
+      const delBtn = e.target.closest('[data-rx-del]');
+      if (delBtn) {
+        if (!confirm('Delete this prescription permanently?')) return;
+        try {
+          await deleteDoc(doc(db, 'prescriptions', delBtn.dataset.rxDel));
+          await refreshPrescriptions();
+        } catch (err) {
+          setAuthError(`Could not delete prescription: ${err.message || err}`);
+        }
+      }
+    });
+  }
 
   $('rptUploadedList').addEventListener('click', async (e) => {
     const addMoreBtn = e.target.closest('[data-rpt-add-more]');
@@ -547,9 +679,20 @@ function bindReportEvents() {
     const id = btn.dataset.rptDel;
     if (!confirm('Delete this entire report bundle and all its files?')) return;
     try {
+      const rptObj = cachedReports.find((r) => r.id === id);
       const filesSnap = await getDocs(collection(db, 'reports', id, 'files'));
       await Promise.all(filesSnap.docs.map((fd) => deleteDoc(fd.ref)));
       await deleteDoc(doc(db, 'reports', id));
+      if (rptObj?.bookingCode && rptObj?.phone) {
+        const lookupId = await computeReportLookupId(rptObj.bookingCode, rptObj.phone);
+        if (lookupId) {
+          try {
+            await deleteDoc(doc(db, 'report_lookups', lookupId));
+          } catch {
+            // Lookup doc may not exist for older uploads
+          }
+        }
+      }
       await refreshUploadedReports();
     } catch (err) {
       setAuthError(`Could not delete report: ${err.message || err}`);
@@ -656,6 +799,14 @@ function bindReportEvents() {
       if (notes) payload.notes = notes;
 
       await setDoc(reportRef, payload);
+      const lookupId = await computeReportLookupId(bookingCode, phone);
+      if (lookupId) {
+        await setDoc(doc(db, 'report_lookups', lookupId), {
+          reportId,
+          bookingCode,
+          updatedAt: serverTimestamp(),
+        });
+      }
       if (bookingDocId) {
         await updateDoc(doc(db, 'web_bookings', bookingDocId), {
           status: 'REPORT_READY',

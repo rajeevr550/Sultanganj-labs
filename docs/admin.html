@@ -109,6 +109,9 @@
 
         <!-- DASHBOARD -->
         <section class="panel active" id="panel-dashboard">
+          <div class="notice-strip warn-strip hidden" id="placeholderPhoneStrip">
+            <strong>Action Needed — Real Lab Phone Number:</strong> Your website is currently using the placeholder number <code>+91 98012 34567</code>. Please update your real Call &amp; WhatsApp number in <button class="btn-link" type="button" data-go="branding"><strong>Page &amp; Branding → Contact Details</strong></button> so patients can reach you directly.
+          </div>
           <div class="kpi-grid" id="kpiGrid"></div>
 
           <div class="grid-2">
@@ -403,6 +406,41 @@
               <ul class="manage-list" id="datesManageList"></ul>
             </div>
           </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-head">
+              <h2>Patient Feedback / Reviews (Real Only)</h2>
+              <span class="muted" style="font-size:0.82rem;">Hidden on website until you add at least 1 real review</span>
+            </div>
+            <form id="addReviewForm" class="stack-form" style="margin-bottom:14px;">
+              <div class="form-grid-3">
+                <label class="field">
+                  <span>Patient Name *</span>
+                  <input type="text" id="rvNameInput" maxlength="50" required placeholder="e.g. Amit Kumar" />
+                </label>
+                <label class="field">
+                  <span>Locality / Ward (optional)</span>
+                  <input type="text" id="rvAreaInput" maxlength="50" placeholder="e.g. Station Road" />
+                </label>
+                <label class="field">
+                  <span>Rating *</span>
+                  <select id="rvRatingInput">
+                    <option value="5">5 Stars</option>
+                    <option value="4">4 Stars</option>
+                    <option value="3">3 Stars</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Short Review Comment *</span>
+                <textarea id="rvCommentInput" rows="2" maxlength="240" required placeholder="e.g. Fast morning home pickup and same-day WhatsApp report."></textarea>
+              </label>
+              <div class="btn-row">
+                <button class="btn btn-primary btn-sm" type="submit">+ Add Verified Review</button>
+              </div>
+            </form>
+            <ul class="manage-list" id="reviewsManageList"></ul>
+          </div>
         </section>
 
         <!-- SECTIONS & TOGGLES -->
@@ -539,6 +577,14 @@
                 </div>
                 <div id="rptUploadedList" class="stack-form"></div>
               </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Uploaded Prescriptions (Parchi)</h2>
+                <button class="btn btn-outline btn-sm" id="rptRefreshRxBtn" type="button">Refresh</button>
+              </div>
+              <div id="rptPrescriptionsList" class="stack-form"></div>
             </div>
           </div>
         </section>
@@ -677,6 +723,21 @@
           <button class="btn btn-primary" type="submit">Update</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Printable Bill / Invoice Modal -->
+  <div class="modal-backdrop hidden" id="adminBillModal" role="dialog" aria-modal="true" aria-labelledby="adminBillTitle">
+    <div class="modal-sheet">
+      <div class="modal-header no-print">
+        <h2 id="adminBillTitle">Diagnostic Bill / Invoice</h2>
+        <button class="modal-close" type="button" data-close="adminBillModal" aria-label="Close">✕</button>
+      </div>
+      <div class="invoice-sheet" id="adminInvoiceContent"></div>
+      <div class="modal-actions no-print" style="margin-top:14px;">
+        <button class="btn btn-outline" type="button" data-close="adminBillModal">Close</button>
+        <button class="btn btn-primary" type="button" id="adminPrintBillBtn">Print / Save PDF</button>
+      </div>
     </div>
   </div>
 

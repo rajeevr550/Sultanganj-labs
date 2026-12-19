@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.BloodBooking
+import com.example.data.model.Prescription
 import com.example.data.model.UiState
 import com.example.data.model.WebBooking
 import com.example.ui.theme.SuccessGreen
@@ -67,11 +68,15 @@ fun BookingsScreen(
     modifier: Modifier = Modifier,
     isLabAdmin: Boolean = false,
     webBookingsState: UiState<List<WebBooking>> = UiState.Success(emptyList()),
+    prescriptionsState: UiState<List<Prescription>> = UiState.Success(emptyList()),
     showWebOrdersTab: Boolean = false,
     onSelectWebOrdersTab: (Boolean) -> Unit = {},
     notificationsGranted: Boolean = true,
     onRequestNotifications: () -> Unit = {},
     onUpdateWebBookingStatus: (String, String) -> Unit = { _, _ -> },
+    onUpdateWebBookingPaymentStatus: (String, String) -> Unit = { _, _ -> },
+    onUpdatePrescriptionStatus: (String, String) -> Unit = { _, _ -> },
+    onDeletePrescription: (String) -> Unit = {},
     onDeleteWebBooking: (String) -> Unit = {},
     onUploadReport: (
         bookingDocId: String?,
@@ -88,7 +93,8 @@ fun BookingsScreen(
 ) {
     val context = LocalContext.current
     var pendingCancelBooking by remember { mutableStateOf<BloodBooking?>(null) }
-    val newWebCount = (webBookingsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0
+    val newWebCount = ((webBookingsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0) +
+        ((prescriptionsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0)
 
     Column(modifier = modifier.fillMaxSize()) {
         if (isLabAdmin) {
@@ -154,6 +160,10 @@ fun BookingsScreen(
                 onRequestNotifications = onRequestNotifications,
                 onUpdateStatus = onUpdateWebBookingStatus,
                 onDelete = onDeleteWebBooking,
+                prescriptionsState = prescriptionsState,
+                onUpdatePaymentStatus = onUpdateWebBookingPaymentStatus,
+                onUpdatePrescriptionStatus = onUpdatePrescriptionStatus,
+                onDeletePrescription = onDeletePrescription,
                 onUploadReport = onUploadReport,
                 onShowMessage = onShowMessage,
                 modifier = Modifier.weight(1f)

@@ -124,7 +124,7 @@ fun ContactScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "Open Daily: 6:00 AM – 8:00 PM (Home Visit 6 AM onwards)",
+                            text = "Open Daily: 8:00 AM – 8:00 PM (Home Visit 8 AM onwards)",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
