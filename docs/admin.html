@@ -97,13 +97,14 @@
         </div>
         <div class="topbar-right">
           <a class="btn btn-outline btn-sm" href="index.html">Preview Page</a>
-          <button class="btn btn-primary btn-sm" id="topbarDownloadBtn" type="button">Export Config</button>
+          <button class="btn btn-primary btn-sm" id="topbarPublishLiveBtn" type="button">Publish Live</button>
+          <button class="btn btn-outline btn-sm" id="topbarDownloadBtn" type="button">Export</button>
         </div>
       </header>
 
       <div class="admin-content">
-        <div class="notice-strip">
-          <strong>Live Preview vs GitHub Publish:</strong> Every edit saves instantly in this browser so you can preview it on <code>index.html</code>. To make changes live for <strong>all visitors on GitHub Pages</strong>, go to <strong>Publish &amp; Backup</strong> → download <code>site-config.js</code> and replace <code>docs/site-config.js</code> on GitHub.
+        <div class="notice-strip" id="cloudSyncStrip">
+          <strong>Live Server Sync:</strong> Sign in with your verified lab Google account (<button class="btn-link" type="button" data-go="reports"><strong>Open Lab Reports / Connect Firebase →</strong></button>) so <strong>every edit in this Admin Panel automatically updates sultanganjlab.online for all customers</strong> without re-uploading to GitHub.
         </div>
 
         <!-- DASHBOARD -->

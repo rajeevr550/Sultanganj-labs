@@ -282,7 +282,7 @@
     return fallback;
   }
 
-  const config = loadConfig();
+  let config = loadConfig();
   const activeTests = () => config.tests.filter((t) => t.active !== false);
 
   const state = {
@@ -1371,12 +1371,43 @@
     window.addEventListener('hashchange', handleReportHash);
   }
 
+  let lastLiveConfigVersion = 0;
+
+  async function fetchLiveServerConfig() {
+    try {
+      const url = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DB_ID}/documents/site_config/public`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return;
+      const json = await res.json();
+      const rawJson = json?.fields?.configJson?.stringValue;
+      const ver = Number(json?.fields?.version?.integerValue || 0);
+      if (!rawJson || (ver > 0 && ver === lastLiveConfigVersion)) return;
+      const parsed = JSON.parse(rawJson);
+      if (!parsed || typeof parsed !== 'object') return;
+      config = mergeConfig(window.SULTANGANJ_DEFAULT_CONFIG, parsed);
+      saveJson(STORAGE_CONFIG_KEY, parsed);
+      if (ver > 0) lastLiveConfigVersion = ver;
+      applyThemeAndContent();
+      populateSelects();
+      applyLanguage();
+      updateCartUI();
+      updateBookingsUI();
+    } catch {
+      // Offline or not yet published; keep cached / default site-config.js
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) fetchLiveServerConfig();
+  });
+
   // Init
   applyThemeAndContent();
   populateSelects();
   applyLanguage();
   updateBookingsUI();
   bindEvents();
+  fetchLiveServerConfig();
   checkReportsForMyBookings(false);
   handleReportHash();
 })();

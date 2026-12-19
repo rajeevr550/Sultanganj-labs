@@ -294,3 +294,37 @@ test("Reports: only verified admin can list/upload/update/delete; public can onl
   await assertSucceeds(adminDb.collection("reports").doc(reportId).delete());
 });
 
+test("SiteConfig: public can get 'public' doc; only verified lab admin can write/update/delete", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "customer@example.com",
+    email_verified: true,
+  }).firestore();
+  const adminDb = testEnv.authenticatedContext("admin_uid", {
+    email: "rajeevr550@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  const payload = {
+    configJson: JSON.stringify({ branding: { name: "Sultanganj Labs" }, tests: [] }),
+    version: 1,
+    updatedAt: new Date(Date.now() - 1000),
+  };
+
+  await assertFails(unauthDb.collection("site_config").doc("public").set(payload));
+  await assertFails(aliceDb.collection("site_config").doc("public").set(payload));
+  await assertFails(unauthDb.collection("site_config").get());
+  await assertFails(adminDb.collection("site_config").doc("other").set(payload));
+
+  await assertSucceeds(adminDb.collection("site_config").doc("public").set(payload));
+  await assertSucceeds(unauthDb.collection("site_config").doc("public").get());
+  await assertSucceeds(adminDb.collection("site_config").doc("public").update({
+    configJson: JSON.stringify({ branding: { name: "Sultanganj Labs Live" }, tests: [] }),
+    version: 2,
+    updatedAt: new Date(Date.now() - 500),
+  }));
+  await assertFails(aliceDb.collection("site_config").doc("public").delete());
+  await assertSucceeds(adminDb.collection("site_config").doc("public").delete());
+});
+
+

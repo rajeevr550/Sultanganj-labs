@@ -315,6 +315,27 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Live website configuration (branding, theme colors, tests, prices, banners, wards, slots) managed by the verified lab owner and fetched publicly by sultanganjlab.online.",
+      "type": "object",
+      "properties": {
+        "configJson": {
+          "type": "string",
+          "description": "Serialized JSON object containing the website configuration."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonic config publish counter."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last live publish."
+        }
+      },
+      "required": ["configJson", "version", "updatedAt"]
     }
   },
   "firestore": {
@@ -341,6 +362,12 @@
         "$ref": "#/entities/LabReport"
       },
       "description": "Admin-managed diagnostic reports accessible via single-doc unguessable token lookup only."
+    },
+    "/site_config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/SiteConfig"
+      },
+      "description": "Live website configuration document ('public') readable by all site visitors and writable only by the verified lab admin."
     }
   }
 }

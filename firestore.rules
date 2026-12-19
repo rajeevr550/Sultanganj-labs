@@ -314,5 +314,30 @@ service cloud.firestore {
 
       allow delete: if isLabAdmin() && isValidId(reportId);
     }
+
+    function isValidSiteConfig(data) {
+      return data.configJson is string &&
+             data.configJson.size() >= 10 &&
+             data.configJson.size() <= 350000 &&
+             data.version is int &&
+             data.version >= 1 &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // Live website config: publicly readable single doc ('public') so Admin Panel edits
+    // update sultanganjlab.online for every visitor instantly without re-uploading to GitHub.
+    match /site_config/{configId} {
+      allow get: if configId == 'public';
+      allow list: if false;
+
+      allow create, update: if isLabAdmin() &&
+                               configId == 'public' &&
+                               incoming().keys().hasAll(['configJson', 'version', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['configJson', 'version', 'updatedAt']) &&
+                               isValidSiteConfig(incoming());
+
+      allow delete: if isLabAdmin() && configId == 'public';
+    }
   }
 }

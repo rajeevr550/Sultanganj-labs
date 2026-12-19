@@ -79,13 +79,46 @@
   let bookings = loadBookings();
   let itemEditCallback = null;
 
+  let cloudSyncTimer = null;
+
+  function scheduleCloudPublish(immediate = false) {
+    const sync = window.SULTANGANJ_CLOUD_SYNC;
+    const statusEl = document.getElementById('saveStatus');
+    if (!sync || !sync.isReady()) {
+      if (immediate) {
+        switchPanel('reports');
+        showToast('Sign in with Google to publish changes live to server.');
+      }
+      return;
+    }
+    const run = async () => {
+      try {
+        if (statusEl) statusEl.textContent = 'Syncing changes live to server…';
+        await sync.publishConfig(config);
+        const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (statusEl) statusEl.textContent = `Live on server ✓ (${ts})`;
+        if (immediate) showToast('Published live for all customers!');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Saved locally · Server sync failed';
+        if (immediate) showToast(err?.message || 'Server sync failed. Check login & connection.');
+      }
+    };
+    clearTimeout(cloudSyncTimer);
+    if (immediate) run();
+    else cloudSyncTimer = setTimeout(run, 700);
+  }
+
   function saveConfig(message = 'Changes saved locally') {
     try {
       localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
       const el = document.getElementById('saveStatus');
-      el.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Export site-config.js to publish`;
+      const liveReady = Boolean(window.SULTANGANJ_CLOUD_SYNC?.isReady());
+      el.textContent = liveReady
+        ? 'Saving & syncing live to server…'
+        : `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Connect Google Sync to go live`;
       updateCounts();
       showToast(message);
+      if (liveReady) scheduleCloudPublish(false);
     } catch {
       showToast('Could not save to browser storage.');
     }
@@ -1005,6 +1038,36 @@
     document.getElementById('downloadSiteConfigBtn').addEventListener('click', triggerConfigDownload);
     document.getElementById('sidebarDownloadConfigBtn').addEventListener('click', triggerConfigDownload);
     document.getElementById('topbarDownloadBtn').addEventListener('click', triggerConfigDownload);
+    const pubLiveBtn = document.getElementById('topbarPublishLiveBtn');
+    if (pubLiveBtn) {
+      pubLiveBtn.addEventListener('click', () => scheduleCloudPublish(true));
+    }
+
+    window.addEventListener('sultanganj-cloud-ready', () => {
+      const strip = document.getElementById('cloudSyncStrip');
+      if (strip) {
+        strip.innerHTML = '<strong>Live Server Sync Active ✓</strong> Every change you save in this Admin Panel now updates <strong>sultanganjlab.online</strong> instantly for all customers.';
+      }
+      const statusEl = document.getElementById('saveStatus');
+      if (statusEl) statusEl.textContent = 'Connected to live server ✓';
+    });
+
+    window.addEventListener('sultanganj-cloud-config-loaded', (ev) => {
+      const parsed = ev.detail;
+      if (!parsed || typeof parsed !== 'object') return;
+      config = mergeConfig(window.SULTANGANJ_DEFAULT_CONFIG, parsed);
+      try {
+        localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
+      } catch {
+        // Ignore quota errors
+      }
+      updateCounts();
+      renderDashboard();
+      if (typeof renderTestsTable === 'function') renderTestsTable();
+      if (typeof populateBrandingForm === 'function') populateBrandingForm();
+      if (typeof renderManageLists === 'function') renderManageLists();
+      if (typeof renderSectionToggles === 'function') renderSectionToggles();
+    });
 
     document.getElementById('copySiteConfigBtn').addEventListener('click', () => {
       const code = generateSiteConfigJs();

@@ -28,6 +28,8 @@ const MAX_IMG_BYTES = 450 * 1024;
 
 let auth = null;
 let db = null;
+let isAdminVerified = false;
+let cloudConfigVersion = 0;
 let cachedOrders = [];
 
 const $ = (id) => document.getElementById(id);
@@ -106,6 +108,7 @@ function initFirebaseFromCfg(cfg) {
 async function handleAuthChange(user) {
   setAuthError('');
   if (!user) {
+    isAdminVerified = false;
     $('rptAuthBadge').textContent = 'Signed Out';
     $('rptGoogleSignInBtn').classList.remove('hidden');
     $('rptSignOutBtn').classList.add('hidden');
@@ -119,16 +122,62 @@ async function handleAuthChange(user) {
   $('rptUserEmail').textContent = email;
 
   if (!user.emailVerified || email !== ADMIN_EMAIL) {
+    isAdminVerified = false;
     $('rptAuthBadge').textContent = 'Unauthorized';
     $('rptWorkspace').classList.add('hidden');
-    setAuthError(`Only verified ${ADMIN_EMAIL} can upload or view lab reports.`);
+    setAuthError(`Only verified ${ADMIN_EMAIL} can upload reports or update live site settings.`);
     return;
   }
 
+  isAdminVerified = true;
   $('rptAuthBadge').textContent = 'Admin Connected';
   $('rptWorkspace').classList.remove('hidden');
-  await Promise.all([refreshWebBookings(), refreshUploadedReports()]);
+  window.dispatchEvent(new CustomEvent('sultanganj-cloud-ready'));
+  await Promise.all([fetchCloudSiteConfig(), refreshWebBookings(), refreshUploadedReports()]);
 }
+
+async function fetchCloudSiteConfig() {
+  if (!db || !isAdminVerified) return null;
+  try {
+    const snap = await getDoc(doc(db, 'site_config', 'public'));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    if (typeof data.version === 'number') cloudConfigVersion = Math.max(cloudConfigVersion, data.version);
+    if (data.configJson) {
+      const parsed = JSON.parse(data.configJson);
+      window.dispatchEvent(new CustomEvent('sultanganj-cloud-config-loaded', { detail: parsed }));
+      return parsed;
+    }
+  } catch (err) {
+    setAuthError(`Could not fetch live config: ${err.message || err}`);
+  }
+  return null;
+}
+
+async function publishCloudSiteConfig(cfg) {
+  if (!db || !isAdminVerified) {
+    throw new Error(`Sign in with verified ${ADMIN_EMAIL} first.`);
+  }
+  const configJson = JSON.stringify(cfg);
+  if (configJson.length > 340000) {
+    throw new Error('Site configuration is too large (max 340 KB). Remove extra text or unused items.');
+  }
+  const nextVersion = Math.max(1, cloudConfigVersion + 1);
+  await setDoc(doc(db, 'site_config', 'public'), {
+    configJson,
+    version: nextVersion,
+    updatedAt: serverTimestamp(),
+  });
+  cloudConfigVersion = nextVersion;
+  return nextVersion;
+}
+
+window.SULTANGANJ_CLOUD_SYNC = {
+  isReady: () => Boolean(db && isAdminVerified),
+  fetchConfig: fetchCloudSiteConfig,
+  publishConfig: publishCloudSiteConfig,
+  getVersion: () => cloudConfigVersion,
+};
 
 function arrayBufferToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
