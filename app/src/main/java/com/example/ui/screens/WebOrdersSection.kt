@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -49,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -58,8 +62,7 @@ import com.example.data.model.LiveSiteConfig
 import com.example.data.model.Prescription
 import com.example.data.model.UiState
 import com.example.data.model.WebBooking
-import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.SuccessGreenContainer
+import com.example.ui.theme.clinicalColors
 
 @Composable
 fun WebOrdersList(
@@ -160,9 +163,14 @@ fun WebOrdersList(
         }
 
         item(key = "web_alerts_status_banner") {
+            val clinical = MaterialTheme.clinicalColors
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = if (notificationsGranted) SuccessGreenContainer else MaterialTheme.colorScheme.secondaryContainer,
+                color = if (notificationsGranted) clinical.emeraldContainer else MaterialTheme.colorScheme.secondaryContainer,
+                border = BorderStroke(
+                    1.dp,
+                    (if (notificationsGranted) clinical.emeraldAccent else MaterialTheme.colorScheme.secondary).copy(alpha = 0.28f)
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -173,14 +181,14 @@ fun WebOrdersList(
                     Icon(
                         imageVector = if (notificationsGranted) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsOff,
                         contentDescription = null,
-                        tint = if (notificationsGranted) SuccessGreen else MaterialTheme.colorScheme.onSecondaryContainer,
+                        tint = if (notificationsGranted) clinical.emeraldAccent else MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(22.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (notificationsGranted) "Web Booking Alerts Active" else "Enable Booking Alerts",
                             style = MaterialTheme.typography.titleSmall,
-                            color = if (notificationsGranted) SuccessGreen else MaterialTheme.colorScheme.onSecondaryContainer
+                            color = if (notificationsGranted) clinical.onEmeraldContainer else MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Text(
                             text = if (notificationsGranted) {
@@ -189,7 +197,7 @@ fun WebOrdersList(
                                 "Allow notifications so new website bookings alert you right away."
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (notificationsGranted) SuccessGreen else MaterialTheme.colorScheme.onSecondaryContainer
+                            color = if (notificationsGranted) clinical.onEmeraldContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                     if (!notificationsGranted) {
@@ -498,26 +506,39 @@ private fun WebOrderCard(
     onSendReportLink: (String) -> Unit,
     onDeleteClick: () -> Unit
 ) {
+    val clinical = MaterialTheme.clinicalColors
     val badgeBg = when (order.status) {
         "NEW" -> MaterialTheme.colorScheme.tertiaryContainer
-        "CONFIRMED", "COLLECTED", "REPORT_READY" -> SuccessGreenContainer
+        "CONFIRMED", "COLLECTED", "REPORT_READY" -> clinical.emeraldContainer
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val badgeFg = when (order.status) {
         "NEW" -> MaterialTheme.colorScheme.onTertiaryContainer
-        "CONFIRMED", "COLLECTED", "REPORT_READY" -> SuccessGreen
+        "CONFIRMED", "COLLECTED", "REPORT_READY" -> clinical.onEmeraldContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, clinical.cardBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 2.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("web_order_card_${order.bookingCode}")
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(clinical.brandGradientStart, clinical.brandGradientEnd)
+                        )
+                    )
+            )
+            Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -746,6 +767,7 @@ private fun WebOrderCard(
                 }
             }
         }
+        }
     }
 }
 
@@ -759,11 +781,13 @@ private fun PrescriptionCard(
     onMarkBooked: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
+    val clinical = MaterialTheme.clinicalColors
     val isBooked = rx.status == "BOOKED"
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, clinical.cardBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 2.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("rx_card_${rx.id}")
@@ -787,12 +811,12 @@ private fun PrescriptionCard(
                 }
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (isBooked) SuccessGreenContainer else MaterialTheme.colorScheme.tertiaryContainer
+                    color = if (isBooked) clinical.emeraldContainer else MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Text(
                         text = rx.status.ifBlank { "NEW" },
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (isBooked) SuccessGreen else MaterialTheme.colorScheme.onTertiaryContainer,
+                        color = if (isBooked) clinical.onEmeraldContainer else MaterialTheme.colorScheme.onTertiaryContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }

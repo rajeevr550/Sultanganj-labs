@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -58,8 +61,7 @@ import com.example.data.model.LiveSiteConfig
 import com.example.data.model.Prescription
 import com.example.data.model.UiState
 import com.example.data.model.WebBooking
-import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.SuccessGreenContainer
+import com.example.ui.theme.clinicalColors
 
 @Composable
 fun BookingsScreen(
@@ -102,11 +104,14 @@ fun BookingsScreen(
     val newWebCount = ((webBookingsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0) +
         ((prescriptionsState as? UiState.Success)?.data?.count { it.status == "NEW" } ?: 0)
 
+    val clinical = MaterialTheme.clinicalColors
+
     Column(modifier = modifier.fillMaxSize()) {
         if (isLabAdmin) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(18.dp),
+                color = clinical.cardMutedSurface,
+                border = BorderStroke(1.dp, clinical.cardBorder),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -119,12 +124,12 @@ fun BookingsScreen(
                 ) {
                     val webLabel = if (newWebCount > 0) "Web Orders ($newWebCount)" else "Web Orders"
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (showWebOrdersTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (showWebOrdersTab) MaterialTheme.colorScheme.primary else clinical.cardMutedSurface,
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelectWebOrdersTab(true) }
                             .testTag("web_orders_tab")
                     ) {
@@ -137,12 +142,12 @@ fun BookingsScreen(
                         }
                     }
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (!showWebOrdersTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (!showWebOrdersTab) MaterialTheme.colorScheme.primary else clinical.cardMutedSurface,
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelectWebOrdersTab(false) }
                             .testTag("my_bookings_tab")
                     ) {
@@ -342,133 +347,131 @@ private fun BookingHistoryCard(
     onCancelClick: () -> Unit,
     onShareSlip: () -> Unit
 ) {
+    val clinical = MaterialTheme.clinicalColors
     val isConfirmed = booking.status == "CONFIRMED"
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, clinical.cardBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 2.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("booking_card_${booking.bookingCode}")
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    Text(
-                        text = booking.bookingCode,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            if (isConfirmed) {
+                                listOf(clinical.brandGradientStart, clinical.brandGradientEnd)
+                            } else {
+                                listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiaryContainer)
+                            }
+                        )
                     )
-                    Text(
-                        text = "${booking.patientName} • ${booking.patientAge} yrs, ${booking.patientGender}",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (isConfirmed) SuccessGreenContainer else MaterialTheme.colorScheme.tertiaryContainer
+            )
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = if (isConfirmed) "Confirmed" else "Cancelled",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isConfirmed) SuccessGreen else MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = booking.bookingCode,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "${booking.patientName} • ${booking.patientAge} yrs, ${booking.patientGender}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (isConfirmed) clinical.emeraldContainer else MaterialTheme.colorScheme.tertiaryContainer,
+                        border = BorderStroke(
+                            1.dp,
+                            (if (isConfirmed) clinical.emeraldAccent else MaterialTheme.colorScheme.tertiary).copy(alpha = 0.25f)
+                        )
+                    ) {
+                        Text(
+                            text = if (isConfirmed) "Confirmed" else "Cancelled",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isConfirmed) clinical.onEmeraldContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = if (booking.collectionType == "HOME") Icons.Filled.HomeWork else Icons.Filled.LocalHospital,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = if (booking.collectionType == "HOME") {
-                        "Home Collection • ${booking.locality}"
-                    } else {
-                        "Centre Visit • Station Road, Sultanganj"
-                    },
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Slot: ${booking.preferredDate} • ${booking.timeSlot}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "Address: ${booking.address} (Ph: ${booking.phone})",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-
-            Text(
-                text = "Tests (${booking.testNames.size}): ${booking.testNames.joinToString(", ")}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Total Diagnostic Fee: ₹${booking.totalAmount}",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedButton(
-                    onClick = onShareSlip,
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Share,
+                        imageVector = if (booking.collectionType == "HOME") Icons.Filled.HomeWork else Icons.Filled.LocalHospital,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Slip", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = if (booking.collectionType == "HOME") {
+                            "Home Collection • ${booking.locality}"
+                        } else {
+                            "Centre Visit • Station Road, Sultanganj"
+                        },
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                    )
                 }
-                if (isConfirmed) {
-                    OutlinedButton(
-                        onClick = onReschedule,
-                        enabled = !isSubmitting,
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.EditCalendar,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Slot: ${booking.preferredDate} • ${booking.timeSlot}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Address: ${booking.address} (Ph: ${booking.phone})",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                HorizontalDivider(
+                    color = clinical.cardBorder.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(vertical = 10.dp)
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = clinical.cardMutedSurface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            text = "Tests (${booking.testNames.size}): ${booking.testNames.joinToString(", ")}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Slot", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Total Diagnostic Fee: ₹${booking.totalAmount}",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     OutlinedButton(
-                        onClick = onCancelClick,
-                        enabled = !isSubmitting,
+                        onClick = onShareSlip,
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         modifier = Modifier
@@ -476,12 +479,48 @@ private fun BookingHistoryCard(
                             .heightIn(min = 48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Cancel,
+                            imageVector = Icons.Filled.Share,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Cancel", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        Text("Slip", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (isConfirmed) {
+                        OutlinedButton(
+                            onClick = onReschedule,
+                            enabled = !isSubmitting,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.EditCalendar,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Slot", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                        OutlinedButton(
+                            onClick = onCancelClick,
+                            enabled = !isSubmitting,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Cancel,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Cancel", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }

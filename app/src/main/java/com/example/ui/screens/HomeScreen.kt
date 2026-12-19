@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +33,15 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HomeWork
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Vaccines
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -47,6 +57,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -58,6 +73,7 @@ import com.example.R
 import com.example.data.model.DiagnosticTest
 import com.example.data.model.LiveSiteConfig
 import com.example.data.model.TestCategory
+import com.example.ui.theme.clinicalColors
 
 @Composable
 fun HomeScreen(
@@ -71,6 +87,10 @@ fun HomeScreen(
     liveConfig: LiveSiteConfig = LiveSiteConfig()
 ) {
     val context = LocalContext.current
+    val clinical = MaterialTheme.clinicalColors
+    val ambientPrimary = MaterialTheme.colorScheme.primary
+    val ambientSecondary = MaterialTheme.colorScheme.secondary
+
     val popularPackages = liveConfig.tests
         .filter { it.isHealthPackage }
         .take(liveConfig.maxHomePackages)
@@ -84,19 +104,43 @@ fun HomeScreen(
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            ambientPrimary.copy(alpha = if (clinical.isDark) 0.14f else 0.08f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.85f, size.height * 0.05f),
+                        radius = size.width * 0.85f
+                    )
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            ambientSecondary.copy(alpha = if (clinical.isDark) 0.10f else 0.05f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.1f, size.height * 0.35f),
+                        radius = size.width * 0.7f
+                    )
+                )
+            }
     ) {
         if (liveConfig.showAnnouncement && liveConfig.announcementEnabled && liveConfig.announcementText.isNotBlank()) {
             item(key = "home_announcement_banner") {
                 val (bgColor, fgColor) = when (liveConfig.announcementTone.lowercase()) {
                     "urgent" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
                     "warning" -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-                    "success" -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+                    "success" -> clinical.emeraldContainer to clinical.onEmeraldContainer
                     else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
                 }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = bgColor,
+                    border = BorderStroke(1.dp, fgColor.copy(alpha = 0.2f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home_announcement_banner")
@@ -106,12 +150,20 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Campaign,
-                            contentDescription = null,
-                            tint = fgColor,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(fgColor.copy(alpha = 0.12f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Campaign,
+                                contentDescription = null,
+                                tint = fgColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         Text(
                             text = liveConfig.announcementText,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -122,14 +174,16 @@ fun HomeScreen(
             }
         }
 
-        // Hero Banner Card
+        // Editorial Hero Card
         if (liveConfig.showHero) {
             item(key = "home_hero_card") {
                 Card(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(26.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                        containerColor = MaterialTheme.colorScheme.surface
                     ),
+                    border = BorderStroke(1.dp, clinical.cardBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 2.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
@@ -140,35 +194,118 @@ fun HomeScreen(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(185.dp)
+                                    .height(198.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(
+                                                clinical.heroScrimBottom.copy(alpha = 0.18f),
+                                                Color.Transparent,
+                                                clinical.heroScrimBottom.copy(alpha = 0.85f)
+                                            )
+                                        )
+                                    )
                             )
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.tertiary,
+                                color = clinical.heroGlassBg,
+                                border = BorderStroke(1.dp, clinical.cardBorder.copy(alpha = 0.6f)),
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
                                     .padding(12.dp)
                             ) {
-                                Text(
-                                    text = liveConfig.heroBadge,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onTertiary,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(clinical.emeraldAccent)
+                                    )
+                                    Text(
+                                        text = liveConfig.heroBadge,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = clinical.heroGlassFg
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = clinical.heroGlassBg,
+                                border = BorderStroke(1.dp, clinical.cardBorder.copy(alpha = 0.6f)),
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Verified,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Pin 813213",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = clinical.heroGlassFg
+                                    )
+                                }
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                HeroStatChip(
+                                    value = "$totalCatalogCount+ Tests",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                HeroStatChip(
+                                    value = "45m Pickup",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                HeroStatChip(
+                                    value = "Same-Day PDF",
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
 
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (clinical.isDark) 0.25f else 0.35f),
+                                            MaterialTheme.colorScheme.surface
+                                        )
+                                    )
+                                )
+                                .padding(16.dp)
+                        ) {
                             Text(
                                 text = liveConfig.heroTitle,
                                 style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = liveConfig.heroDescription,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (liveConfig.enableBooking || liveConfig.enableCallButtons) {
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -210,7 +347,7 @@ fun HomeScreen(
                                                 )
                                             },
                                             shape = RoundedCornerShape(14.dp),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                                             modifier = Modifier
                                                 .then(if (!liveConfig.enableBooking) Modifier.weight(1f) else Modifier)
                                                 .heightIn(min = 48.dp)
@@ -233,7 +370,7 @@ fun HomeScreen(
             }
         }
 
-        // Quick Sultanganj Contact & Support Bar
+        // Quick Sultanganj Contact & Support Bento Row
         if (showQuickContactRow) {
             item(key = "home_quick_tiles") {
                 Row(
@@ -245,6 +382,8 @@ fun HomeScreen(
                             icon = Icons.AutoMirrored.Filled.Chat,
                             label = "WhatsApp",
                             sub = "Quick Book",
+                            accentBg = clinical.emeraldContainer,
+                            accentFg = clinical.emeraldAccent,
                             onClick = {
                                 safeOpenWhatsApp(
                                     context = context,
@@ -262,6 +401,8 @@ fun HomeScreen(
                             icon = Icons.Filled.LocationOn,
                             label = "Lab Map",
                             sub = "Station Rd",
+                            accentBg = MaterialTheme.colorScheme.tertiaryContainer,
+                            accentFg = MaterialTheme.colorScheme.tertiary,
                             onClick = {
                                 safeOpenSultanganjMap(
                                     context = context,
@@ -277,6 +418,8 @@ fun HomeScreen(
                         icon = Icons.Filled.Schedule,
                         label = "Centre Info",
                         sub = "8AM–8PM",
+                        accentBg = MaterialTheme.colorScheme.primaryContainer,
+                        accentFg = MaterialTheme.colorScheme.primary,
                         onClick = onOpenContact,
                         modifier = Modifier
                             .weight(1f)
@@ -286,7 +429,29 @@ fun HomeScreen(
             }
         }
 
-        // Sabhi Janch Categories
+        // 3-Step Collection Journey Strip
+        item(key = "home_journey_strip") {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, clinical.cardBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                ) {
+                    JourneyStepPill(step = "1", title = "Pick Test", modifier = Modifier.weight(1f))
+                    JourneyStepPill(step = "2", title = "Choose Slot", modifier = Modifier.weight(1f))
+                    JourneyStepPill(step = "3", title = "Home Pickup", modifier = Modifier.weight(1f))
+                }
+            }
+        }
+
+        // Sabhi Janch Categories with unique icons & semantic accent colors
         item(key = "home_categories") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -294,59 +459,98 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "Sabhi Janch Categories",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "View All $totalCatalogCount+",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                    Column {
+                        Text(
+                            text = "Sabhi Janch Categories",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = "Tap any group to filter tests",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(50))
                             .clickable(onClick = onOpenAllTests)
-                            .padding(horizontal = 8.dp, vertical = 12.dp)
                             .testTag("home_view_all_tests")
-                    )
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = "View All $totalCatalogCount+",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                 }
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(TestCategory.entries.filter { it != TestCategory.ALL }) { category ->
+                        val (catIcon, catBg, catFg) = categoryVisualStyle(category)
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 1.dp,
-                            shadowElevation = 1.dp,
+                            border = BorderStroke(1.dp, clinical.cardBorder),
+                            tonalElevation = 0.dp,
+                            shadowElevation = if (clinical.isDark) 0.dp else 1.dp,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(18.dp))
                                 .clickable { onOpenCategory(category) }
                                 .testTag("category_card_${category.name}")
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .width(146.dp)
+                                    .width(152.dp)
                                     .padding(14.dp)
                             ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                    modifier = Modifier.size(36.dp)
+                                Row(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top,
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Bloodtype,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = catBg,
+                                        modifier = Modifier.size(38.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = catIcon,
+                                                contentDescription = null,
+                                                tint = catFg,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
+                                    Icon(
+                                        imageVector = Icons.Filled.NorthEast,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                        modifier = Modifier.size(15.dp)
+                                    )
                                 }
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = category.label,
                                     style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -367,11 +571,24 @@ fun HomeScreen(
         // Popular Health Packages
         if (liveConfig.showPackages && popularPackages.isNotEmpty()) {
             item(key = "home_packages_header") {
-                Text(
-                    text = "Popular Health Packages",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        Text(
+                            text = "Popular Health Packages",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = "Multi-parameter panels at bundled lab rates",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
 
             item(key = "home_packages_row") {
@@ -393,11 +610,18 @@ fun HomeScreen(
         // Common Blood Tests
         if (liveConfig.showPopularTests && popularIndividual.isNotEmpty()) {
             item(key = "home_popular_header") {
-                Text(
-                    text = "Most Booked Blood Tests",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Column {
+                    Text(
+                        text = "Most Booked Blood Tests",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "Fast home collection • Digital report PDF",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             items(popularIndividual, key = { it.id }) { test ->
@@ -415,11 +639,12 @@ fun HomeScreen(
         if (liveConfig.showAreasList) {
             item(key = "home_coverage_card") {
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    border = BorderStroke(1.dp, clinical.cardBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 1.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -427,45 +652,91 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.HomeWork,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "Sultanganj Home Collection Areas",
-                                style = MaterialTheme.typography.titleMedium
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.HomeWork,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = "Sultanganj Home Collection Areas",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = "Trained phlebotomists across all wards",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = liveConfig.localities.let { if (it.size > 1) it.dropLast(1) else it }.joinToString(" • "),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = clinical.emeraldContainer.copy(alpha = 0.7f),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.LocalHospital,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            val pickupHighlight = when {
-                                liveConfig.homeCollectionFee <= 0 -> "Free doorstep collection across all Sultanganj wards"
-                                liveConfig.freePickupMinAmount > 0 -> "Free doorstep collection on bookings ₹${liveConfig.freePickupMinAmount}+ (₹${liveConfig.homeCollectionFee} otherwise)"
-                                else -> "Doorstep collection fee ₹${liveConfig.homeCollectionFee} across Sultanganj wards"
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.LocalHospital,
+                                    contentDescription = null,
+                                    tint = clinical.emeraldAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                val pickupHighlight = when {
+                                    liveConfig.homeCollectionFee <= 0 -> "Free doorstep collection across all Sultanganj wards"
+                                    liveConfig.freePickupMinAmount > 0 -> "Free doorstep collection on bookings ₹${liveConfig.freePickupMinAmount}+ (₹${liveConfig.homeCollectionFee} otherwise)"
+                                    else -> "Doorstep collection fee ₹${liveConfig.homeCollectionFee} across Sultanganj wards"
+                                }
+                                Text(
+                                    text = pickupHighlight,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = clinical.onEmeraldContainer
+                                )
                             }
-                            Text(
-                                text = pickupHighlight,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
                         }
                     }
+                }
+            }
+        }
+
+        // Subtle Brand & Developer Attribution Pill
+        item(key = "home_footer_credit") {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp, bottom = 6.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = clinical.cardMutedSurface,
+                    border = BorderStroke(1.dp, clinical.cardBorder)
+                ) {
+                    Text(
+                        text = "Developed By:- Er.R.Ranjan",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
                 }
             }
         }
@@ -473,36 +744,164 @@ fun HomeScreen(
 }
 
 @Composable
+private fun HeroStatChip(
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    val clinical = MaterialTheme.clinicalColors
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = clinical.heroGlassBg,
+        border = BorderStroke(1.dp, clinical.cardBorder.copy(alpha = 0.5f)),
+        modifier = modifier
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = clinical.heroGlassFg,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun JourneyStepPill(
+    step: String,
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    val clinical = MaterialTheme.clinicalColors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier.padding(horizontal = 2.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(clinical.brandGradientStart, clinical.brandGradientEnd)
+                    )
+                )
+        ) {
+            Text(
+                text = step,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White
+            )
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun categoryVisualStyle(category: TestCategory): Triple<ImageVector, Color, Color> {
+    val clinical = MaterialTheme.clinicalColors
+    return when (category) {
+        TestCategory.BLOOD -> Triple(
+            Icons.Filled.Bloodtype,
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.tertiary
+        )
+        TestCategory.DIABETES -> Triple(
+            Icons.Filled.WaterDrop,
+            clinical.amberContainer,
+            clinical.amberAccent
+        )
+        TestCategory.LIVER_KIDNEY -> Triple(
+            Icons.Filled.Medication,
+            clinical.emeraldContainer,
+            clinical.emeraldAccent
+        )
+        TestCategory.THYROID -> Triple(
+            Icons.Filled.Thermostat,
+            clinical.indigoContainer,
+            clinical.indigoAccent
+        )
+        TestCategory.FEVER_INFECTION -> Triple(
+            Icons.Filled.Vaccines,
+            clinical.roseContainer,
+            clinical.roseAccent
+        )
+        TestCategory.HEART_LIPID -> Triple(
+            Icons.Filled.MonitorHeart,
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.primary
+        )
+        TestCategory.PACKAGES -> Triple(
+            Icons.Filled.MedicalServices,
+            clinical.goldContainer,
+            clinical.goldAccent
+        )
+        TestCategory.ALL -> Triple(
+            Icons.Filled.Bloodtype,
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.secondary
+        )
+    }
+}
+
+@Composable
 private fun QuickContactTile(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     sub: String,
+    accentBg: Color,
+    accentFg: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val clinical = MaterialTheme.clinicalColors
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp,
+        border = BorderStroke(1.dp, clinical.cardBorder),
+        tonalElevation = 0.dp,
+        shadowElevation = if (clinical.isDark) 0.dp else 1.dp,
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(accentBg)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = accentFg,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
             Text(
@@ -523,82 +922,122 @@ private fun PackageHighlightCard(
     onToggle: () -> Unit,
     onQuickBook: () -> Unit
 ) {
+    val clinical = MaterialTheme.clinicalColors
     Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.width(272.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Text(
-                        text = "${test.parametersCount} Parameters",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                Text(
-                    text = "₹${test.priceInr}",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (clinical.isDark) 0.36f else 0.32f)
+            } else {
+                MaterialTheme.colorScheme.surface
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = test.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+        ),
+        border = BorderStroke(
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) MaterialTheme.colorScheme.primary else clinical.cardBorder
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 2.dp),
+        modifier = Modifier.width(278.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                clinical.brandGradientStart,
+                                clinical.brandGradientEnd,
+                                clinical.goldAccent
+                            )
+                        )
+                    )
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = test.shortHindiHint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (enableBooking) {
-                Spacer(modifier = Modifier.height(12.dp))
+            Column(modifier = Modifier.padding(16.dp)) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedButton(
-                        onClick = onToggle,
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = clinical.goldContainer
                     ) {
-                        Icon(
-                            imageVector = if (isSelected) Icons.Filled.Check else Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                        Text(
+                            text = "${test.parametersCount} Parameters",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = clinical.onGoldContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (isSelected) "Added" else "Add", maxLines = 1, softWrap = false)
                     }
-                    Button(
-                        onClick = onQuickBook,
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
+                    Text(
+                        text = "₹${test.priceInr}",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = test.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = test.shortHindiHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = clinical.cardMutedSurface
+                ) {
+                    Text(
+                        text = test.reportTime,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                if (enableBooking) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Book", maxLines = 1, softWrap = false)
+                        OutlinedButton(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isSelected) Icons.Filled.Check else Icons.Filled.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(if (isSelected) "Added" else "Add", maxLines = 1, softWrap = false)
+                        }
+                        Button(
+                            onClick = onQuickBook,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Text("Book", maxLines = 1, softWrap = false)
+                        }
                     }
                 }
             }
@@ -613,11 +1052,20 @@ private fun CompactTestRowCard(
     enableBooking: Boolean = true,
     onToggle: () -> Unit
 ) {
+    val clinical = MaterialTheme.clinicalColors
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp,
+        shape = RoundedCornerShape(18.dp),
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (clinical.isDark) 0.32f else 0.28f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        border = BorderStroke(
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) MaterialTheme.colorScheme.primary else clinical.cardBorder
+        ),
+        tonalElevation = 0.dp,
+        shadowElevation = if (clinical.isDark) 0.dp else 1.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -628,8 +1076,10 @@ private fun CompactTestRowCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = test.name,
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${test.shortHindiHint} • ${test.reportTime}",
                     style = MaterialTheme.typography.bodySmall,
@@ -647,13 +1097,30 @@ private fun CompactTestRowCard(
                     color = MaterialTheme.colorScheme.primary
                 )
                 if (enableBooking) {
-                    FilledTonalButton(
-                        onClick = onToggle,
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text(if (isSelected) "Added" else "Add", maxLines = 1, softWrap = false)
+                    if (isSelected) {
+                        Button(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Added", maxLines = 1, softWrap = false)
+                        }
+                    } else {
+                        FilledTonalButton(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Add", maxLines = 1, softWrap = false)
+                        }
                     }
                 }
             }

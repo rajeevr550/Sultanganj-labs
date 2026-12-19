@@ -2,8 +2,10 @@ package com.example.ui.auth
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bloodtype
@@ -51,7 +54,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,10 +66,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.model.SultanganjAreas
+import com.example.ui.theme.clinicalColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 
@@ -94,17 +100,25 @@ fun AuthScreen(
         }
     }
 
+    val clinical = MaterialTheme.clinicalColors
+    val glowPrimary = MaterialTheme.colorScheme.primary
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        MaterialTheme.colorScheme.background
+            .background(MaterialTheme.colorScheme.background)
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            glowPrimary.copy(alpha = if (clinical.isDark) 0.18f else 0.10f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.8f, size.height * 0.08f),
+                        radius = size.width * 0.9f
                     )
                 )
-            )
+            }
     ) {
         Column(
             modifier = Modifier
@@ -126,24 +140,33 @@ fun AuthScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Filled.Bloodtype,
-                                contentDescription = "Sultanganj Labs icon",
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(22.dp)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(clinical.brandGradientStart, clinical.brandGradientEnd)
+                                )
                             )
-                        }
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                RoundedCornerShape(13.dp)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Bloodtype,
+                            contentDescription = "Sultanganj Labs icon",
+                            tint = Color.White,
+                            modifier = Modifier.size(23.dp)
+                        )
                     }
                     Column {
                         Text(
                             text = "Sultanganj Labs",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
@@ -155,14 +178,26 @@ fun AuthScreen(
                 }
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.tertiaryContainer
+                    color = clinical.emeraldContainer,
+                    border = BorderStroke(1.dp, clinical.emeraldAccent.copy(alpha = 0.25f))
                 ) {
-                    Text(
-                        text = "8 AM – 8 PM",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(clinical.emeraldAccent)
+                        )
+                        Text(
+                            text = "8 AM – 8 PM",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = clinical.onEmeraldContainer
+                        )
+                    }
                 }
             }
 
@@ -170,7 +205,8 @@ fun AuthScreen(
 
             Card(
                 shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                border = BorderStroke(1.dp, clinical.cardBorder),
+                elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box {
@@ -182,9 +218,22 @@ fun AuthScreen(
                             .fillMaxWidth()
                             .height(190.dp)
                     )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        clinical.heroScrimBottom.copy(alpha = 0.7f)
+                                    )
+                                )
+                            )
+                    )
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        color = clinical.heroGlassBg,
+                        border = BorderStroke(1.dp, clinical.cardBorder.copy(alpha = 0.6f)),
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(12.dp)
@@ -203,7 +252,7 @@ fun AuthScreen(
                             Text(
                                 text = "Exclusively for Sultanganj Wards",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = clinical.heroGlassFg
                             )
                         }
                     }
@@ -359,6 +408,19 @@ fun AuthScreen(
                     subtitle = "All blood, urine, hormone, dengue/typhoid & cardiac diagnostics included"
                 )
             }
+            Spacer(modifier = Modifier.height(14.dp))
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = clinical.cardMutedSurface,
+                border = BorderStroke(1.dp, clinical.cardBorder)
+            ) {
+                Text(
+                    text = "Developed By:- Er.R.Ranjan",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
         }
     }
 }
@@ -369,10 +431,12 @@ private fun FeatureHighlightRow(
     title: String,
     subtitle: String
 ) {
+    val clinical = MaterialTheme.clinicalColors
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, clinical.cardBorder),
+        tonalElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -381,18 +445,16 @@ private fun FeatureHighlightRow(
             modifier = Modifier.padding(14.dp)
         ) {
             Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(42.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
             }

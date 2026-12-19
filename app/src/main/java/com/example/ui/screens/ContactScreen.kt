@@ -3,7 +3,10 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -50,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -59,8 +63,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.CallbackInquiry
 import com.example.data.model.SultanganjAreas
 import com.example.data.model.UiState
-import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.SuccessGreenContainer
+import com.example.ui.theme.clinicalColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +78,7 @@ fun ContactScreen(
     liveConfig: com.example.data.model.LiveSiteConfig = com.example.data.model.LiveSiteConfig()
 ) {
     val context = LocalContext.current
+    val clinical = MaterialTheme.clinicalColors
     var name by remember(defaultName) { mutableStateOf(defaultName) }
     var phone by remember(defaultPhone) { mutableStateOf(defaultPhone) }
     var selectedLocality by remember(liveConfig.localities) {
@@ -90,16 +94,41 @@ fun ContactScreen(
     ) {
         item {
             Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, clinical.cardBorder),
+                elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = liveConfig.centreName,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(clinical.brandGradientStart, clinical.brandGradientEnd)
+                                )
+                            )
                     )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (clinical.isDark) 0.35f else 0.45f),
+                                        MaterialTheme.colorScheme.surface
+                                    )
+                                )
+                            )
+                            .padding(18.dp)
+                    ) {
+                        Text(
+                            text = liveConfig.centreName,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(
                         verticalAlignment = Alignment.Top,
@@ -235,6 +264,7 @@ fun ContactScreen(
                         }
                     }
                 }
+                }
             }
         }
 
@@ -242,9 +272,10 @@ fun ContactScreen(
         if (liveConfig.showCallbackForm) {
             item {
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    border = BorderStroke(1.dp, clinical.cardBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 1.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                 Column(
@@ -358,9 +389,10 @@ fun ContactScreen(
             }
             items(inquiriesState.data, key = { it.id.ifBlank { it.message.hashCode().toString() } }) { inquiry ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
+                    border = BorderStroke(1.dp, clinical.cardBorder),
+                    tonalElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -375,12 +407,12 @@ fun ContactScreen(
                             )
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = SuccessGreenContainer
+                                color = clinical.emeraldContainer
                             ) {
                                 Text(
                                     text = inquiry.status,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = SuccessGreen,
+                                    color = clinical.onEmeraldContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
