@@ -1280,3 +1280,71 @@ form { display: grid; gap: 12px; margin-top: 14px; }
   .contact-grid { grid-template-columns: 1.15fr 0.85fr; }
   .toast { bottom: 86px; }
 }
+
+/* Diagnostic Report Lookup & Viewer */
+.report-lookup-card {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+}
+.report-lookup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.report-lookup-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.report-lookup-form input {
+  flex: 1 1 220px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+.report-notes-box {
+  background: var(--teal-tint);
+  border: 1px solid var(--teal-soft);
+  color: var(--teal-dark);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.report-preview-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+  overflow: hidden;
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px;
+}
+.report-preview-box img {
+  max-width: 100%;
+  max-height: 62vh;
+  border-radius: 10px;
+  display: block;
+}
+.report-preview-box iframe {
+  width: 100%;
+  height: 58vh;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+}
+.report-ready-chip {
+  background: var(--green-soft);
+  color: #114d2d;
+}

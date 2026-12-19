@@ -203,13 +203,21 @@
         },
         "status": {
           "type": "string",
-          "enum": ["NEW", "CONFIRMED", "COLLECTED", "CANCELLED"],
+          "enum": ["NEW", "CONFIRMED", "COLLECTED", "REPORT_READY", "CANCELLED"],
           "description": "Web booking workflow status."
         },
         "source": {
           "type": "string",
           "enum": ["WEB"],
           "description": "Origin channel (always WEB)."
+        },
+        "reportKey": {
+          "type": "string",
+          "description": "Optional unguessable client-generated report lookup token saved in the customer browser."
+        },
+        "reportId": {
+          "type": "string",
+          "description": "Optional Firestore report document ID linked by the lab admin after upload."
         },
         "notes": {
           "type": "string",
@@ -242,6 +250,71 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "LabReport": {
+      "title": "LabReport",
+      "description": "Uploaded diagnostic report (PDF or compressed JPEG/PNG) keyed by an unguessable report ID so only the patient with the link/booking token can fetch it.",
+      "type": "object",
+      "properties": {
+        "bookingCode": {
+          "type": "string",
+          "description": "Booking or walk-in reference code."
+        },
+        "patientName": {
+          "type": "string",
+          "description": "Full name of the patient."
+        },
+        "phone": {
+          "type": "string",
+          "description": "10-digit patient mobile number."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original or normalized report file name."
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["application/pdf", "image/jpeg", "image/png"],
+          "description": "MIME type of the report file."
+        },
+        "dataBase64": {
+          "type": "string",
+          "description": "Base64-encoded report payload (under 900,000 chars so Firestore doc stays below 1 MiB)."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "Decoded file size in bytes."
+        },
+        "testsSummary": {
+          "type": "string",
+          "description": "Optional summary of tests included in the report."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional lab note or remark for the patient."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when report was first uploaded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when report was last updated."
+        }
+      },
+      "required": [
+        "bookingCode",
+        "patientName",
+        "phone",
+        "fileName",
+        "mimeType",
+        "dataBase64",
+        "sizeBytes",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -262,6 +335,12 @@
         "$ref": "#/entities/WebBooking"
       },
       "description": "Create-only public web booking dropbox synced to the lab owner's Android app for real-time notifications."
+    },
+    "/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/LabReport"
+      },
+      "description": "Admin-managed diagnostic reports accessible via single-doc unguessable token lookup only."
     }
   }
 }

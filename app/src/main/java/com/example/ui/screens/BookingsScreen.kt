@@ -73,6 +73,17 @@ fun BookingsScreen(
     onRequestNotifications: () -> Unit = {},
     onUpdateWebBookingStatus: (String, String) -> Unit = { _, _ -> },
     onDeleteWebBooking: (String) -> Unit = {},
+    onUploadReport: (
+        bookingDocId: String?,
+        reportId: String,
+        bookingCode: String,
+        patientName: String,
+        phone: String,
+        file: PreparedReportFile,
+        testsSummary: String?,
+        notes: String?,
+        onSuccess: (String) -> Unit
+    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     onShowMessage: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -143,6 +154,7 @@ fun BookingsScreen(
                 onRequestNotifications = onRequestNotifications,
                 onUpdateStatus = onUpdateWebBookingStatus,
                 onDelete = onDeleteWebBooking,
+                onUploadReport = onUploadReport,
                 onShowMessage = onShowMessage,
                 modifier = Modifier.weight(1f)
             )

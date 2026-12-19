@@ -342,6 +342,46 @@ class SultanganjLabViewModel(
         }
     }
 
+    fun uploadLabReport(
+        bookingDocId: String?,
+        reportId: String,
+        bookingCode: String,
+        patientName: String,
+        phone: String,
+        fileName: String,
+        mimeType: String,
+        dataBase64: String,
+        sizeBytes: Int,
+        testsSummary: String?,
+        notes: String?,
+        onSuccess: (String) -> Unit
+    ) {
+        if (!isLabAdmin) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.uploadLabReport(
+                bookingDocId = bookingDocId,
+                reportId = reportId,
+                bookingCode = bookingCode,
+                patientName = patientName,
+                phone = phone,
+                fileName = fileName,
+                mimeType = mimeType,
+                dataBase64 = dataBase64,
+                sizeBytes = sizeBytes,
+                testsSummary = testsSummary,
+                notes = notes
+            )
+            _isSubmitting.value = false
+            result.onSuccess { uploadedId ->
+                _statusMessage.value = "Report uploaded & sent to customer booking!"
+                onSuccess(uploadedId)
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not upload report."
+            }
+        }
+    }
+
     fun deleteWebBooking(bookingId: String) {
         if (!isLabAdmin) return
         viewModelScope.launch {

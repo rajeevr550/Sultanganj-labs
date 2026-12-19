@@ -234,3 +234,63 @@ test("Web bookings: verified lab admin can list, update status, and delete", asy
   }));
   await assertSucceeds(adminDb.collection("web_bookings").doc("wb_admin_1").delete());
 });
+
+function validReportPayload(timestamp = new Date(Date.now() - 1000)) {
+  return {
+    bookingCode: "SL-482910",
+    patientName: "Sunita Devi",
+    phone: "9876543210",
+    fileName: "cbc_report.pdf",
+    mimeType: "application/pdf",
+    dataBase64: "JVBERi0xLjQKJcTl8uXrp/Og0MTGCg==",
+    sizeBytes: 1200,
+    testsSummary: "CBC",
+    notes: "All values normal",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+test("Reports: only verified admin can list/upload/update/delete; public can only get by unguessable >=16-char ID", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "customer@example.com",
+    email_verified: true,
+  }).firestore();
+  const adminDb = testEnv.authenticatedContext("admin_uid", {
+    email: "rajeevr550@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const reportId = "rpt_a1b2c3d4e5f60718293a4b5c";
+
+  // Public/non-admin cannot upload or list
+  await assertFails(unauthDb.collection("reports").doc(reportId).set(validReportPayload()));
+  await assertFails(aliceDb.collection("reports").doc(reportId).set(validReportPayload()));
+  await assertFails(unauthDb.collection("reports").get());
+  await assertFails(aliceDb.collection("reports").get());
+
+  // Short/guessable report ID rejected even for admin
+  await assertFails(adminDb.collection("reports").doc("rpt_123").set(validReportPayload()));
+
+  // Verified admin uploads and lists
+  await assertSucceeds(adminDb.collection("reports").doc(reportId).set(validReportPayload()));
+  await assertSucceeds(adminDb.collection("reports").get());
+
+  // Customer with unguessable ID can fetch single report; short ID get denied
+  await assertSucceeds(unauthDb.collection("reports").doc(reportId).get());
+  await assertFails(unauthDb.collection("reports").doc("rpt_123").get());
+
+  // Non-admin cannot delete; admin can link report on web_booking and delete report
+  await assertFails(aliceDb.collection("reports").doc(reportId).delete());
+  await assertSucceeds(unauthDb.collection("web_bookings").doc("wb_rpt_1").set({
+    ...validWebBookingPayload(),
+    reportKey: reportId,
+  }));
+  await assertSucceeds(adminDb.collection("web_bookings").doc("wb_rpt_1").update({
+    status: "REPORT_READY",
+    reportId,
+    updatedAt: new Date(Date.now() - 500),
+  }));
+  await assertSucceeds(adminDb.collection("reports").doc(reportId).delete());
+});
+

@@ -401,6 +401,22 @@ fun SultanganjAppShell(
                             },
                             onUpdateWebBookingStatus = viewModel::updateWebBookingStatus,
                             onDeleteWebBooking = viewModel::deleteWebBooking,
+                            onUploadReport = { bookingDocId, reportId, bookingCode, patientName, phone, file, testsSummary, notes, onSuccess ->
+                                viewModel.uploadLabReport(
+                                    bookingDocId = bookingDocId,
+                                    reportId = reportId,
+                                    bookingCode = bookingCode,
+                                    patientName = patientName,
+                                    phone = phone,
+                                    fileName = file.fileName,
+                                    mimeType = file.mimeType,
+                                    dataBase64 = file.dataBase64,
+                                    sizeBytes = file.sizeBytes,
+                                    testsSummary = testsSummary,
+                                    notes = notes,
+                                    onSuccess = onSuccess
+                                )
+                            },
                             onShowMessage = { msg ->
                                 scope.launch { snackbarHostState.showSnackbar(msg) }
                             },

@@ -202,8 +202,39 @@ service cloud.firestore {
              data.totalAmount is int &&
              data.totalAmount >= 0 &&
              data.totalAmount <= 200000 &&
-             data.status in ['NEW', 'CONFIRMED', 'COLLECTED', 'CANCELLED'] &&
+             data.status in ['NEW', 'CONFIRMED', 'COLLECTED', 'REPORT_READY', 'CANCELLED'] &&
              data.source == 'WEB' &&
+             (!('reportKey' in data) || (data.reportKey is string && data.reportKey.size() >= 16 && data.reportKey.size() <= 64 && data.reportKey.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+             (!('reportId' in data) || (data.reportId is string && data.reportId.size() >= 16 && data.reportId.size() <= 64 && data.reportId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return data.bookingCode is string &&
+             data.bookingCode.size() >= 2 &&
+             data.bookingCode.size() <= 30 &&
+             data.patientName is string &&
+             data.patientName.size() >= 2 &&
+             data.patientName.size() <= 60 &&
+             data.phone is string &&
+             data.phone.size() >= 10 &&
+             data.phone.size() <= 15 &&
+             data.phone.matches('^[0-9]{10,15}$') &&
+             data.fileName is string &&
+             data.fileName.size() >= 1 &&
+             data.fileName.size() <= 120 &&
+             data.mimeType in ['application/pdf', 'image/jpeg', 'image/png'] &&
+             data.dataBase64 is string &&
+             data.dataBase64.size() >= 10 &&
+             data.dataBase64.size() <= 900000 &&
+             data.sizeBytes is int &&
+             data.sizeBytes >= 1 &&
+             data.sizeBytes <= 680000 &&
+             (!('testsSummary' in data) || (data.testsSummary is string && data.testsSummary.size() <= 500)) &&
              (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
              data.createdAt is timestamp &&
              data.createdAt <= request.time &&
@@ -228,7 +259,7 @@ service cloud.firestore {
                          'bookingCode', 'patientName', 'phone', 'collectionType',
                          'locality', 'address', 'preferredDate', 'timeSlot',
                          'testsSummary', 'totalAmount', 'status', 'source',
-                         'notes', 'createdAt', 'updatedAt'
+                         'reportKey', 'notes', 'createdAt', 'updatedAt'
                        ]) &&
                        incoming().status == 'NEW' &&
                        isValidWebBooking(incoming());
@@ -240,10 +271,48 @@ service cloud.firestore {
                        incoming().source == existing().source &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
-                         'status', 'updatedAt'
+                         'status', 'reportId', 'updatedAt'
                        ]);
 
       allow delete: if isLabAdmin() && isValidId(bookingId);
+    }
+
+    // Lab diagnostic reports: ONLY verified lab admin can list/upload/update/delete.
+    // Customers fetch ONLY their own report via unguessable >=16-char reportId (get only).
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && reportId.size() >= 16;
+      allow list: if isLabAdmin();
+
+      allow create: if isLabAdmin() &&
+                       isValidId(reportId) &&
+                       reportId.size() >= 16 &&
+                       incoming().keys().hasAll([
+                         'bookingCode', 'patientName', 'phone', 'fileName',
+                         'mimeType', 'dataBase64', 'sizeBytes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'bookingCode', 'patientName', 'phone', 'fileName',
+                         'mimeType', 'dataBase64', 'sizeBytes', 'testsSummary',
+                         'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidReport(incoming());
+
+      allow update: if isLabAdmin() &&
+                       isValidId(reportId) &&
+                       reportId.size() >= 16 &&
+                       incoming().keys().hasAll([
+                         'bookingCode', 'patientName', 'phone', 'fileName',
+                         'mimeType', 'dataBase64', 'sizeBytes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'bookingCode', 'patientName', 'phone', 'fileName',
+                         'mimeType', 'dataBase64', 'sizeBytes', 'testsSummary',
+                         'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidReport(incoming());
+
+      allow delete: if isLabAdmin() && isValidId(reportId);
     }
   }
 }

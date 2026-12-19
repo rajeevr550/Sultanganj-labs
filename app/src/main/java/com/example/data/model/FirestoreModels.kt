@@ -60,6 +60,8 @@ data class WebBooking(
     val totalAmount: Long = 0L,
     val status: String = "NEW",
     val source: String = "WEB",
+    val reportKey: String? = null,
+    val reportId: String? = null,
     val notes: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null

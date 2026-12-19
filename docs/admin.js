@@ -162,6 +162,7 @@
       lists: 'Categories & Areas',
       features: 'Sections & Toggles',
       bookings: 'Bookings Manager',
+      reports: 'Lab Reports',
       publish: 'Publish & Backup',
     };
     document.getElementById('panelTitle').textContent = titles[panelKey] || 'Admin';

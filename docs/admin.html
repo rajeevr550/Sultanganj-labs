@@ -68,6 +68,10 @@
           <span>Bookings</span>
           <span class="snav-pill coral" id="navBookingCount">0</span>
         </button>
+        <button class="snav-btn" data-panel="reports" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+          <span>Lab Reports</span>
+        </button>
         <button class="snav-btn" data-panel="publish" type="button">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Publish &amp; Backup</span>
@@ -433,6 +437,109 @@
           </div>
         </section>
 
+        <!-- LAB REPORTS UPLOAD (FIREBASE GOOGLE AUTH) -->
+        <section class="panel" id="panel-reports">
+          <div class="card">
+            <div class="card-head">
+              <h2>Upload &amp; Deliver Patient Lab Reports</h2>
+              <span class="snav-pill" id="rptAuthBadge">Not Connected</span>
+            </div>
+            <p class="muted">
+              Sign in with your verified lab Google account (<code>rajeevr550@gmail.com</code>) to upload PDF or photo reports. Customers automatically receive them inside <strong>sultanganjlab.online → Bookings</strong> and via your 1-tap WhatsApp link.
+              <em>(Tip: Uploading from the Sultanganj Labs Android app works directly with zero extra setup!)</em>
+            </p>
+
+            <div id="rptSetupCard" class="stack-form" style="margin-top:12px;">
+              <form id="rptFirebaseConfigForm" class="stack-form">
+                <div class="form-grid-2">
+                  <label class="field">
+                    <span>Firebase Web API Key (from Firebase Console → Project Settings)</span>
+                    <input type="password" id="rptApiKeyInput" placeholder="Paste Web API Key (saved only in this browser)" autocomplete="off" />
+                  </label>
+                  <label class="field">
+                    <span>Firebase Web App ID</span>
+                    <input type="text" id="rptAppIdInput" placeholder="e.g. 1:776414281407:web:..." autocomplete="off" />
+                  </label>
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-primary btn-sm" type="submit">Save &amp; Connect Firebase</button>
+                  <button class="btn btn-outline btn-sm hidden" id="rptClearConfigBtn" type="button">Reset Config</button>
+                </div>
+              </form>
+            </div>
+
+            <div id="rptAuthActions" class="btn-row hidden" style="margin-top:12px;">
+              <button class="btn btn-primary btn-sm" id="rptGoogleSignInBtn" type="button">Sign in with Google (Lab Admin)</button>
+              <button class="btn btn-outline btn-sm hidden" id="rptSignOutBtn" type="button">Sign Out</button>
+              <span id="rptUserEmail" class="muted" style="align-self:center;"></span>
+            </div>
+            <p class="form-error hidden" id="rptAuthError" style="margin-top:8px;"></p>
+          </div>
+
+          <div id="rptWorkspace" class="hidden stack-lg" style="margin-top:16px;">
+            <div class="card">
+              <div class="card-head">
+                <h2>Upload New / Replacement Report</h2>
+              </div>
+              <form id="rptUploadForm" class="stack-form">
+                <input type="hidden" id="rptBookingDocId" />
+                <input type="hidden" id="rptCustomId" />
+                <div class="form-grid-3">
+                  <label class="field">
+                    <span>Booking ID *</span>
+                    <input type="text" id="rptBookingCode" maxlength="30" required placeholder="e.g. SL-482910" />
+                  </label>
+                  <label class="field">
+                    <span>Patient Name *</span>
+                    <input type="text" id="rptPatientName" maxlength="60" required placeholder="Full name" />
+                  </label>
+                  <label class="field">
+                    <span>10-Digit Mobile *</span>
+                    <input type="tel" id="rptPhone" maxlength="15" required placeholder="9876543210" />
+                  </label>
+                </div>
+                <div class="form-grid-2">
+                  <label class="field">
+                    <span>Tests Summary (optional)</span>
+                    <input type="text" id="rptTestsSummary" maxlength="500" placeholder="e.g. CBC, Blood Sugar, Thyroid" />
+                  </label>
+                  <label class="field">
+                    <span>Report File (PDF ≤ 600 KB or JPG/PNG photo) *</span>
+                    <input type="file" id="rptFileInput" accept="application/pdf,image/jpeg,image/png" required />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Lab Note for Patient (optional)</span>
+                  <input type="text" id="rptNotes" maxlength="300" placeholder="e.g. All values normal. Consult doctor if needed." />
+                </label>
+                <p class="form-error hidden" id="rptUploadError"></p>
+                <div class="btn-row">
+                  <button class="btn btn-primary" id="rptUploadSubmitBtn" type="submit">Upload Report &amp; Notify Customer</button>
+                  <button class="btn btn-outline btn-sm" id="rptResetFormBtn" type="button">Clear Form</button>
+                </div>
+              </form>
+              <div id="rptLastUploadedBox" class="hidden" style="margin-top:12px;padding:12px;border-radius:12px;background:#e6f6ec;color:#114d2d;"></div>
+            </div>
+
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-head">
+                  <h2>Live Website Bookings</h2>
+                  <button class="btn btn-outline btn-sm" id="rptRefreshOrdersBtn" type="button">Refresh</button>
+                </div>
+                <div id="rptWebBookingsList" class="stack-form"></div>
+              </div>
+              <div class="card">
+                <div class="card-head">
+                  <h2>Uploaded Reports</h2>
+                  <button class="btn btn-outline btn-sm" id="rptRefreshReportsBtn" type="button">Refresh</button>
+                </div>
+                <div id="rptUploadedList" class="stack-form"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- PUBLISH & BACKUP -->
         <section class="panel" id="panel-publish">
           <div class="grid-2">
@@ -574,5 +681,6 @@
 
   <script src="site-config.js"></script>
   <script src="admin.js"></script>
+  <script type="module" src="admin-reports.js"></script>
 </body>
 </html>

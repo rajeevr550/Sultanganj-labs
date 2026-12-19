@@ -284,6 +284,21 @@
           <button class="btn btn-primary btn-sm" id="newBookingTopBtn" type="button" data-i18n="newBookingBtn">+ New Booking</button>
         </div>
 
+        <div class="card report-lookup-card" id="reportLookupCard">
+          <div class="report-lookup-row">
+            <div>
+              <strong>Have a Lab Report Link / Code?</strong>
+              <p class="small-muted" style="margin:2px 0 0;">Enter the Report ID sent on WhatsApp to view or download your report.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="refreshReportsBtn" type="button">Check New Reports</button>
+          </div>
+          <form id="reportLookupForm" class="report-lookup-form" novalidate>
+            <input type="text" id="reportCodeInput" maxlength="64" placeholder="Paste Report ID (e.g. rpt_...)" autocomplete="off" />
+            <button class="btn btn-primary btn-sm" type="submit">Open Report</button>
+          </form>
+          <p class="form-error hidden" id="reportLookupError"></p>
+        </div>
+
         <div id="bookingsList" class="bookings-list"></div>
 
         <div class="empty-state" id="emptyBookingsState">
@@ -524,6 +539,28 @@
           <a class="btn btn-whatsapp btn-lg full-width" id="confirmedWhatsappBtn" target="_blank" rel="noopener noreferrer" data-i18n="sendWaBtn">Send on WhatsApp (Confirm Slot)</a>
           <button class="btn btn-outline" type="button" id="copySlipBtn" data-i18n="copySlipBtn">Copy Slip</button>
           <button class="btn btn-primary" type="button" id="viewMyBookingsBtn" data-i18n="viewBookingsBtn">View Bookings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Viewer Modal -->
+  <div class="modal-backdrop hidden" id="reportViewerModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="modal-sheet modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="chip chip-teal" id="reportModalCodeBadge">REPORT</span>
+          <h2 id="reportModalTitle">Diagnostic Report</h2>
+          <p class="section-sub" id="reportModalMeta"></p>
+        </div>
+        <button class="modal-close" type="button" data-close="reportViewerModal" aria-label="Close report viewer">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="report-notes-box hidden" id="reportModalNotes"></div>
+        <div class="report-preview-box" id="reportPreviewBox"></div>
+        <div class="action-btn-group" style="margin-top:14px;">
+          <a class="btn btn-primary btn-lg full-width" id="reportDownloadBtn" download="report">Download Report</a>
+          <button class="btn btn-outline" type="button" id="reportOpenTabBtn">Open Full Screen</button>
         </div>
       </div>
     </div>

@@ -302,7 +302,7 @@ class SultanganjLabRepository(
         return try {
             requireUserId()
             require(bookingId.isNotBlank()) { "Web booking ID is missing." }
-            require(newStatus in listOf("NEW", "CONFIRMED", "COLLECTED", "CANCELLED")) {
+            require(newStatus in listOf("NEW", "CONFIRMED", "COLLECTED", "REPORT_READY", "CANCELLED")) {
                 "Invalid web booking status."
             }
             db.collection("web_bookings").document(bookingId)
@@ -317,6 +317,84 @@ class SultanganjLabRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun uploadLabReport(
+        bookingDocId: String?,
+        reportId: String,
+        bookingCode: String,
+        patientName: String,
+        phone: String,
+        fileName: String,
+        mimeType: String,
+        dataBase64: String,
+        sizeBytes: Int,
+        testsSummary: String?,
+        notes: String?
+    ): Result<String> {
+        val docPath = "reports/$reportId"
+        return try {
+            requireUserId()
+            require(reportId.length in 16..64 && reportId.matches(Regex("^[a-zA-Z0-9_\\-]+$"))) {
+                "Invalid report identifier."
+            }
+            val cleanCode = bookingCode.trim().take(30)
+            val cleanName = patientName.trim().take(60)
+            val cleanPhone = phone.filter { it.isDigit() }.take(15)
+            val cleanFile = fileName.trim().ifBlank { "lab-report" }.take(120)
+            val cleanSummary = testsSummary?.trim()?.takeIf { it.isNotEmpty() }?.take(500)
+            val cleanNotes = notes?.trim()?.takeIf { it.isNotEmpty() }?.take(300)
+
+            require(cleanCode.length in 2..30) { "Enter a valid Booking ID." }
+            require(cleanName.length in 2..60) { "Enter patient name (2-60 characters)." }
+            require(cleanPhone.length in 10..15) { "Enter a valid 10-digit mobile number." }
+            require(mimeType in listOf("application/pdf", "image/jpeg", "image/png")) {
+                "Only PDF, JPG, or PNG reports are supported."
+            }
+            require(dataBase64.length in 10..900000 && sizeBytes in 1..680000) {
+                "Report file is too large. Keep PDFs under 600 KB or pick a clear photo."
+            }
+
+            val reportRef = db.collection("reports").document(reportId)
+            val existing = reportRef.get().await()
+            val rawPayload: Map<String, Any?> = mapOf(
+                "bookingCode" to cleanCode,
+                "patientName" to cleanName,
+                "phone" to cleanPhone,
+                "fileName" to cleanFile,
+                "mimeType" to mimeType,
+                "dataBase64" to dataBase64,
+                "sizeBytes" to sizeBytes,
+                "testsSummary" to cleanSummary,
+                "notes" to cleanNotes,
+                "createdAt" to if (existing.exists()) {
+                    existing.getTimestamp("createdAt") ?: FieldValue.serverTimestamp()
+                } else {
+                    FieldValue.serverTimestamp()
+                },
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            @Suppress("UNCHECKED_CAST")
+            val payload = rawPayload.filterValues { it != null } as Map<String, Any>
+            reportRef.set(payload).await()
+
+            if (!bookingDocId.isNullOrBlank()) {
+                db.collection("web_bookings").document(bookingDocId)
+                    .update(
+                        mapOf(
+                            "status" to "REPORT_READY",
+                            "reportId" to reportId,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+            }
+            Result.success(reportId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
             Result.failure(e)
         }
     }

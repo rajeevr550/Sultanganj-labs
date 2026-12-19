@@ -537,6 +537,7 @@
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
     document.querySelectorAll('[data-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tabName));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (tabName === 'bookings') checkReportsForMyBookings(false);
   }
 
   function toggleCart(testId) {
@@ -686,7 +687,10 @@
     listEl.innerHTML = state.bookings
       .map((bk) => {
         const slip = formatSlip(bk);
-        const st = bk.status || 'Pending';
+        const rptId = bk.reportKey || '';
+        const reportData = rptId ? reportCache.get(rptId) : null;
+        const st = reportData ? 'Report Ready' : (bk.status || 'Pending');
+        const badgeCls = reportData ? 'report-ready-chip' : statusBadgeClass(st);
         const testChips = (bk.tests || [])
           .map((t) => `<span class="chip chip-muted">${escapeHtml(t.name)} (₹${Number(t.price) || 0})</span>`)
           .join('');
@@ -694,7 +698,7 @@
           <article class="booking-card">
             <div class="booking-head">
               <div>
-                <span class="chip ${statusBadgeClass(st)}">${escapeHtml(st)}</span>
+                <span class="chip ${badgeCls}">${escapeHtml(st)}</span>
                 <h3>${escapeHtml(bk.patientName)} · ${escapeHtml(bk.id)}</h3>
               </div>
               <strong class="price-value">₹${Number(bk.total) || 0}</strong>
@@ -705,8 +709,10 @@
               <div><strong>Slot:</strong> ${escapeHtml(bk.date)} · ${escapeHtml(bk.slot)}</div>
               <div><strong>Mobile:</strong> ${escapeHtml(bk.phone)}</div>
               ${bk.mode === 'Home Sample Collection' ? `<div><strong>Area:</strong> ${escapeHtml(bk.locality)}</div>` : ''}
+              ${rptId ? `<div><strong>Report ID:</strong> ${escapeHtml(rptId)}</div>` : ''}
             </div>
             <div class="action-btn-group">
+              ${reportData ? `<button class="btn btn-primary btn-sm" type="button" data-open-report="${escapeHtml(rptId)}">View / Download Report</button>` : ''}
               ${config.sections.enableWhatsappButtons !== false ? `<a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappUrl(slip))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>` : ''}
               <button class="btn btn-outline btn-sm" type="button" data-copy-booking="${escapeHtml(bk.id)}">Copy Slip</button>
               <button class="btn btn-danger-ghost btn-sm" type="button" data-delete-booking="${escapeHtml(bk.id)}">Remove</button>
@@ -717,6 +723,154 @@
       .join('');
   }
 
+  const FIRESTORE_PROJECT_ID = 'gen-lang-client-0835277685';
+  const FIRESTORE_DB_ID = 'ai-studio-android-sultanga-4964c214-72ea-41d1-a7a3-866e4a3721a4';
+  const reportCache = new Map();
+  let activeReportBlobUrl = null;
+  let reportsCheckInFlight = false;
+
+  function generateReportKey() {
+    const bytes = new Uint8Array(12);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    return 'rpt_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function decodeFirestoreReportDoc(doc) {
+    const f = doc && doc.fields;
+    if (!f || !f.dataBase64 || !f.dataBase64.stringValue) return null;
+    return {
+      bookingCode: f.bookingCode?.stringValue || '',
+      patientName: f.patientName?.stringValue || 'Patient',
+      phone: f.phone?.stringValue || '',
+      fileName: f.fileName?.stringValue || 'lab-report',
+      mimeType: f.mimeType?.stringValue || 'application/pdf',
+      dataBase64: f.dataBase64.stringValue,
+      sizeBytes: Number(f.sizeBytes?.integerValue || 0),
+      testsSummary: f.testsSummary?.stringValue || '',
+      notes: f.notes?.stringValue || '',
+      updatedAt: f.updatedAt?.timestampValue || f.createdAt?.timestampValue || '',
+    };
+  }
+
+  async function fetchReportById(reportId, force = false) {
+    const cleanId = String(reportId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{16,64}$/.test(cleanId)) return null;
+    if (!force && reportCache.has(cleanId) && reportCache.get(cleanId)) return reportCache.get(cleanId);
+    const url = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DB_ID}/documents/reports/${encodeURIComponent(cleanId)}`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      if (res.status === 404) reportCache.set(cleanId, null);
+      return null;
+    }
+    const json = await res.json();
+    const parsed = decodeFirestoreReportDoc(json);
+    if (parsed) reportCache.set(cleanId, parsed);
+    return parsed;
+  }
+
+  function base64ToBlobUrl(b64, mimeType) {
+    const binary = atob(b64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: mimeType });
+    return URL.createObjectURL(blob);
+  }
+
+  function revokeActiveReportUrl() {
+    if (activeReportBlobUrl) {
+      URL.revokeObjectURL(activeReportBlobUrl);
+      activeReportBlobUrl = null;
+    }
+  }
+
+  function showReportModal(report) {
+    revokeActiveReportUrl();
+    const blobUrl = base64ToBlobUrl(report.dataBase64, report.mimeType);
+    activeReportBlobUrl = blobUrl;
+
+    document.getElementById('reportModalCodeBadge').textContent = report.bookingCode || 'REPORT';
+    document.getElementById('reportModalTitle').textContent = `${report.patientName} — Lab Report`;
+    const dateLabel = report.updatedAt ? new Date(report.updatedAt).toLocaleString() : '';
+    document.getElementById('reportModalMeta').textContent = [report.testsSummary, report.fileName, dateLabel].filter(Boolean).join(' · ');
+
+    const notesEl = document.getElementById('reportModalNotes');
+    if (report.notes) {
+      notesEl.textContent = `Lab Note: ${report.notes}`;
+      notesEl.classList.remove('hidden');
+    } else {
+      notesEl.classList.add('hidden');
+    }
+
+    const previewBox = document.getElementById('reportPreviewBox');
+    previewBox.innerHTML = '';
+    if (report.mimeType.startsWith('image/')) {
+      const img = document.createElement('img');
+      img.src = blobUrl;
+      img.alt = `${report.patientName} diagnostic report`;
+      previewBox.appendChild(img);
+    } else {
+      const iframe = document.createElement('iframe');
+      iframe.src = blobUrl;
+      iframe.title = `${report.patientName} PDF report`;
+      previewBox.appendChild(iframe);
+    }
+
+    const dlBtn = document.getElementById('reportDownloadBtn');
+    dlBtn.href = blobUrl;
+    dlBtn.download = report.fileName || 'sultanganj-lab-report';
+    document.getElementById('reportOpenTabBtn').onclick = () => {
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    };
+    openModal('reportViewerModal');
+  }
+
+  async function checkReportsForMyBookings(force = false) {
+    if (reportsCheckInFlight) return;
+    const keys = state.bookings.map((b) => b.reportKey).filter((k) => k && /^[a-zA-Z0-9_-]{16,64}$/.test(k));
+    if (keys.length === 0) return;
+    reportsCheckInFlight = true;
+    let foundNew = false;
+    try {
+      for (const k of keys) {
+        if (!force && reportCache.get(k)) continue;
+        const had = Boolean(reportCache.get(k));
+        const rpt = await fetchReportById(k, force);
+        if (rpt && !had) foundNew = true;
+      }
+      if (foundNew || force) updateBookingsUI();
+      if (force) {
+        const readyCount = keys.filter((k) => Boolean(reportCache.get(k))).length;
+        showToast(readyCount > 0 ? `${readyCount} report(s) ready to download!` : 'No new reports uploaded yet.');
+      }
+    } catch {
+      if (force) showToast('Could not check reports right now.');
+    } finally {
+      reportsCheckInFlight = false;
+    }
+  }
+
+  async function handleReportHash() {
+    const hash = window.location.hash || '';
+    const match = hash.match(/report=([a-zA-Z0-9_-]{16,64})/);
+    if (!match) return;
+    const reportId = match[1];
+    try {
+      const rpt = await fetchReportById(reportId, true);
+      if (rpt) {
+        showReportModal(rpt);
+      } else {
+        showToast('Report not found or still being prepared.');
+      }
+    } catch {
+      showToast('Unable to load report. Please check your internet.');
+    }
+  }
+
   function openModal(id) {
     document.getElementById(id).classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -725,6 +879,7 @@
   function closeModal(id) {
     document.getElementById(id).classList.add('hidden');
     document.body.style.overflow = '';
+    if (id === 'reportViewerModal') revokeActiveReportUrl();
   }
 
   function openTestDetail(testId) {
@@ -946,6 +1101,21 @@
         return;
       }
 
+      const openRptBtn = e.target.closest('[data-open-report]');
+      if (openRptBtn) {
+        const rptId = openRptBtn.dataset.openReport;
+        const cached = reportCache.get(rptId);
+        if (cached) {
+          showReportModal(cached);
+        } else {
+          fetchReportById(rptId, true).then((r) => {
+            if (r) showReportModal(r);
+            else showToast('Report not ready yet.');
+          });
+        }
+        return;
+      }
+
       const delBkBtn = e.target.closest('[data-delete-booking]');
       if (delBkBtn) {
         state.bookings = state.bookings.filter((b) => b.id !== delBkBtn.dataset.deleteBooking);
@@ -959,6 +1129,7 @@
       if (e.key === 'Escape') {
         closeModal('testDetailModal');
         closeModal('bookingModal');
+        closeModal('reportViewerModal');
       } else if (e.key === 'Enter' && e.target.matches('[data-detail]')) {
         openTestDetail(e.target.dataset.detail);
       }
@@ -1025,6 +1196,7 @@
 
       const booking = {
         id: `SL-${String(Date.now()).slice(-6)}`,
+        reportKey: generateReportKey(),
         status: 'Pending',
         patientName,
         phone,
@@ -1066,6 +1238,7 @@
         totalAmount: { integerValue: String(Math.max(0, Math.round(Number(booking.total) || 0))) },
         status: { stringValue: 'NEW' },
         source: { stringValue: 'WEB' },
+        reportKey: { stringValue: booking.reportKey },
       };
       if (booking.notes) {
         fields.notes = { stringValue: String(booking.notes).slice(0, 300) };
@@ -1165,6 +1338,37 @@
       showToast('Opening WhatsApp inquiry…');
       document.getElementById('callbackForm').reset();
     });
+    document.getElementById('refreshReportsBtn').addEventListener('click', () => {
+      checkReportsForMyBookings(true);
+    });
+
+    document.getElementById('reportLookupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('reportLookupError');
+      errEl.classList.add('hidden');
+      const raw = document.getElementById('reportCodeInput').value.trim();
+      const extracted = (raw.match(/report=([a-zA-Z0-9_-]{16,64})/) || [])[1] || raw;
+      if (!/^[a-zA-Z0-9_-]{16,64}$/.test(extracted)) {
+        errEl.textContent = 'Please paste the valid Report ID (starts with rpt_...).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      try {
+        const rpt = await fetchReportById(extracted, true);
+        if (rpt) {
+          showReportModal(rpt);
+          document.getElementById('reportCodeInput').value = '';
+        } else {
+          errEl.textContent = 'Report not found yet. Please double-check your Report ID or contact the lab.';
+          errEl.classList.remove('hidden');
+        }
+      } catch {
+        errEl.textContent = 'Network error while fetching report. Please try again.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    window.addEventListener('hashchange', handleReportHash);
   }
 
   // Init
@@ -1173,4 +1377,6 @@
   applyLanguage();
   updateBookingsUI();
   bindEvents();
+  checkReportsForMyBookings(false);
+  handleReportHash();
 })();

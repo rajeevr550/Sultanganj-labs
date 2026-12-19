@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -60,11 +61,23 @@ fun WebOrdersList(
     onRequestNotifications: () -> Unit,
     onUpdateStatus: (String, String) -> Unit,
     onDelete: (String) -> Unit,
+    onUploadReport: (
+        bookingDocId: String?,
+        reportId: String,
+        bookingCode: String,
+        patientName: String,
+        phone: String,
+        file: PreparedReportFile,
+        testsSummary: String?,
+        notes: String?,
+        onSuccess: (String) -> Unit
+    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var pendingDelete by remember { mutableStateOf<WebBooking?>(null) }
+    var uploadDraft by remember { mutableStateOf<ReportUploadDraft?>(null) }
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -116,6 +129,21 @@ fun WebOrdersList(
                         }
                     }
                 }
+            }
+        }
+
+        item(key = "upload_walkin_report_cta") {
+            OutlinedButton(
+                onClick = { uploadDraft = ReportUploadDraft() },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("upload_walkin_report_button")
+            ) {
+                Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Upload Walk-in / Phone Report (PDF or Photo)")
             }
         }
 
@@ -207,6 +235,12 @@ fun WebOrdersList(
                             },
                             onConfirm = { onUpdateStatus(order.id, "CONFIRMED") },
                             onMarkCollected = { onUpdateStatus(order.id, "COLLECTED") },
+                            onUploadReportClick = { uploadDraft = ReportUploadDraft.fromWebBooking(order) },
+                            onSendReportLink = { rptId ->
+                                val link = ReportFileHelper.buildReportLink(rptId)
+                                val msg = "Namaste ${order.patientName}, Sultanganj Labs se aapki diagnostic report (${order.bookingCode}) ready hai. View / Download link: $link"
+                                safeWhatsAppToNumber(context, order.phone, msg, onShowMessage)
+                            },
                             onDeleteClick = { pendingDelete = order }
                         )
                     }
@@ -242,6 +276,16 @@ fun WebOrdersList(
             }
         )
     }
+    val activeDraft = uploadDraft
+    if (activeDraft != null) {
+        UploadReportDialog(
+            draft = activeDraft,
+            isSubmitting = isSubmitting,
+            onUpload = onUploadReport,
+            onShowMessage = onShowMessage,
+            onDismiss = { uploadDraft = null }
+        )
+    }
 }
 
 @Composable
@@ -252,16 +296,18 @@ private fun WebOrderCard(
     onWhatsApp: () -> Unit,
     onConfirm: () -> Unit,
     onMarkCollected: () -> Unit,
+    onUploadReportClick: () -> Unit,
+    onSendReportLink: (String) -> Unit,
     onDeleteClick: () -> Unit
 ) {
     val badgeBg = when (order.status) {
         "NEW" -> MaterialTheme.colorScheme.tertiaryContainer
-        "CONFIRMED", "COLLECTED" -> SuccessGreenContainer
+        "CONFIRMED", "COLLECTED", "REPORT_READY" -> SuccessGreenContainer
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val badgeFg = when (order.status) {
         "NEW" -> MaterialTheme.colorScheme.onTertiaryContainer
-        "CONFIRMED", "COLLECTED" -> SuccessGreen
+        "CONFIRMED", "COLLECTED", "REPORT_READY" -> SuccessGreen
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -401,6 +447,38 @@ private fun WebOrderCard(
                         Icon(Icons.Filled.Science, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Collected")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            val uploadedId = order.reportId
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Button(
+                    onClick = onUploadReportClick,
+                    enabled = !isSubmitting,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("upload_report_${order.bookingCode}")
+                ) {
+                    Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(if (uploadedId.isNullOrBlank()) "Upload Report" else "Replace Report")
+                }
+                if (!uploadedId.isNullOrBlank()) {
+                    OutlinedButton(
+                        onClick = { onSendReportLink(uploadedId) },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Text("Send Report")
                     }
                 }
             }
