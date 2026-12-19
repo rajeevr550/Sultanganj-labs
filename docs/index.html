@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261220b" />
+  <link rel="stylesheet" href="styles.css?v=20261220c" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -169,7 +169,7 @@
         </div>
 
         <!-- Simple 3-Step Guide -->
-        <div class="steps-strip" aria-label="How it works">
+        <div class="steps-strip" id="sectionSteps" aria-label="How it works">
           <div class="step-pill">
             <span class="step-num">1</span>
             <div>
@@ -194,14 +194,14 @@
         </div>
 
         <!-- Quick Need Selector (Super easy for patients!) -->
-        <div class="need-section">
+        <div class="need-section" id="sectionNeeds">
           <div class="section-header compact">
             <div>
               <h2 data-i18n="needTitle">What test do you need?</h2>
               <p class="section-sub" data-i18n="needSub">Tap any problem below to see tests instantly</p>
             </div>
           </div>
-          <div class="need-grid">
+          <div class="need-grid" id="needGrid">
             <button class="need-tile" type="button" data-quick-cat="FEVER_INFECTION">
               <span class="need-emoji" aria-hidden="true">🤒</span>
               <strong data-i18n="needFever">Fever / Bukhar</strong>
@@ -238,8 +238,8 @@
         <!-- Prescription / Easy Help Card -->
         <div class="rx-help-card" id="rxHelpCard">
           <div class="rx-help-text">
-            <h3 data-i18n="rxTitle">Have a Doctor's Prescription?</h3>
-            <p data-i18n="rxSub">Not sure which test to pick? Upload your doctor's parchi photo here or send on WhatsApp — we will book it for you.</p>
+            <h3 id="rxCardTitle" data-i18n="rxTitle">Have a Doctor's Prescription?</h3>
+            <p id="rxCardSub" data-i18n="rxSub">Not sure which test to pick? Upload your doctor's parchi photo here or send on WhatsApp — we will book it for you.</p>
           </div>
           <div class="rx-btn-group">
             <button class="btn btn-primary btn-lg" id="openRxUploadBtn" type="button">Upload Parchi Photo</button>
@@ -308,7 +308,7 @@
         </div>
 
         <!-- Why Choose Us / Trust Highlights -->
-        <div class="trust-highlights-strip" aria-label="Lab standards">
+        <div class="trust-highlights-strip" id="sectionTrustHighlights" aria-label="Lab standards">
           <div class="trust-hl-card">
             <span class="trust-hl-icon" aria-hidden="true">🩺</span>
             <div>
@@ -358,7 +358,7 @@
               <p class="section-sub" data-i18n="faqSub">Quick answers about home collection, fasting &amp; reports</p>
             </div>
           </div>
-          <div class="faq-list">
+          <div class="faq-list" id="faqList">
             <details class="faq-item">
               <summary data-i18n="faqQ1">Is home blood sample collection free in Sultanganj?</summary>
               <p data-i18n="faqA1">Yes, home sample collection is free across Sultanganj town wards (Pin 813213) starting from 8:00 AM daily.</p>
@@ -516,7 +516,7 @@
               <button class="btn btn-outline" id="copyAddressBtn" type="button" data-i18n="copyAddrBtn">Copy Address</button>
             </div>
 
-            <div class="areas-box">
+            <div class="areas-box" id="areasBox">
               <h3 data-i18n="areasTitle">Home Sample Collection Areas</h3>
               <ul class="areas-list" id="areasList"></ul>
             </div>
@@ -635,12 +635,12 @@
         </div>
 
         <form id="bookingForm" novalidate>
-          <div class="mode-toggle" role="radiogroup" aria-label="Collection type">
-            <button type="button" class="mode-btn active" data-mode="Home Sample Collection">
+          <div class="mode-toggle" id="bookingModeToggle" role="radiogroup" aria-label="Collection type">
+            <button type="button" class="mode-btn active" id="modeHomeBtn" data-mode="Home Sample Collection">
               <span aria-hidden="true">🏠</span>
-              <span data-i18n="modeHome">Home Pickup (Free)</span>
+              <span id="modeHomeLabel" data-i18n="modeHome">Home Pickup (Free)</span>
             </button>
-            <button type="button" class="mode-btn" data-mode="Lab Centre Visit">
+            <button type="button" class="mode-btn" id="modeCentreBtn" data-mode="Lab Centre Visit">
               <span aria-hidden="true">🏥</span>
               <span data-i18n="modeCentre">Visit Lab Centre</span>
             </button>
@@ -831,7 +831,7 @@
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="site-config.js?v=20261220b"></script>
-  <script src="app.js?v=20261220b"></script>
+  <script src="site-config.js?v=20261220c"></script>
+  <script src="app.js?v=20261220c"></script>
 </body>
 </html>

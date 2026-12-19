@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=20261220b" />
+  <link rel="stylesheet" href="admin.css?v=20261220c" />
 </head>
 <body>
   <!-- Mandatory Google Sign-In Admin Gate -->
@@ -254,6 +254,13 @@
                   <span>Footer Address / Tagline</span>
                   <input type="text" id="brFooter" maxlength="200" />
                 </label>
+                <label class="field">
+                  <span>Default Website Language</span>
+                  <select id="brDefaultLang">
+                    <option value="en">English (Default)</option>
+                    <option value="hi">हिंदी (Hindi Default)</option>
+                  </select>
+                </label>
               </div>
               <div class="color-row">
                 <label class="color-field">
@@ -377,8 +384,70 @@
             </div>
 
             <div class="card">
-              <div class="card-head"><h2>Feature Photo Cards</h2></div>
+              <div class="card-head">
+                <h2>Feature Photo Cards</h2>
+                <button class="btn btn-outline btn-sm" id="addPhotoCardBtn" type="button">+ Add Photo Card</button>
+              </div>
               <div id="photoCardsEditor" class="stack-form"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>How-It-Works 3 Steps &amp; Parchi Card</h2></div>
+              <div class="form-grid-2">
+                <label class="field"><span>Step 1 Title</span><input type="text" id="step1Title" maxlength="40" /></label>
+                <label class="field"><span>Step 1 Subtitle</span><input type="text" id="step1Sub" maxlength="60" /></label>
+                <label class="field"><span>Step 2 Title</span><input type="text" id="step2Title" maxlength="40" /></label>
+                <label class="field"><span>Step 2 Subtitle</span><input type="text" id="step2Sub" maxlength="60" /></label>
+                <label class="field"><span>Step 3 Title</span><input type="text" id="step3Title" maxlength="40" /></label>
+                <label class="field"><span>Step 3 Subtitle</span><input type="text" id="step3Sub" maxlength="60" /></label>
+              </div>
+              <hr style="border:0;border-top:1px solid var(--outline);margin:14px 0;" />
+              <div class="form-grid-2">
+                <label class="field"><span>Parchi Card Heading</span><input type="text" id="rxCardTitleInput" maxlength="90" /></label>
+                <label class="field"><span>Upload Parchi Button Text</span><input type="text" id="rxUploadBtnInput" maxlength="40" /></label>
+                <label class="field"><span>WhatsApp Parchi Button Text</span><input type="text" id="rxWaBtnInput" maxlength="40" /></label>
+                <label class="field"><span>Parchi Card Subtitle</span><input type="text" id="rxCardSubInput" maxlength="220" /></label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Booking Rules &amp; Home Pickup Fees (Web + App)</h2></div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Home Packages Count Shown on Home</span>
+                  <input type="number" id="bkMaxPackages" min="1" max="12" value="3" />
+                </label>
+                <label class="field">
+                  <span>Popular Tests Count Shown on Home</span>
+                  <input type="number" id="bkMaxPopular" min="1" max="20" value="6" />
+                </label>
+                <label class="field">
+                  <span>Home Collection Fee (₹, 0 = Always Free)</span>
+                  <input type="number" id="bkPickupFee" min="0" max="500" value="0" />
+                </label>
+                <label class="field">
+                  <span>Free Pickup Minimum Order (₹, 0 = No minimum)</span>
+                  <input type="number" id="bkFreeMin" min="0" max="5000" value="0" />
+                </label>
+              </div>
+              <label class="field" style="margin-top:10px;">
+                <span>Booking Notes Input Placeholder</span>
+                <input type="text" id="bkNotesPlaceholderInput" maxlength="120" />
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Lab Bill / Invoice &amp; Verified Stamp (Web + App PDF)</h2></div>
+              <div class="form-grid-2">
+                <label class="field"><span>Receipt Heading</span><input type="text" id="invReceiptTitle" maxlength="50" /></label>
+                <label class="field"><span>Verified Stamp Top Word</span><input type="text" id="invStampLabel" maxlength="30" /></label>
+                <label class="field"><span>Verified Stamp Sub-line</span><input type="text" id="invStampSub" maxlength="50" /></label>
+                <label class="field"><span>Authorized Signatory Label</span><input type="text" id="invSignatoryLabel" maxlength="50" /></label>
+              </div>
+              <label class="field" style="margin-top:10px;">
+                <span>Invoice Footer Note</span>
+                <textarea id="invFooterNote" rows="2" maxlength="240"></textarea>
+              </label>
             </div>
 
             <div class="card">
@@ -393,7 +462,7 @@
             </div>
 
             <div class="sticky-save-bar">
-              <span>Update branding, hero, contact, cards &amp; theme colors</span>
+              <span>Update branding, hero, contact, rules, invoice &amp; theme colors</span>
               <button class="btn btn-primary" type="submit">Save All Page Changes</button>
             </div>
           </form>
@@ -473,6 +542,54 @@
             </form>
             <ul class="manage-list" id="reviewsManageList"></ul>
           </div>
+
+          <div class="grid-2" style="margin-top:16px;">
+            <div class="card">
+              <div class="card-head"><h2>Quick Problem / Need Tiles</h2></div>
+              <form id="addNeedTileForm" class="stack-form" style="margin-bottom:12px;">
+                <div class="form-grid-2">
+                  <label class="field"><span>Emoji</span><input type="text" id="ntEmojiInput" maxlength="8" value="🧪" required /></label>
+                  <label class="field"><span>Target Category</span><select id="ntCategoryInput" required></select></label>
+                  <label class="field"><span>Title *</span><input type="text" id="ntTitleInput" maxlength="40" required placeholder="e.g. Fever / Bukhar" /></label>
+                  <label class="field"><span>Subtitle *</span><input type="text" id="ntSubInput" maxlength="60" required placeholder="e.g. Typhoid, Dengue" /></label>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">+ Add Need Tile</button>
+              </form>
+              <ul class="manage-list" id="needTilesManageList"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Why Choose Us / Lab Highlights</h2></div>
+              <form id="addTrustForm" class="stack-form" style="margin-bottom:12px;">
+                <div class="form-grid-2">
+                  <label class="field"><span>Icon Emoji</span><input type="text" id="trIconInput" maxlength="8" value="🩺" required /></label>
+                  <label class="field"><span>Title *</span><input type="text" id="trTitleInput" maxlength="50" required placeholder="e.g. Trained Staff" /></label>
+                </div>
+                <label class="field"><span>Subtitle *</span><input type="text" id="trSubInput" maxlength="90" required placeholder="e.g. Hygienic & gentle blood collection" /></label>
+                <button class="btn btn-primary btn-sm" type="submit">+ Add Lab Highlight</button>
+              </form>
+              <ul class="manage-list" id="trustManageList"></ul>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-head">
+              <h2>Bilingual FAQs (English &amp; Hindi)</h2>
+              <span class="muted" style="font-size:0.82rem;">Shown in English or Hindi automatically based on visitor's language</span>
+            </div>
+            <form id="addFaqForm" class="stack-form" style="margin-bottom:14px;">
+              <div class="form-grid-2">
+                <label class="field"><span>Question (English) *</span><input type="text" id="fqQEnInput" maxlength="140" required placeholder="e.g. Is home collection free?" /></label>
+                <label class="field"><span>Question (Hindi)</span><input type="text" id="fqQHiInput" maxlength="140" placeholder="e.g. क्या होम कलेक्शन फ्री है?" /></label>
+                <label class="field"><span>Answer (English) *</span><textarea id="fqAEnInput" rows="2" maxlength="320" required></textarea></label>
+                <label class="field"><span>Answer (Hindi)</span><textarea id="fqAHiInput" rows="2" maxlength="320"></textarea></label>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-primary btn-sm" type="submit">+ Add FAQ</button>
+              </div>
+            </form>
+            <ul class="manage-list" id="faqsManageList"></ul>
+          </div>
         </section>
 
         <!-- SECTIONS & TOGGLES -->
@@ -489,22 +606,41 @@
         <!-- BOOKINGS MANAGER -->
         <section class="panel" id="panel-bookings">
           <div class="toolbar">
-            <input type="search" id="adminBookingSearch" class="search-input" placeholder="Search patient, mobile, or booking ID..." />
+            <input type="search" id="adminBookingSearch" class="search-input" placeholder="Search patient, mobile, locality, or booking ID..." />
             <select id="adminBookingStatusFilter" class="select-input">
               <option value="ALL">All Statuses</option>
-              <option value="Pending">Pending</option>
-              <option value="Confirmed">Confirmed</option>
-              <option value="Sample Collected">Sample Collected</option>
-              <option value="Completed">Completed</option>
-              <option value="Cancelled">Cancelled</option>
+              <option value="NEW">New (Cloud)</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="COLLECTED">Collected</option>
+              <option value="REPORT_READY">Report Ready</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
+            <button class="btn btn-outline btn-sm" id="refreshCloudBookingsBtn" type="button">Refresh Live</button>
             <button class="btn btn-outline btn-sm" id="exportBookingsCsvBtn" type="button">Export CSV</button>
-            <button class="btn btn-danger-ghost btn-sm" id="clearCompletedBookingsBtn" type="button">Clear Completed</button>
+            <button class="btn btn-danger-ghost btn-sm" id="clearCompletedBookingsBtn" type="button">Clear Local</button>
           </div>
-          <div id="adminBookingsList" class="stack-form"></div>
-          <div class="empty-card hidden" id="adminBookingsEmpty">
-            <h3>No bookings match your filter</h3>
-            <p>Bookings created on this browser from <code>index.html</code> will appear here for management.</p>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Live Website Bookings (Cloud Synced)</h2>
+              <span class="muted" id="cloudBookingsCountNote" style="font-size:0.82rem;">Real-time orders from sultanganjlab.online</span>
+            </div>
+            <div id="adminCloudBookingsList" class="stack-form"></div>
+            <div class="empty-card hidden" id="adminCloudBookingsEmpty">
+              <h3>No cloud bookings match your filter</h3>
+              <p>Orders submitted on <code>sultanganjlab.online</code> appear here for confirmation, payment updates, bills, and report delivery.</p>
+            </div>
+          </div>
+
+          <div id="adminLocalBookingsSection" class="card">
+            <div class="card-head">
+              <h2>Saved Browser Bookings (Local)</h2>
+            </div>
+            <div id="adminBookingsList" class="stack-form"></div>
+            <div class="empty-card hidden" id="adminBookingsEmpty">
+              <h3>No local bookings match your filter</h3>
+              <p>Draft bookings created locally on this browser will also appear here.</p>
+            </div>
           </div>
         </section>
 
@@ -736,6 +872,27 @@
     </div>
   </div>
 
+  <!-- Edit Bilingual FAQ Modal -->
+  <div class="modal-backdrop hidden" id="faqEditModal" role="dialog" aria-modal="true" aria-labelledby="faqEditTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="faqEditTitle">Edit FAQ</h2>
+        <button class="modal-close" type="button" data-close="faqEditModal" aria-label="Close">✕</button>
+      </div>
+      <form id="faqEditForm" class="stack-form">
+        <input type="hidden" id="fqEditIdx" />
+        <label class="field"><span>Question (English) *</span><input type="text" id="fqEditQEn" maxlength="140" required /></label>
+        <label class="field"><span>Answer (English) *</span><textarea id="fqEditAEn" rows="3" maxlength="320" required></textarea></label>
+        <label class="field"><span>Question (Hindi)</span><input type="text" id="fqEditQHi" maxlength="140" /></label>
+        <label class="field"><span>Answer (Hindi)</span><textarea id="fqEditAHi" rows="3" maxlength="320"></textarea></label>
+        <div class="modal-actions">
+          <button class="btn btn-outline" type="button" data-close="faqEditModal">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save FAQ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Printable Bill / Invoice Modal -->
   <div class="modal-backdrop hidden" id="adminBillModal" role="dialog" aria-modal="true" aria-labelledby="adminBillTitle">
     <div class="modal-sheet">
@@ -753,8 +910,8 @@
 
   <div class="toast hidden" id="adminToast" role="status" aria-live="polite"></div>
 
-  <script src="site-config.js?v=20261220b"></script>
-  <script src="admin.js?v=20261220b"></script>
-  <script type="module" src="admin-reports.js?v=20261220b"></script>
+  <script src="site-config.js?v=20261220c"></script>
+  <script src="admin.js?v=20261220c"></script>
+  <script type="module" src="admin-reports.js?v=20261220c"></script>
 </body>
 </html>

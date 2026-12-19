@@ -62,7 +62,8 @@ fun TestDetailSheet(
     isSelected: Boolean,
     onToggle: () -> Unit,
     onQuickBook: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    enableBooking: Boolean = true
 ) {
     BackHandler(onBack = onDismiss)
     ModalBottomSheet(
@@ -124,36 +125,40 @@ fun TestDetailSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onToggle,
-                    shape = RoundedCornerShape(14.dp),
+            if (enableBooking) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 12.dp)
                 ) {
-                    Icon(
-                        imageVector = if (isSelected) Icons.Filled.Check else Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isSelected) "Added" else "Add to List")
+                    OutlinedButton(
+                        onClick = onToggle,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) Icons.Filled.Check else Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (isSelected) "Added" else "Add to List")
+                    }
+                    Button(
+                        onClick = onQuickBook,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                    ) {
+                        Text("Book Now")
+                    }
                 }
-                Button(
-                    onClick = onQuickBook,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                ) {
-                    Text("Book Now")
-                }
+            } else {
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
@@ -207,7 +212,10 @@ fun OnlineBookingModalSheet(
     var patientAge by remember { mutableStateOf("") }
     var patientGender by remember { mutableStateOf("Male") }
     var phone by remember(defaultPhone) { mutableStateOf(defaultPhone) }
-    var collectionType by remember { mutableStateOf("HOME") }
+    val initialMode = if (!liveConfig.enableHomeCollection && liveConfig.enableCentreVisit) "CENTRE" else "HOME"
+    var collectionType by remember(liveConfig.enableHomeCollection, liveConfig.enableCentreVisit) {
+        mutableStateOf(initialMode)
+    }
     var selectedLocality by remember(liveConfig.localities) {
         mutableStateOf(liveConfig.localities.firstOrNull() ?: SultanganjAreas.localities.first())
     }
@@ -220,6 +228,8 @@ fun OnlineBookingModalSheet(
         mutableStateOf(liveConfig.timeSlots.firstOrNull() ?: SultanganjAreas.timeSlots.first())
     }
     var notes by remember { mutableStateOf("") }
+    val pickupFee = liveConfig.computeHomePickupFee(totalAmount, collectionType)
+    val finalTotal = totalAmount + pickupFee
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -244,7 +254,11 @@ fun OnlineBookingModalSheet(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "Sultanganj (Pin 813213) • Total ₹$totalAmount",
+                        text = if (pickupFee > 0) {
+                            "Sultanganj (813213) • Tests ₹$totalAmount + Pickup ₹$pickupFee = ₹$finalTotal"
+                        } else {
+                            "Sultanganj (Pin 813213) • Total ₹$finalTotal"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -307,20 +321,29 @@ fun OnlineBookingModalSheet(
                 style = MaterialTheme.typography.titleSmall
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                FilterChip(
-                    selected = collectionType == "HOME",
-                    onClick = { collectionType = "HOME" },
-                    leadingIcon = { Icon(Icons.Filled.HomeWork, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    label = { Text("Home Collection") },
-                    modifier = Modifier.weight(1f)
-                )
-                FilterChip(
-                    selected = collectionType == "CENTRE",
-                    onClick = { collectionType = "CENTRE" },
-                    leadingIcon = { Icon(Icons.Filled.LocalHospital, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    label = { Text("Lab Centre") },
-                    modifier = Modifier.weight(1f)
-                )
+                if (liveConfig.enableHomeCollection) {
+                    val homeLabel = if (liveConfig.homeCollectionFee > 0 && !(liveConfig.freePickupMinAmount > 0 && totalAmount >= liveConfig.freePickupMinAmount)) {
+                        "Home (+₹${liveConfig.homeCollectionFee})"
+                    } else {
+                        "Home Collection"
+                    }
+                    FilterChip(
+                        selected = collectionType == "HOME",
+                        onClick = { collectionType = "HOME" },
+                        leadingIcon = { Icon(Icons.Filled.HomeWork, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        label = { Text(homeLabel) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (liveConfig.enableCentreVisit) {
+                    FilterChip(
+                        selected = collectionType == "CENTRE",
+                        onClick = { collectionType = "CENTRE" },
+                        leadingIcon = { Icon(Icons.Filled.LocalHospital, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        label = { Text("Lab Centre") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             OutlinedTextField(
@@ -451,7 +474,7 @@ fun OnlineBookingModalSheet(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it.take(300) },
-                label = { Text("Doctor Name / Special Instructions (Optional)") },
+                label = { Text(liveConfig.notesPlaceholder) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -472,7 +495,7 @@ fun OnlineBookingModalSheet(
                         notes
                     )
                 },
-                enabled = !isSubmitting && selectedTests.isNotEmpty(),
+                enabled = !isSubmitting && selectedTests.isNotEmpty() && (liveConfig.enableHomeCollection || liveConfig.enableCentreVisit),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -488,7 +511,7 @@ fun OnlineBookingModalSheet(
                     )
                 } else {
                     Text(
-                        text = "Confirm Online Booking • ₹$totalAmount",
+                        text = "Confirm Online Booking • ₹$finalTotal",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 }
@@ -541,18 +564,22 @@ fun RescheduleBookingSheet(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                FilterChip(
-                    selected = collectionType == "HOME",
-                    onClick = { collectionType = "HOME" },
-                    label = { Text("Home Collection") },
-                    modifier = Modifier.weight(1f)
-                )
-                FilterChip(
-                    selected = collectionType == "CENTRE",
-                    onClick = { collectionType = "CENTRE" },
-                    label = { Text("Lab Centre") },
-                    modifier = Modifier.weight(1f)
-                )
+                if (liveConfig.enableHomeCollection) {
+                    FilterChip(
+                        selected = collectionType == "HOME",
+                        onClick = { collectionType = "HOME" },
+                        label = { Text("Home Collection") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (liveConfig.enableCentreVisit) {
+                    FilterChip(
+                        selected = collectionType == "CENTRE",
+                        onClick = { collectionType = "CENTRE" },
+                        label = { Text("Lab Centre") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             ExposedDropdownMenuBox(

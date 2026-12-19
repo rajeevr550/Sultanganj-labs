@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.model.LiveSiteConfig
 import com.example.data.model.Prescription
 import com.example.data.model.UiState
 import com.example.data.model.WebBooking
@@ -64,6 +65,7 @@ fun WebOrdersList(
     onRequestNotifications: () -> Unit,
     onUpdateStatus: (String, String) -> Unit,
     onDelete: (String) -> Unit,
+    liveConfig: LiveSiteConfig = LiveSiteConfig(),
     prescriptionsState: UiState<List<Prescription>> = UiState.Success(emptyList()),
     onUpdatePaymentStatus: (String, String) -> Unit = { _, _ -> },
     onUpdatePrescriptionStatus: (String, String) -> Unit = { _, _ -> },
@@ -244,7 +246,14 @@ fun WebOrdersList(
                             onConfirm = { onUpdateStatus(order.id, "CONFIRMED") },
                             onMarkCollected = { onUpdateStatus(order.id, "COLLECTED") },
                             onUpdatePayment = { pay -> onUpdatePaymentStatus(order.id, pay) },
-                            onShareBillPdf = { InvoicePdfHelper.shareInvoicePdf(context, order, onShowMessage) },
+                            onShareBillPdf = {
+                                InvoicePdfHelper.shareInvoicePdf(
+                                    context = context,
+                                    order = order,
+                                    liveConfig = liveConfig,
+                                    onError = onShowMessage
+                                )
+                            },
                             onUploadReportClick = { uploadDraft = ReportUploadDraft.fromWebBooking(order) },
                             onSendReportLink = { rptId ->
                                 val link = ReportFileHelper.buildReportLink(rptId)

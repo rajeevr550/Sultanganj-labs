@@ -244,9 +244,16 @@
       announcement: { ...base.announcement, ...(override.announcement || {}) },
       hero: { ...base.hero, ...(override.hero || {}) },
       centre: { ...base.centre, ...(override.centre || {}) },
+      prescriptionCard: { ...(base.prescriptionCard || {}), ...(override.prescriptionCard || {}) },
+      bookingSettings: { ...(base.bookingSettings || {}), ...(override.bookingSettings || {}) },
+      invoiceSettings: { ...(base.invoiceSettings || {}), ...(override.invoiceSettings || {}) },
       apkBanner: { ...base.apkBanner, ...(override.apkBanner || {}) },
       sections: { ...base.sections, ...(override.sections || {}) },
       photoCards: Array.isArray(override.photoCards) ? clone(override.photoCards) : clone(base.photoCards),
+      steps: Array.isArray(override.steps) ? clone(override.steps) : clone(base.steps || []),
+      needTiles: Array.isArray(override.needTiles) ? clone(override.needTiles) : clone(base.needTiles || []),
+      trustHighlights: Array.isArray(override.trustHighlights) ? clone(override.trustHighlights) : clone(base.trustHighlights || []),
+      faqs: Array.isArray(override.faqs) ? clone(override.faqs) : clone(base.faqs || []),
       localities: Array.isArray(override.localities) ? clone(override.localities) : clone(base.localities),
       timeSlots: Array.isArray(override.timeSlots) ? clone(override.timeSlots) : clone(base.timeSlots),
       dateOptions: Array.isArray(override.dateOptions) ? clone(override.dateOptions) : clone(base.dateOptions),
@@ -314,8 +321,13 @@
   let config = loadConfig();
   const activeTests = () => config.tests.filter((t) => t.active !== false);
 
+  const savedLangPref = localStorage.getItem(STORAGE_LANG_KEY);
+  const initialLang = savedLangPref === 'hi' || savedLangPref === 'en'
+    ? savedLangPref
+    : (config.branding?.defaultLang === 'hi' ? 'hi' : 'en');
+
   const state = {
-    lang: localStorage.getItem(STORAGE_LANG_KEY) === 'hi' ? 'hi' : 'en',
+    lang: initialLang,
     tab: 'home',
     category: 'ALL',
     search: '',
@@ -338,6 +350,7 @@
       if (I18N[state.lang][key] !== undefined) el.textContent = I18N[state.lang][key];
     });
     document.getElementById('testSearchInput').placeholder = tr('searchPlaceholder');
+    renderDynamicSections();
     renderCategoryChips();
     renderAllCatalogs();
     updateCartUI();
@@ -527,14 +540,62 @@
       detectGitHubApkLink();
     }
 
-    const s = config.sections;
+    const s = config.sections || {};
     document.getElementById('sectionHero').classList.toggle('hidden', s.showHero === false);
+    const stepsEl = document.getElementById('sectionSteps');
+    if (stepsEl) stepsEl.classList.toggle('hidden', s.showSteps === false);
+    const needsEl = document.getElementById('sectionNeeds');
+    if (needsEl) needsEl.classList.toggle('hidden', s.showNeedTiles === false);
     document.getElementById('sectionQuickTiles').classList.toggle('hidden', s.showQuickTiles === false);
     document.getElementById('sectionPackages').classList.toggle('hidden', s.showPackages === false);
     document.getElementById('homePhotoCardsGrid').classList.toggle('hidden', s.showPhotoCards === false);
     document.getElementById('sectionPopularTests').classList.toggle('hidden', s.showPopularTests === false);
+    const trustEl = document.getElementById('sectionTrustHighlights');
+    if (trustEl) trustEl.classList.toggle('hidden', s.showTrustHighlights === false);
+    const faqEl = document.getElementById('sectionFaq');
+    if (faqEl) faqEl.classList.toggle('hidden', s.showFaq === false);
     document.getElementById('apkBanner').classList.toggle('hidden', s.showApkBanner === false);
     document.getElementById('callbackCardSection').classList.toggle('hidden', s.showCallbackForm === false);
+    const lookupCard = document.getElementById('reportLookupCard');
+    if (lookupCard) lookupCard.classList.toggle('hidden', s.showReportLookup === false);
+    const areasBox = document.getElementById('areasBox');
+    if (areasBox) areasBox.classList.toggle('hidden', s.showAreasList === false);
+    const langBtn = document.getElementById('langToggleBtn');
+    if (langBtn) langBtn.classList.toggle('hidden', s.enableLanguageToggle === false);
+    const copyAddrBtn = document.getElementById('copyAddressBtn');
+    if (copyAddrBtn) copyAddrBtn.classList.toggle('hidden', s.enableCopyAddress === false);
+    const pwaBtn = document.getElementById('pwaInstallBtn');
+    if (pwaBtn && s.enablePwaInstall === false) pwaBtn.classList.add('hidden');
+
+    // Prescription / Parchi card controls
+    const rxCard = document.getElementById('rxHelpCard');
+    const rxUploadBtn = document.getElementById('openRxUploadBtn');
+    const rxWaBtn = document.getElementById('rxWhatsappBtn');
+    const rxShowUpload = s.showPrescriptionUpload !== false;
+    const waOn = s.enableWhatsappButtons !== false;
+    if (rxUploadBtn) rxUploadBtn.classList.toggle('hidden', !rxShowUpload);
+    if (rxWaBtn) rxWaBtn.classList.toggle('hidden', !waOn);
+    if (rxCard) rxCard.classList.toggle('hidden', !rxShowUpload && !waOn);
+
+    // Booking mode availability (Home Pickup vs Lab Centre Visit)
+    const allowHome = s.enableHomeCollection !== false;
+    const allowCentre = s.enableCentreVisit !== false;
+    const homeBtn = document.getElementById('modeHomeBtn');
+    const centreBtn = document.getElementById('modeCentreBtn');
+    const modeToggleEl = document.getElementById('bookingModeToggle');
+    if (homeBtn) homeBtn.classList.toggle('hidden', !allowHome);
+    if (centreBtn) centreBtn.classList.toggle('hidden', !allowCentre);
+    if (modeToggleEl) modeToggleEl.classList.toggle('hidden', !allowHome && !allowCentre);
+    if (!allowHome && allowCentre) state.collectionMode = 'Lab Centre Visit';
+    else if (allowHome && !allowCentre) state.collectionMode = 'Home Sample Collection';
+    document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.collectionMode));
+    const homeFields = document.getElementById('homeAddressFields');
+    if (homeFields) homeFields.classList.toggle('hidden', state.collectionMode !== 'Home Sample Collection');
+
+    const bkNotes = document.getElementById('bkNotes');
+    if (bkNotes && config.bookingSettings?.notesPlaceholder) {
+      bkNotes.placeholder = config.bookingSettings.notesPlaceholder;
+    }
 
     // Real admin-added patient reviews (hidden when empty)
     const revSection = document.getElementById('sectionReviews');
@@ -579,16 +640,104 @@
     document.getElementById('contactCallBtn').classList.toggle('hidden', !callOn);
     document.getElementById('footerPhoneLink').classList.toggle('hidden', !callOn);
 
-    const waOn = s.enableWhatsappButtons !== false;
     document.getElementById('quickWhatsappLink').classList.toggle('hidden', !waOn);
     document.getElementById('contactWaBtn').classList.toggle('hidden', !waOn);
     document.getElementById('footerWaLink').classList.toggle('hidden', !waOn);
-    document.getElementById('rxHelpCard').classList.toggle('hidden', !waOn);
 
     const mapOn = s.enableMapButtons !== false;
     document.getElementById('quickMapsLink').classList.toggle('hidden', !mapOn);
     document.getElementById('contactMapBtn').classList.toggle('hidden', !mapOn);
     document.getElementById('footerMapLink').classList.toggle('hidden', !mapOn);
+
+    const sep1 = document.getElementById('footerSep1');
+    const sep2 = document.getElementById('footerSep2');
+    if (sep1) sep1.classList.toggle('hidden', !callOn || !waOn);
+    if (sep2) sep2.classList.toggle('hidden', !waOn || !mapOn);
+
+    renderDynamicSections();
+  }
+
+  function renderDynamicSections() {
+    // 1. Steps Strip
+    const stepsEl = document.getElementById('sectionSteps');
+    if (stepsEl && Array.isArray(config.steps) && config.steps.length > 0 && state.lang !== 'hi') {
+      stepsEl.innerHTML = config.steps
+        .map(
+          (st, idx) => `
+            <div class="step-pill">
+              <span class="step-num">${idx + 1}</span>
+              <div>
+                <strong>${escapeHtml(st.title || '')}</strong>
+                <span>${escapeHtml(st.sub || '')}</span>
+              </div>
+            </div>
+          `
+        )
+        .join('');
+    }
+
+    // 2. Quick Need Tiles
+    const needGridEl = document.getElementById('needGrid');
+    if (needGridEl && Array.isArray(config.needTiles) && config.needTiles.length > 0) {
+      needGridEl.innerHTML = config.needTiles
+        .map(
+          (nt) => `
+            <button class="need-tile" type="button" data-quick-cat="${escapeHtml(nt.category || 'ALL')}">
+              <span class="need-emoji" aria-hidden="true">${escapeHtml(nt.emoji || '🧪')}</span>
+              <strong>${escapeHtml(nt.title || '')}</strong>
+              <span>${escapeHtml(nt.sub || '')}</span>
+            </button>
+          `
+        )
+        .join('');
+    }
+
+    // 3. Prescription Card Copy (in English mode or when customized)
+    if (config.prescriptionCard && state.lang !== 'hi') {
+      const rxT = document.getElementById('rxCardTitle');
+      const rxS = document.getElementById('rxCardSub');
+      const rxU = document.getElementById('openRxUploadBtn');
+      const rxW = document.getElementById('rxWhatsappBtn');
+      if (rxT && config.prescriptionCard.title) rxT.textContent = config.prescriptionCard.title;
+      if (rxS && config.prescriptionCard.subtitle) rxS.textContent = config.prescriptionCard.subtitle;
+      if (rxU && config.prescriptionCard.uploadBtnText) rxU.textContent = config.prescriptionCard.uploadBtnText;
+      if (rxW && config.prescriptionCard.whatsappBtnText) rxW.textContent = config.prescriptionCard.whatsappBtnText;
+    }
+
+    // 4. Trust Highlights
+    const trustEl = document.getElementById('sectionTrustHighlights');
+    if (trustEl && Array.isArray(config.trustHighlights) && config.trustHighlights.length > 0) {
+      trustEl.innerHTML = config.trustHighlights
+        .map(
+          (th) => `
+            <div class="trust-hl-card">
+              <span class="trust-hl-icon" aria-hidden="true">${escapeHtml(th.icon || '✓')}</span>
+              <div>
+                <strong>${escapeHtml(th.title || '')}</strong>
+                <span>${escapeHtml(th.sub || '')}</span>
+              </div>
+            </div>
+          `
+        )
+        .join('');
+    }
+
+    // 5. Bilingual FAQs
+    const faqListEl = document.getElementById('faqList');
+    if (faqListEl && Array.isArray(config.faqs) && config.faqs.length > 0) {
+      faqListEl.innerHTML = config.faqs
+        .map((fq) => {
+          const q = state.lang === 'hi' ? (fq.qHi || fq.qEn || '') : (fq.qEn || fq.qHi || '');
+          const a = state.lang === 'hi' ? (fq.aHi || fq.aEn || '') : (fq.aEn || fq.aHi || '');
+          return `
+            <details class="faq-item">
+              <summary>${escapeHtml(q)}</summary>
+              <p>${escapeHtml(a)}</p>
+            </details>
+          `;
+        })
+        .join('');
+    }
   }
 
   function switchTab(tabName) {
@@ -691,11 +840,13 @@
 
   function renderAllCatalogs() {
     const list = activeTests();
-    const pkgs = list.filter((t) => t.isPackage).slice(0, 3);
+    const maxPkgs = Math.max(1, Math.min(12, Number(config.bookingSettings?.maxHomePackages) || 3));
+    const maxPopular = Math.max(1, Math.min(20, Number(config.bookingSettings?.maxHomePopularTests) || 6));
+    const pkgs = list.filter((t) => t.isPackage).slice(0, maxPkgs);
     document.getElementById('homePackagesGrid').innerHTML = pkgs.map(renderTestCard).join('');
 
     const popular = list.filter((t) => t.popular);
-    const popularFallback = popular.length > 0 ? popular : list.filter((t) => !t.isPackage).slice(0, 6);
+    const popularFallback = (popular.length > 0 ? popular : list.filter((t) => !t.isPackage)).slice(0, maxPopular);
     document.getElementById('homePopularTestsGrid').innerHTML = popularFallback.map(renderTestCard).join('');
 
     const filtered = getFilteredTests();
@@ -703,6 +854,15 @@
     const labelUnit = state.lang === 'hi' ? 'जांच' : (filtered.length === 1 ? 'test' : 'tests');
     document.getElementById('testsCountLabel').textContent = `${filtered.length} ${labelUnit}`;
     document.getElementById('noTestsState').classList.toggle('hidden', filtered.length > 0);
+  }
+
+  function computeCollectionFee(subtotal, mode) {
+    if (mode !== 'Home Sample Collection') return 0;
+    const fee = Math.max(0, Number(config.bookingSettings?.homeCollectionFee) || 0);
+    const minFree = Math.max(0, Number(config.bookingSettings?.freePickupMinAmount) || 0);
+    if (fee <= 0) return 0;
+    if (minFree > 0 && subtotal >= minFree) return 0;
+    return fee;
   }
 
   function updateCartUI() {
@@ -773,7 +933,7 @@
             </div>
             <div class="action-btn-group">
               ${reportData ? `<button class="btn btn-primary btn-sm" type="button" data-open-report="${escapeHtml(rptId)}">${rptCount > 1 ? `View / Download Reports (${rptCount})` : 'View / Download Report'}</button>` : ''}
-              <button class="btn btn-outline btn-sm" type="button" data-open-bill="${escapeHtml(bk.id)}">Bill / Receipt</button>
+              ${config.sections?.showBillReceipt !== false ? `<button class="btn btn-outline btn-sm" type="button" data-open-bill="${escapeHtml(bk.id)}">Bill / Receipt</button>` : ''}
               ${config.sections.enableWhatsappButtons !== false ? `<a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappUrl(slip))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>` : ''}
               <button class="btn btn-outline btn-sm" type="button" data-copy-booking="${escapeHtml(bk.id)}">Copy Slip</button>
               <button class="btn btn-danger-ghost btn-sm" type="button" data-delete-booking="${escapeHtml(bk.id)}">Remove</button>
@@ -1076,6 +1236,12 @@
     const payStatus = booking.paymentStatus || 'PENDING';
     const logoUrl = config.branding?.logoUrl || 'assets/logo.jpg';
     const hoursText = config.centre?.hours || 'Daily 8:00 AM – 8:00 PM';
+    const inv = config.invoiceSettings || {};
+    const receiptTitle = inv.receiptTitle || 'BOOKING RECEIPT';
+    const stampLabel = inv.stampLabel || 'VERIFIED';
+    const stampSub = inv.stampSub || `${brandName} · 813213`;
+    const signatoryLabel = inv.signatoryLabel || 'Authorized Signatory';
+    const footerNote = inv.footerNote || `Thank you for choosing ${brandName}. Keep this receipt & Booking ID (${booking.id}) handy to download your lab report online at sultanganjlab.online.`;
     contentEl.innerHTML = `
       <div class="invoice-head">
         <div class="invoice-brand-row">
@@ -1087,7 +1253,7 @@
           </div>
         </div>
         <div class="invoice-meta">
-          <strong>BOOKING RECEIPT</strong>
+          <strong>${escapeHtml(receiptTitle)}</strong>
           <div>ID: <strong>${escapeHtml(booking.id)}</strong></div>
           <div>Date: ${escapeHtml(createdDate)}</div>
           <div>Payment: <span class="chip ${payStatus === 'PENDING' ? 'chip-amber' : 'chip-green'}">${escapeHtml(payStatus)}</span></div>
@@ -1111,13 +1277,13 @@
         </tfoot>
       </table>
       <div class="invoice-bottom">
-        <p class="invoice-foot">Thank you for choosing ${escapeHtml(brandName)}. Keep this receipt &amp; Booking ID (${escapeHtml(booking.id)}) handy to download your lab report online at <strong>sultanganjlab.online</strong>.</p>
+        <p class="invoice-foot">${escapeHtml(footerNote)}</p>
         <div class="invoice-sign-box">
           <div class="invoice-stamp">
-            <span>VERIFIED</span>
-            <span>${escapeHtml(brandName)} · 813213</span>
+            <span>${escapeHtml(stampLabel)}</span>
+            <span>${escapeHtml(stampSub)}</span>
           </div>
-          <div class="invoice-sign-line">Authorized Signatory</div>
+          <div class="invoice-sign-line">${escapeHtml(signatoryLabel)}</div>
         </div>
       </div>
     `;
@@ -1261,10 +1427,20 @@
 
   function renderBookingSummary() {
     const selected = getSelectedTests();
-    const total = selected.reduce((s, t) => s + (Number(t.price) || 0), 0);
+    const subtotal = selected.reduce((s, t) => s + (Number(t.price) || 0), 0);
+    const fee = selected.length > 0 ? computeCollectionFee(subtotal, state.collectionMode) : 0;
+    const total = subtotal + fee;
     document.getElementById('bookingSummaryTitle').textContent =
       state.lang === 'hi' ? `चुनी गई जांच (${selected.length})` : `Selected Tests (${selected.length})`;
-    document.getElementById('bookingSummaryTotal').textContent = `₹${total}`;
+    document.getElementById('bookingSummaryTotal').textContent = fee > 0 ? `₹${total} (incl. ₹${fee} pickup)` : `₹${total}`;
+    const modeHomeLbl = document.getElementById('modeHomeLabel');
+    if (modeHomeLbl) {
+      const cfgFee = Number(config.bookingSettings?.homeCollectionFee) || 0;
+      const cfgMin = Number(config.bookingSettings?.freePickupMinAmount) || 0;
+      if (cfgFee > 0 && cfgMin > 0) modeHomeLbl.textContent = `Home Pickup (Free ₹${cfgMin}+)`;
+      else if (cfgFee > 0) modeHomeLbl.textContent = `Home Pickup (+₹${cfgFee})`;
+      else modeHomeLbl.textContent = tr('modeHome');
+    }
     const chipsEl = document.getElementById('bookingSelectedChips');
     if (selected.length === 0) {
       chipsEl.innerHTML = `<span class="hindi-hint">${state.lang === 'hi' ? 'अभी कोई जांच नहीं चुनी गई है।' : 'No tests selected yet. Tap below to pick tests.'}</span>`;
@@ -1361,9 +1537,12 @@
       switchTab('tests');
     });
 
-    // Quick Need tiles
-    document.querySelectorAll('[data-quick-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    // Quick Need tiles (delegated so Admin-added tiles work too)
+    const needGrid = document.getElementById('needGrid');
+    if (needGrid) {
+      needGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-quick-cat]');
+        if (!btn) return;
         const key = btn.dataset.quickCat;
         state.category = config.categories.some((c) => c.key === key) ? key : 'ALL';
         state.search = '';
@@ -1373,7 +1552,7 @@
         renderAllCatalogs();
         switchTab('tests');
       });
-    });
+    }
 
     document.getElementById('emptyBookBtn').addEventListener('click', () => switchTab('tests'));
     document.getElementById('addMoreTestsBtn').addEventListener('click', () => {
@@ -1514,6 +1693,7 @@
         state.collectionMode = btn.dataset.mode;
         document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
         document.getElementById('homeAddressFields').classList.toggle('hidden', state.collectionMode !== 'Home Sample Collection');
+        renderBookingSummary();
       });
     });
 
@@ -1556,6 +1736,13 @@
       // Save customer profile for super-fast repeat bookings
       saveJson(STORAGE_PROFILE_KEY, { name: patientName, phone, locality, address });
 
+      const testsSubtotal = selected.reduce((sum, t) => sum + (Number(t.price) || 0), 0);
+      const pickupFee = computeCollectionFee(testsSubtotal, state.collectionMode);
+      const mappedTests = selected.map((t) => ({ id: t.id, name: t.name, price: Number(t.price) || 0 }));
+      if (pickupFee > 0) {
+        mappedTests.push({ id: 'home_pickup_fee', name: 'Home Sample Pickup Fee', price: pickupFee });
+      }
+
       const booking = {
         id: `SL-${String(Date.now()).slice(-6)}`,
         reportKey: generateReportKey(),
@@ -1568,8 +1755,8 @@
         locality: state.collectionMode === 'Home Sample Collection' ? locality : 'Centre Visit',
         address: state.collectionMode === 'Home Sample Collection' ? address : config.centre.address,
         notes,
-        tests: selected.map((t) => ({ id: t.id, name: t.name, price: Number(t.price) || 0 })),
-        total: selected.reduce((sum, t) => sum + (Number(t.price) || 0), 0),
+        tests: mappedTests,
+        total: testsSubtotal + pickupFee,
         createdAt: new Date().toISOString(),
       };
 
@@ -1888,7 +2075,7 @@
     e.preventDefault();
     deferredInstallPrompt = e;
     const btn = document.getElementById('pwaInstallBtn');
-    if (btn) btn.classList.remove('hidden');
+    if (btn && config.sections?.enablePwaInstall !== false) btn.classList.remove('hidden');
   });
   const installBtn = document.getElementById('pwaInstallBtn');
   if (installBtn) {

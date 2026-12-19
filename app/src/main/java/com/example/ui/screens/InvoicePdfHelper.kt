@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.util.Base64
 import androidx.core.content.FileProvider
+import com.example.data.model.LiveSiteConfig
 import com.example.data.model.Prescription
 import com.example.data.model.WebBooking
 import java.io.File
@@ -19,6 +20,7 @@ object InvoicePdfHelper {
     fun shareInvoicePdf(
         context: Context,
         order: WebBooking,
+        liveConfig: LiveSiteConfig = LiveSiteConfig(),
         onError: (String) -> Unit
     ) {
         try {
@@ -75,25 +77,31 @@ object InvoicePdfHelper {
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText("SL", 64f, y - 3f, monoPaint)
+            val monogram = liveConfig.brandName
+                .split(Regex("\\s+"))
+                .filter { it.isNotBlank() }
+                .take(2)
+                .joinToString("") { it.first().uppercaseChar().toString() }
+                .ifBlank { "SL" }
+            canvas.drawText(monogram, 64f, y - 3f, monoPaint)
 
-            canvas.drawText("Sultanganj Labs", 94f, y - 8f, titlePaint)
+            canvas.drawText(liveConfig.brandName, 94f, y - 8f, titlePaint)
             val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = ink
                 textSize = 13f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 textAlign = Paint.Align.RIGHT
             }
-            canvas.drawText("LAB BILL / RECEIPT", 551f, y - 10f, badgePaint)
+            canvas.drawText(liveConfig.invoiceReceiptTitle, 551f, y - 10f, badgePaint)
             subPaint.textAlign = Paint.Align.RIGHT
             canvas.drawText("Booking ID: ${order.bookingCode}", 551f, y + 8f, subPaint)
             canvas.drawText("Payment: ${order.paymentStatus.ifBlank { "PENDING" }}", 551f, y + 23f, subPaint)
             subPaint.textAlign = Paint.Align.LEFT
 
             y += 10f
-            canvas.drawText("Station Road, Near Referral Hospital Gate, Sultanganj - 813213", 94f, y, subPaint)
+            canvas.drawText(liveConfig.address.take(66), 94f, y, subPaint)
             y += 15f
-            canvas.drawText("Hours: Daily 8:00 AM - 8:00 PM  |  sultanganjlab.online", 94f, y, subPaint)
+            canvas.drawText("${liveConfig.hours}  |  ${liveConfig.phoneDisplay}", 94f, y, subPaint)
 
             y += 22f
             linePaint.color = teal
@@ -151,17 +159,20 @@ object InvoicePdfHelper {
             titlePaint.textAlign = Paint.Align.LEFT
 
             y += 48f
-            canvas.drawText(
-                "Download your digital report online at sultanganjlab.online using Booking ID (${order.bookingCode}) & mobile.",
-                44f,
-                y,
-                subPaint
+            val footerLines = wrapText(
+                liveConfig.invoiceFooterNote.ifBlank {
+                    "Download your digital report online at sultanganjlab.online using Booking ID (${order.bookingCode}) & mobile."
+                },
+                74
             )
-            y += 16f
-            canvas.drawText("Thank you for trusting Sultanganj Labs.", 44f, y, subPaint)
+            footerLines.take(2).forEach { ln ->
+                canvas.drawText(ln, 44f, y, subPaint)
+                y += 16f
+            }
+            canvas.drawText("Thank you for trusting ${liveConfig.brandName}.", 44f, y, subPaint)
 
             // Official Verified Stamp & Authorized Signatory block
-            val stampTop = y + 36f
+            val stampTop = y + 32f
             val stampBg = Paint().apply { color = Color.rgb(238, 248, 249) }
             val stampBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = teal
@@ -177,12 +188,12 @@ object InvoicePdfHelper {
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText("VERIFIED", 470.5f, stampTop + 18f, stampText)
+            canvas.drawText(liveConfig.invoiceStampLabel, 470.5f, stampTop + 18f, stampText)
             stampText.textSize = 9.5f
-            canvas.drawText("SULTANGANJ LABS • 813213", 470.5f, stampTop + 34f, stampText)
+            canvas.drawText(liveConfig.invoiceStampSub.take(26), 470.5f, stampTop + 34f, stampText)
             canvas.drawLine(390f, stampTop + 56f, 551f, stampTop + 56f, linePaint)
             subPaint.textAlign = Paint.Align.CENTER
-            canvas.drawText("Authorized Signatory", 470.5f, stampTop + 70f, subPaint)
+            canvas.drawText(liveConfig.invoiceSignatoryLabel, 470.5f, stampTop + 70f, subPaint)
             subPaint.textAlign = Paint.Align.LEFT
 
             // Bottom subtle footer bar
@@ -200,10 +211,10 @@ object InvoicePdfHelper {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "Sultanganj Labs Bill - ${order.bookingCode}")
+                putExtra(Intent.EXTRA_SUBJECT, "${liveConfig.brandName} Bill - ${order.bookingCode}")
                 putExtra(
                     Intent.EXTRA_TEXT,
-                    "Namaste ${order.patientName}, Sultanganj Labs bill for Booking ${order.bookingCode} (Rs. ${order.totalAmount})."
+                    "Namaste ${order.patientName}, ${liveConfig.brandName} bill for Booking ${order.bookingCode} (Rs. ${order.totalAmount})."
                 )
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }

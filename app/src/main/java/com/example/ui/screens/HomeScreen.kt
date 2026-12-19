@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bloodtype
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HomeWork
 import androidx.compose.material.icons.filled.LocalHospital
@@ -54,7 +55,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.DiagnosticTest
-import com.example.data.model.SultanganjAreas
 import com.example.data.model.LiveSiteConfig
 import com.example.data.model.TestCategory
 
@@ -70,104 +70,158 @@ fun HomeScreen(
     liveConfig: LiveSiteConfig = LiveSiteConfig()
 ) {
     val context = LocalContext.current
-    val popularPackages = liveConfig.tests.filter { it.isHealthPackage }
-    val popularIndividual = liveConfig.tests.filter {
-        it.id in setOf("cbc", "thyroid_profile", "hba1c", "lft", "kft", "widal_typhoid")
-    }.ifEmpty { liveConfig.tests.filter { !it.isHealthPackage }.take(6) }
+    val popularPackages = liveConfig.tests
+        .filter { it.isHealthPackage }
+        .take(liveConfig.maxHomePackages)
+    val popularIndividual = liveConfig.tests
+        .filter { !it.isHealthPackage && it.isPopular }
+        .ifEmpty { liveConfig.tests.filter { !it.isHealthPackage } }
+        .take(liveConfig.maxHomePopularTests)
+    val totalCatalogCount = liveConfig.tests.size
+    val showQuickContactRow = liveConfig.showQuickTiles
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
         modifier = modifier.fillMaxSize()
     ) {
-        // Hero Banner Card
-        item {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    Box {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_home_collection_1797503049338),
-                            contentDescription = "Sultanganj doorstep blood sample collection",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(185.dp)
+        if (liveConfig.showAnnouncement && liveConfig.announcementEnabled && liveConfig.announcementText.isNotBlank()) {
+            item(key = "home_announcement_banner") {
+                val (bgColor, fgColor) = when (liveConfig.announcementTone.lowercase()) {
+                    "urgent" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                    "warning" -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                    "success" -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+                    else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+                }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = bgColor,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_announcement_banner")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Campaign,
+                            contentDescription = null,
+                            tint = fgColor,
+                            modifier = Modifier.size(20.dp)
                         )
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = "Sultanganj Only • Pin 813213",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onTertiary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
+                        Text(
+                            text = liveConfig.announcementText,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = fgColor
+                        )
                     }
+                }
+            }
+        }
 
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Doorstep Blood Collection in Sultanganj",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Book any blood, sugar, thyroid, fever, or full-body test online. Trained phlebotomist reaches your home in 45 mins.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Button(
-                                onClick = onOpenAllTests,
-                                shape = RoundedCornerShape(14.dp),
+        // Hero Banner Card
+        if (liveConfig.showHero) {
+            item(key = "home_hero_card") {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        Box {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_home_collection_1797503049338),
+                                contentDescription = "Sultanganj doorstep blood sample collection",
+                                contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("home_book_test_button")
+                                    .fillMaxWidth()
+                                    .height(185.dp)
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(12.dp)
                             ) {
-                                Text("Book a Test")
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                Text(
+                                    text = liveConfig.heroBadge,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onTertiary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
-                            FilledTonalButton(
-                                onClick = {
-                                    safeDialCentre(
-                                        context = context,
-                                        phoneUri = liveConfig.phoneUri,
-                                        phoneDisplay = liveConfig.phoneDisplay
-                                    )
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .testTag("home_call_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Call,
-                                    contentDescription = "Call centre",
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Call")
+                        }
+
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = liveConfig.heroTitle,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = liveConfig.heroDescription,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            )
+                            if (liveConfig.enableBooking || liveConfig.enableCallButtons) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    if (liveConfig.enableBooking) {
+                                        Button(
+                                            onClick = onOpenAllTests,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(48.dp)
+                                                .testTag("home_book_test_button")
+                                        ) {
+                                            Text(
+                                                text = liveConfig.heroPrimaryCta,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    if (liveConfig.enableCallButtons) {
+                                        FilledTonalButton(
+                                            onClick = {
+                                                safeDialCentre(
+                                                    context = context,
+                                                    phoneUri = liveConfig.phoneUri,
+                                                    phoneDisplay = liveConfig.phoneDisplay
+                                                )
+                                            },
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier
+                                                .then(if (!liveConfig.enableBooking) Modifier.weight(1f) else Modifier)
+                                                .height(48.dp)
+                                                .testTag("home_call_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Call,
+                                                contentDescription = "Call centre",
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Call")
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -176,54 +230,60 @@ fun HomeScreen(
         }
 
         // Quick Sultanganj Contact & Support Bar
-        item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                QuickContactTile(
-                    icon = Icons.AutoMirrored.Filled.Chat,
-                    label = "WhatsApp",
-                    sub = "Quick Book",
-                    onClick = {
-                        safeOpenWhatsApp(
-                            context = context,
-                            message = "Namaste, mujhe Sultanganj me blood test book karna hai.",
-                            whatsappNumber = liveConfig.whatsappNumber
+        if (showQuickContactRow) {
+            item(key = "home_quick_tiles") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (liveConfig.enableWhatsappButtons) {
+                        QuickContactTile(
+                            icon = Icons.AutoMirrored.Filled.Chat,
+                            label = "WhatsApp",
+                            sub = "Quick Book",
+                            onClick = {
+                                safeOpenWhatsApp(
+                                    context = context,
+                                    message = "Namaste, mujhe Sultanganj me blood test book karna hai.",
+                                    whatsappNumber = liveConfig.whatsappNumber
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("home_whatsapp_tile")
                         )
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_whatsapp_tile")
-                )
-                QuickContactTile(
-                    icon = Icons.Filled.LocationOn,
-                    label = "Lab Map",
-                    sub = "Station Rd",
-                    onClick = {
-                        safeOpenSultanganjMap(
-                            context = context,
-                            mapsUrl = liveConfig.mapsUrl
+                    }
+                    if (liveConfig.enableMapButtons) {
+                        QuickContactTile(
+                            icon = Icons.Filled.LocationOn,
+                            label = "Lab Map",
+                            sub = "Station Rd",
+                            onClick = {
+                                safeOpenSultanganjMap(
+                                    context = context,
+                                    mapsUrl = liveConfig.mapsUrl
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("home_map_tile")
                         )
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_map_tile")
-                )
-                QuickContactTile(
-                    icon = Icons.Filled.Schedule,
-                    label = "Centre Info",
-                    sub = "8AM–8PM",
-                    onClick = onOpenContact,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_centre_info_tile")
-                )
+                    }
+                    QuickContactTile(
+                        icon = Icons.Filled.Schedule,
+                        label = "Centre Info",
+                        sub = "8AM–8PM",
+                        onClick = onOpenContact,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("home_centre_info_tile")
+                    )
+                }
             }
         }
 
         // Sabhi Janch Categories
-        item {
+        item(key = "home_categories") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -236,7 +296,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "View All 38+",
+                        text = "View All $totalCatalogCount+",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -301,93 +361,106 @@ fun HomeScreen(
         }
 
         // Popular Health Packages
-        item {
-            Text(
-                text = "Popular Health Packages",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
+        if (liveConfig.showPackages && popularPackages.isNotEmpty()) {
+            item(key = "home_packages_header") {
+                Text(
+                    text = "Popular Health Packages",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
 
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(popularPackages, key = { it.id }) { pkg ->
-                    val isSelected = pkg.id in selectedTestIds
-                    PackageHighlightCard(
-                        test = pkg,
-                        isSelected = isSelected,
-                        onToggle = { onToggleTest(pkg.id) },
-                        onQuickBook = { onQuickBookTest(pkg.id) }
-                    )
+            item(key = "home_packages_row") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(popularPackages, key = { it.id }) { pkg ->
+                        val isSelected = pkg.id in selectedTestIds
+                        PackageHighlightCard(
+                            test = pkg,
+                            isSelected = isSelected,
+                            enableBooking = liveConfig.enableBooking,
+                            onToggle = { onToggleTest(pkg.id) },
+                            onQuickBook = { onQuickBookTest(pkg.id) }
+                        )
+                    }
                 }
             }
         }
 
         // Common Blood Tests
-        item {
-            Text(
-                text = "Most Booked Blood Tests",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
+        if (liveConfig.showPopularTests && popularIndividual.isNotEmpty()) {
+            item(key = "home_popular_header") {
+                Text(
+                    text = "Most Booked Blood Tests",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
 
-        items(popularIndividual, key = { it.id }) { test ->
-            val isSelected = test.id in selectedTestIds
-            CompactTestRowCard(
-                test = test,
-                isSelected = isSelected,
-                onToggle = { onToggleTest(test.id) }
-            )
+            items(popularIndividual, key = { it.id }) { test ->
+                val isSelected = test.id in selectedTestIds
+                CompactTestRowCard(
+                    test = test,
+                    isSelected = isSelected,
+                    enableBooking = liveConfig.enableBooking,
+                    onToggle = { onToggleTest(test.id) }
+                )
+            }
         }
 
         // Sultanganj Coverage Card
-        item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.HomeWork,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+        if (liveConfig.showAreasList) {
+            item(key = "home_coverage_card") {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.HomeWork,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Sultanganj Home Collection Areas",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Sultanganj Home Collection Areas",
-                            style = MaterialTheme.typography.titleMedium
+                            text = liveConfig.localities.let { if (it.size > 1) it.dropLast(1) else it }.joinToString(" • "),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = liveConfig.localities.let { if (it.size > 1) it.dropLast(1) else it }.joinToString(" • "),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.LocalHospital,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "Free doorstep collection on bookings ₹299+",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.LocalHospital,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            val pickupHighlight = when {
+                                liveConfig.homeCollectionFee <= 0 -> "Free doorstep collection across all Sultanganj wards"
+                                liveConfig.freePickupMinAmount > 0 -> "Free doorstep collection on bookings ₹${liveConfig.freePickupMinAmount}+ (₹${liveConfig.homeCollectionFee} otherwise)"
+                                else -> "Doorstep collection fee ₹${liveConfig.homeCollectionFee} across Sultanganj wards"
+                            }
+                            Text(
+                                text = pickupHighlight,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
@@ -442,6 +515,7 @@ private fun QuickContactTile(
 private fun PackageHighlightCard(
     test: DiagnosticTest,
     isSelected: Boolean,
+    enableBooking: Boolean = true,
     onToggle: () -> Unit,
     onQuickBook: () -> Unit
 ) {
@@ -489,35 +563,37 @@ private fun PackageHighlightCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedButton(
-                    onClick = onToggle,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
+            if (enableBooking) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = if (isSelected) Icons.Filled.Check else Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (isSelected) "Added" else "Add")
-                }
-                Button(
-                    onClick = onQuickBook,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Text("Book")
+                    OutlinedButton(
+                        onClick = onToggle,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) Icons.Filled.Check else Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(if (isSelected) "Added" else "Add")
+                    }
+                    Button(
+                        onClick = onQuickBook,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Text("Book")
+                    }
                 }
             }
         }
@@ -528,6 +604,7 @@ private fun PackageHighlightCard(
 private fun CompactTestRowCard(
     test: DiagnosticTest,
     isSelected: Boolean,
+    enableBooking: Boolean = true,
     onToggle: () -> Unit
 ) {
     Surface(
@@ -563,12 +640,14 @@ private fun CompactTestRowCard(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.primary
                 )
-                FilledTonalButton(
-                    onClick = onToggle,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(if (isSelected) "Added" else "Add")
+                if (enableBooking) {
+                    FilledTonalButton(
+                        onClick = onToggle,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Text(if (isSelected) "Added" else "Add")
+                    }
                 }
             }
         }

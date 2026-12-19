@@ -229,11 +229,11 @@ fun SultanganjAppShell(
                             )
                             Column {
                                 Text(
-                                    text = "Sultanganj Labs",
+                                    text = liveConfig.brandName,
                                     style = MaterialTheme.typography.titleLarge
                                 )
                                 Text(
-                                    text = "Blood Collection • Pin 813213",
+                                    text = liveConfig.brandSubtitle,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -241,7 +241,7 @@ fun SultanganjAppShell(
                         }
                     },
                     actions = {
-                        if (catalogState.selectedTests.isNotEmpty()) {
+                        if (liveConfig.enableBooking && catalogState.selectedTests.isNotEmpty()) {
                             IconButton(
                                 onClick = { showBookingSheet = true },
                                 modifier = Modifier.testTag("topbar_basket_button")
@@ -355,10 +355,16 @@ fun SultanganjAppShell(
                         AppTab.HOME -> HomeScreen(
                             liveConfig = liveConfig,
                             selectedTestIds = catalogState.selectedTestIds,
-                            onToggleTest = viewModel::toggleTestSelection,
+                            onToggleTest = { id ->
+                                if (liveConfig.enableBooking) {
+                                    viewModel.toggleTestSelection(id)
+                                }
+                            },
                             onQuickBookTest = { testId ->
-                                viewModel.selectOnlyTest(testId)
-                                showBookingSheet = true
+                                if (liveConfig.enableBooking) {
+                                    viewModel.selectOnlyTest(testId)
+                                    showBookingSheet = true
+                                }
                             },
                             onOpenCategory = { category ->
                                 viewModel.selectCategory(category)
@@ -375,17 +381,27 @@ fun SultanganjAppShell(
                         )
 
                         AppTab.TESTS -> TestsCatalogScreen(
+                            liveConfig = liveConfig,
                             catalogState = catalogState,
                             onSearchChange = viewModel::updateSearchQuery,
                             onCategorySelect = viewModel::selectCategory,
                             onToggleFasting = viewModel::toggleFastingFilter,
-                            onToggleTest = viewModel::toggleTestSelection,
+                            onToggleTest = { id ->
+                                if (liveConfig.enableBooking) {
+                                    viewModel.toggleTestSelection(id)
+                                }
+                            },
                             onInspectTest = { inspectedTest = it },
-                            onProceedToBook = { showBookingSheet = true },
+                            onProceedToBook = {
+                                if (liveConfig.enableBooking) {
+                                    showBookingSheet = true
+                                }
+                            },
                             modifier = contentModifier
                         )
 
                         AppTab.BOOKINGS -> BookingsScreen(
+                            liveConfig = liveConfig,
                             bookingsState = bookingsState,
                             isSubmitting = isSubmitting,
                             onReschedule = { bookingToReschedule = it },
@@ -453,19 +469,26 @@ fun SultanganjAppShell(
         TestDetailSheet(
             test = currentInspected,
             isSelected = currentInspected.id in catalogState.selectedTestIds,
-            onToggle = { viewModel.toggleTestSelection(currentInspected.id) },
-            onQuickBook = {
-                if (currentInspected.id !in catalogState.selectedTestIds) {
+            enableBooking = liveConfig.enableBooking,
+            onToggle = {
+                if (liveConfig.enableBooking) {
                     viewModel.toggleTestSelection(currentInspected.id)
                 }
-                inspectedTest = null
-                showBookingSheet = true
+            },
+            onQuickBook = {
+                if (liveConfig.enableBooking) {
+                    if (currentInspected.id !in catalogState.selectedTestIds) {
+                        viewModel.toggleTestSelection(currentInspected.id)
+                    }
+                    inspectedTest = null
+                    showBookingSheet = true
+                }
             },
             onDismiss = { inspectedTest = null }
         )
     }
 
-    if (showBookingSheet) {
+    if (showBookingSheet && liveConfig.enableBooking) {
         OnlineBookingModalSheet(
             liveConfig = liveConfig,
             defaultName = userDisplayName,

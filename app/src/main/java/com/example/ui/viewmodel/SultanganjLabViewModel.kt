@@ -256,6 +256,14 @@ class SultanganjLabViewModel(
             return
         }
 
+        val config = liveConfigState.value
+        if (!config.enableBooking) {
+            _statusMessage.value = "Online booking is currently paused by the lab."
+            return
+        }
+        val subtotal = selectedTests.sumOf { it.priceInr }
+        val pickupFee = config.computeHomePickupFee(subtotal, collectionType)
+
         viewModelScope.launch {
             _isSubmitting.value = true
             val result = repository.createBooking(
@@ -270,7 +278,7 @@ class SultanganjLabViewModel(
                 timeSlot = timeSlot,
                 testIds = selectedTests.map { it.id },
                 testNames = selectedTests.map { it.name },
-                totalAmount = selectedTests.sumOf { it.priceInr },
+                totalAmount = subtotal + pickupFee,
                 notes = notes
             )
             _isSubmitting.value = false

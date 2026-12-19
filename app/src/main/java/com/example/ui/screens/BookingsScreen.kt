@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.BloodBooking
+import com.example.data.model.LiveSiteConfig
 import com.example.data.model.Prescription
 import com.example.data.model.UiState
 import com.example.data.model.WebBooking
@@ -66,6 +67,7 @@ fun BookingsScreen(
     onCancelBooking: (String) -> Unit,
     onBrowseTests: () -> Unit,
     modifier: Modifier = Modifier,
+    liveConfig: LiveSiteConfig = LiveSiteConfig(),
     isLabAdmin: Boolean = false,
     webBookingsState: UiState<List<WebBooking>> = UiState.Success(emptyList()),
     prescriptionsState: UiState<List<Prescription>> = UiState.Success(emptyList()),
@@ -160,6 +162,7 @@ fun BookingsScreen(
                 onRequestNotifications = onRequestNotifications,
                 onUpdateStatus = onUpdateWebBookingStatus,
                 onDelete = onDeleteWebBooking,
+                liveConfig = liveConfig,
                 prescriptionsState = prescriptionsState,
                 onUpdatePaymentStatus = onUpdateWebBookingPaymentStatus,
                 onUpdatePrescriptionStatus = onUpdatePrescriptionStatus,
@@ -267,7 +270,7 @@ fun BookingsScreen(
                                     onCancelClick = { pendingCancelBooking = booking },
                                     onShareSlip = {
                                         val slip = buildString {
-                                            appendLine("Sultanganj Labs - Blood Collection Slip")
+                                            appendLine("${liveConfig.brandName} - Blood Collection Slip")
                                             appendLine("Ref ID: ${booking.bookingCode}")
                                             appendLine("Patient: ${booking.patientName} (${booking.patientAge} yrs, ${booking.patientGender})")
                                             appendLine("Phone: ${booking.phone}")

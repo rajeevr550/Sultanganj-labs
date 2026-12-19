@@ -313,6 +313,63 @@ window.SULTANGANJ_CLOUD_SYNC = {
   getVersion: () => cloudConfigVersion,
 };
 
+function notifyOrdersUpdated() {
+  window.dispatchEvent(new CustomEvent('sultanganj-cloud-orders-updated', { detail: [...cachedOrders] }));
+}
+
+async function updateCloudBookingStatus(id, status) {
+  if (!db || !isAdminVerified || !id) throw new Error('Sign in required.');
+  const allowed = ['NEW', 'CONFIRMED', 'COLLECTED', 'REPORT_READY', 'CANCELLED'];
+  if (!allowed.includes(status)) throw new Error('Invalid status.');
+  await updateDoc(doc(db, 'web_bookings', id), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+  await refreshWebBookings();
+}
+
+async function updateCloudBookingPayment(id, paymentStatus) {
+  if (!db || !isAdminVerified || !id) throw new Error('Sign in required.');
+  const allowed = ['PENDING', 'CASH', 'UPI'];
+  if (!allowed.includes(paymentStatus)) throw new Error('Invalid payment status.');
+  await updateDoc(doc(db, 'web_bookings', id), {
+    paymentStatus,
+    updatedAt: serverTimestamp(),
+  });
+  await refreshWebBookings();
+}
+
+async function deleteCloudBooking(id) {
+  if (!db || !isAdminVerified || !id) throw new Error('Sign in required.');
+  await deleteDoc(doc(db, 'web_bookings', id));
+  await refreshWebBookings();
+}
+
+function prefillReportFormFromOrder(order) {
+  if (!order) return;
+  if ($('rptBookingDocId')) $('rptBookingDocId').value = order.id || '';
+  if ($('rptCustomId')) $('rptCustomId').value = order.reportId || order.reportKey || '';
+  if ($('rptBookingCode')) $('rptBookingCode').value = order.bookingCode || '';
+  if ($('rptPatientName')) $('rptPatientName').value = order.patientName || '';
+  if ($('rptPhone')) $('rptPhone').value = String(order.phone || '').replace(/\D/g, '').slice(0, 15);
+  if ($('rptTestsSummary')) $('rptTestsSummary').value = order.testsSummary || '';
+  if ($('rptNotes')) $('rptNotes').value = '';
+  const target = $('rptBookingCode');
+  if (target) {
+    setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+  }
+}
+
+window.SULTANGANJ_CLOUD_ORDERS = {
+  getOrders: () => [...cachedOrders],
+  refresh: () => refreshWebBookings(),
+  updateStatus: updateCloudBookingStatus,
+  updatePayment: updateCloudBookingPayment,
+  deleteOrder: deleteCloudBooking,
+  prefillReport: prefillReportFormFromOrder,
+  buildReportLink,
+};
+
 function arrayBufferToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
   let binary = '';
@@ -425,6 +482,7 @@ async function refreshWebBookings() {
     const snap = await getDocs(collection(db, 'web_bookings'));
     cachedOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     cachedOrders.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    notifyOrdersUpdated();
     if (cachedOrders.length === 0) {
       listEl.innerHTML = '<p class="muted">No website bookings yet.</p>';
       return;

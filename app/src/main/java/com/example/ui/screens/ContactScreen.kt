@@ -143,80 +143,90 @@ fun ContactScreen(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
-                        IconButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Sultanganj Helpline", liveConfig.phoneDisplay))
-                                onShowMessage("Helpline number copied!")
+                        if (liveConfig.enableCopyAddress) {
+                            IconButton(
+                                onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("Sultanganj Helpline", liveConfig.phoneDisplay))
+                                    onShowMessage("Helpline number copied!")
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ContentCopy,
+                                    contentDescription = "Copy helpline number"
+                                )
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.ContentCopy,
-                                contentDescription = "Copy helpline number"
-                            )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Button(
-                            onClick = {
-                                safeDialCentre(
-                                    context = context,
-                                    phoneUri = liveConfig.phoneUri,
-                                    phoneDisplay = liveConfig.phoneDisplay,
-                                    onError = onShowMessage
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("contact_call_button")
+                    if (liveConfig.enableCallButtons || liveConfig.enableWhatsappButtons || liveConfig.enableMapButtons) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Call")
-                        }
-                        FilledTonalButton(
-                            onClick = {
-                                safeOpenWhatsApp(
-                                    context = context,
-                                    message = "Namaste, mujhe Sultanganj blood collection centre se baat karni hai.",
-                                    whatsappNumber = liveConfig.whatsappNumber,
-                                    onError = onShowMessage
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("contact_whatsapp_button")
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("WhatsApp")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                safeOpenSultanganjMap(
-                                    context = context,
-                                    mapsUrl = liveConfig.mapsUrl,
-                                    onError = onShowMessage
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("contact_map_button")
-                        ) {
-                            Icon(Icons.Filled.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Map")
+                            if (liveConfig.enableCallButtons) {
+                                Button(
+                                    onClick = {
+                                        safeDialCentre(
+                                            context = context,
+                                            phoneUri = liveConfig.phoneUri,
+                                            phoneDisplay = liveConfig.phoneDisplay,
+                                            onError = onShowMessage
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("contact_call_button")
+                                ) {
+                                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Call")
+                                }
+                            }
+                            if (liveConfig.enableWhatsappButtons) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        safeOpenWhatsApp(
+                                            context = context,
+                                            message = "Namaste, mujhe Sultanganj blood collection centre se baat karni hai.",
+                                            whatsappNumber = liveConfig.whatsappNumber,
+                                            onError = onShowMessage
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("contact_whatsapp_button")
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("WhatsApp")
+                                }
+                            }
+                            if (liveConfig.enableMapButtons) {
+                                OutlinedButton(
+                                    onClick = {
+                                        safeOpenSultanganjMap(
+                                            context = context,
+                                            mapsUrl = liveConfig.mapsUrl,
+                                            onError = onShowMessage
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("contact_map_button")
+                                ) {
+                                    Icon(Icons.Filled.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Map")
+                                }
+                            }
                         }
                     }
                 }
@@ -224,13 +234,14 @@ fun ContactScreen(
         }
 
         // Request Callback / Inquiry Form
-        item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+        if (liveConfig.showCallbackForm) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.padding(16.dp)
@@ -330,6 +341,7 @@ fun ContactScreen(
                     }
                 }
             }
+        }
         }
 
         if (inquiriesState is UiState.Success && inquiriesState.data.isNotEmpty()) {

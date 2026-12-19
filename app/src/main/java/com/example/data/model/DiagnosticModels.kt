@@ -22,7 +22,8 @@ data class DiagnosticTest(
     val fastingRequired: Boolean,
     val parametersCount: Int,
     val description: String,
-    val isHealthPackage: Boolean = false
+    val isHealthPackage: Boolean = false,
+    val isPopular: Boolean = false
 )
 
 object SultanganjAreas {
@@ -140,7 +141,8 @@ object SultanganjDiagnosticCatalog {
             reportTime = "2–3 Hours",
             fastingRequired = false,
             parametersCount = 24,
-            description = "Evaluates hemoglobin, red/white blood cells, and platelet count for infection, anemia, and weakness."
+            description = "Evaluates hemoglobin, red/white blood cells, and platelet count for infection, anemia, and weakness.",
+            isPopular = true
         ),
         DiagnosticTest(
             id = "hemoglobin",
@@ -250,7 +252,8 @@ object SultanganjDiagnosticCatalog {
             reportTime = "Same Day",
             fastingRequired = false,
             parametersCount = 2,
-            description = "Gold-standard 90-day average blood glucose control test."
+            description = "Gold-standard 90-day average blood glucose control test.",
+            isPopular = true
         ),
         DiagnosticTest(
             id = "insulin_fasting",
@@ -276,7 +279,8 @@ object SultanganjDiagnosticCatalog {
             reportTime = "4 Hours",
             fastingRequired = false,
             parametersCount = 11,
-            description = "Includes Bilirubin Total/Direct/Indirect, SGOT, SGPT, ALP, Total Protein, Albumin & Globulin."
+            description = "Includes Bilirubin Total/Direct/Indirect, SGOT, SGPT, ALP, Total Protein, Albumin & Globulin.",
+            isPopular = true
         ),
         DiagnosticTest(
             id = "kft",
@@ -288,7 +292,8 @@ object SultanganjDiagnosticCatalog {
             reportTime = "4 Hours",
             fastingRequired = false,
             parametersCount = 10,
-            description = "Checks Blood Urea, Creatinine, Uric Acid, BUN, Sodium, Potassium, Chloride & Calcium."
+            description = "Checks Blood Urea, Creatinine, Uric Acid, BUN, Sodium, Potassium, Chloride & Calcium.",
+            isPopular = true
         ),
         DiagnosticTest(
             id = "creatinine",
@@ -350,7 +355,8 @@ object SultanganjDiagnosticCatalog {
             reportTime = "Same Day",
             fastingRequired = false,
             parametersCount = 3,
-            description = "Complete thyroid gland assessment including Total T3, Total T4, and TSH."
+            description = "Complete thyroid gland assessment including Total T3, Total T4, and TSH.",
+            isPopular = true
         ),
         DiagnosticTest(
             id = "tsh_ultra",
@@ -498,7 +504,8 @@ object SultanganjDiagnosticCatalog {
             reportTime = "4 Hours",
             fastingRequired = true,
             parametersCount = 8,
-            description = "Measures Total Cholesterol, HDL, LDL, VLDL, and Triglycerides for heart health."
+            description = "Measures Total Cholesterol, HDL, LDL, VLDL, and Triglycerides for heart health.",
+            isPopular = true
         ),
         DiagnosticTest(
             id = "troponin_i",

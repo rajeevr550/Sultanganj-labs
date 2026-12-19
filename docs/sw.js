@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sultanganj-labs-v4';
+const CACHE_NAME = 'sultanganj-labs-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',

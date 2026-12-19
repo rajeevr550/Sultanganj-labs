@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.DiagnosticTest
+import com.example.data.model.LiveSiteConfig
 import com.example.data.model.TestCategory
 import com.example.ui.viewmodel.CatalogUiState
 
@@ -53,7 +54,8 @@ fun TestsCatalogScreen(
     onToggleTest: (String) -> Unit,
     onInspectTest: (DiagnosticTest) -> Unit,
     onProceedToBook: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    liveConfig: LiveSiteConfig = LiveSiteConfig()
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Column(
@@ -154,7 +156,7 @@ fun TestsCatalogScreen(
                     start = 16.dp,
                     end = 16.dp,
                     top = 4.dp,
-                    bottom = if (catalogState.selectedTests.isNotEmpty()) 96.dp else 16.dp
+                    bottom = if (liveConfig.enableBooking && catalogState.selectedTests.isNotEmpty()) 96.dp else 16.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
@@ -164,6 +166,7 @@ fun TestsCatalogScreen(
                     DiagnosticTestCard(
                         test = test,
                         isSelected = isSelected,
+                        enableBooking = liveConfig.enableBooking,
                         onToggle = { onToggleTest(test.id) },
                         onInspect = { onInspectTest(test) }
                     )
@@ -171,7 +174,7 @@ fun TestsCatalogScreen(
             }
         }
 
-        if (catalogState.selectedTests.isNotEmpty()) {
+        if (liveConfig.enableBooking && catalogState.selectedTests.isNotEmpty()) {
             Surface(
                 tonalElevation = 6.dp,
                 shadowElevation = 8.dp,
@@ -191,12 +194,16 @@ fun TestsCatalogScreen(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        val feeSubtext = when {
+                            liveConfig.homeCollectionFee <= 0 -> "Free Home Sample Collection in Sultanganj"
+                            liveConfig.freePickupMinAmount > 0 && catalogState.totalAmountInr >= liveConfig.freePickupMinAmount ->
+                                "Free Home Sample Collection unlocked!"
+                            liveConfig.freePickupMinAmount > 0 ->
+                                "Add ₹${liveConfig.freePickupMinAmount - catalogState.totalAmountInr} more for free home pickup (else ₹${liveConfig.homeCollectionFee})"
+                            else -> "Home pickup fee ₹${liveConfig.homeCollectionFee} (Centre visit free)"
+                        }
                         Text(
-                            text = if (catalogState.totalAmountInr >= 299) {
-                                "Free Home Sample Collection in Sultanganj"
-                            } else {
-                                "Add ₹${299 - catalogState.totalAmountInr} more for free home pickup"
-                            },
+                            text = feeSubtext,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -221,6 +228,7 @@ fun TestsCatalogScreen(
 private fun DiagnosticTestCard(
     test: DiagnosticTest,
     isSelected: Boolean,
+    enableBooking: Boolean = true,
     onToggle: () -> Unit,
     onInspect: () -> Unit
 ) {
@@ -291,38 +299,40 @@ private fun DiagnosticTestCard(
                         TagBadge(text = "Fasting", highlighted = true)
                     }
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                if (isSelected) {
-                    Button(
-                        onClick = onToggle,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("toggle_test_${test.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Added")
-                    }
-                } else {
-                    OutlinedButton(
-                        onClick = onToggle,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("toggle_test_${test.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add")
+                if (enableBooking) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    if (isSelected) {
+                        Button(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("toggle_test_${test.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Added")
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("toggle_test_${test.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Add")
+                        }
                     }
                 }
             }
