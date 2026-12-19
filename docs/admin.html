@@ -13,7 +13,37 @@
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
-  <!-- Optional Local PIN Lock Screen -->
+  <!-- Mandatory Google Sign-In Admin Gate -->
+  <div class="auth-gate-overlay" id="authGateOverlay" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
+    <div class="auth-gate-card">
+      <img src="assets/logo.jpg" alt="Sultanganj Labs" class="pin-logo" />
+      <h1 id="authGateTitle">Super Admin Login</h1>
+      <p class="auth-gate-sub">Sign in with your authorized Lab Admin Google account (<code>rajeevr550@gmail.com</code>) to open the Sultanganj Labs Admin Panel.</p>
+
+      <div class="auth-gate-status" id="authGateStatus">
+        <span class="auth-spinner" aria-hidden="true"></span>
+        <span>Checking login session…</span>
+      </div>
+
+      <button class="auth-google-btn hidden" id="authGateSignInBtn" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>Sign in with Google</span>
+      </button>
+
+      <button class="btn btn-outline full-width hidden" id="authGateSignOutBtn" type="button">Sign Out &amp; Switch Account</button>
+
+      <p class="form-error hidden" id="authGateError"></p>
+      <p class="auth-gate-note">Firebase login is built in — no API key setup needed.</p>
+      <a class="btn-link" href="index.html">← Back to Website</a>
+    </div>
+  </div>
+
+  <!-- Optional Local PIN Lock Screen (triggers after Google Sign-In if enabled) -->
   <div class="pin-overlay hidden" id="pinOverlay" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
     <div class="pin-card">
       <img src="assets/logo.jpg" alt="Sultanganj Labs" class="pin-logo" />
@@ -28,7 +58,7 @@
     </div>
   </div>
 
-  <div class="admin-shell">
+  <div class="admin-shell hidden" id="adminShell">
     <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
 
     <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
@@ -81,6 +111,7 @@
       <div class="sidebar-footer">
         <a class="btn btn-outline full-width btn-sm" href="index.html" target="_blank" rel="noopener noreferrer">Open Live Site ↗</a>
         <button class="btn btn-primary full-width btn-sm" id="sidebarDownloadConfigBtn" type="button">Download site-config.js</button>
+        <button class="btn btn-outline full-width btn-sm" id="sidebarSignOutBtn" type="button">Sign Out</button>
       </div>
     </aside>
 
@@ -99,12 +130,13 @@
           <a class="btn btn-outline btn-sm" href="index.html">Preview Page</a>
           <button class="btn btn-primary btn-sm" id="topbarPublishLiveBtn" type="button">Publish Live</button>
           <button class="btn btn-outline btn-sm" id="topbarDownloadBtn" type="button">Export</button>
+          <button class="btn btn-outline btn-sm" id="topbarSignOutBtn" type="button">Sign Out</button>
         </div>
       </header>
 
       <div class="admin-content">
         <div class="notice-strip" id="cloudSyncStrip">
-          <strong>Live Server Sync:</strong> Sign in with your verified lab Google account (<button class="btn-link" type="button" data-go="reports"><strong>Open Lab Reports / Connect Firebase →</strong></button>) so <strong>every edit in this Admin Panel automatically updates sultanganjlab.online for all customers</strong> without re-uploading to GitHub.
+          <strong>Live Server Sync:</strong> Verified as <code>rajeevr550@gmail.com</code> — every edit in this Admin Panel updates <strong>sultanganjlab.online</strong> live for all customers automatically.
         </div>
 
         <!-- DASHBOARD -->
@@ -481,35 +513,13 @@
           <div class="card">
             <div class="card-head">
               <h2>Upload &amp; Deliver Patient Lab Reports</h2>
-              <span class="snav-pill" id="rptAuthBadge">Not Connected</span>
+              <span class="snav-pill" id="rptAuthBadge">Checking…</span>
             </div>
             <p class="muted">
-              Sign in with your verified lab Google account (<code>rajeevr550@gmail.com</code>) to upload PDF or photo reports. Customers automatically receive them inside <strong>sultanganjlab.online → Bookings</strong> and via your 1-tap WhatsApp link.
-              <em>(Tip: Uploading from the Sultanganj Labs Android app works directly with zero extra setup!)</em>
+              Connected with your verified lab Google account (<code>rajeevr550@gmail.com</code>). Upload PDF or photo reports — customers automatically receive them inside <strong>sultanganjlab.online → Bookings</strong> and via your 1-tap WhatsApp link.
             </p>
-
-            <div id="rptSetupCard" class="stack-form" style="margin-top:12px;">
-              <form id="rptFirebaseConfigForm" class="stack-form">
-                <div class="form-grid-2">
-                  <label class="field">
-                    <span>Firebase Web API Key (from Firebase Console → Project Settings)</span>
-                    <input type="password" id="rptApiKeyInput" placeholder="Paste Web API Key (saved only in this browser)" autocomplete="off" />
-                  </label>
-                  <label class="field">
-                    <span>Firebase Web App ID</span>
-                    <input type="text" id="rptAppIdInput" placeholder="e.g. 1:776414281407:web:..." autocomplete="off" />
-                  </label>
-                </div>
-                <div class="btn-row">
-                  <button class="btn btn-primary btn-sm" type="submit">Save &amp; Connect Firebase</button>
-                  <button class="btn btn-outline btn-sm hidden" id="rptClearConfigBtn" type="button">Reset Config</button>
-                </div>
-              </form>
-            </div>
-
-            <div id="rptAuthActions" class="btn-row hidden" style="margin-top:12px;">
-              <button class="btn btn-primary btn-sm" id="rptGoogleSignInBtn" type="button">Sign in with Google (Lab Admin)</button>
-              <button class="btn btn-outline btn-sm hidden" id="rptSignOutBtn" type="button">Sign Out</button>
+            <div id="rptAuthActions" class="btn-row" style="margin-top:12px;">
+              <button class="btn btn-outline btn-sm" id="rptSignOutBtn" type="button">Sign Out</button>
               <span id="rptUserEmail" class="muted" style="align-self:center;"></span>
             </div>
             <p class="form-error hidden" id="rptAuthError" style="margin-top:8px;"></p>

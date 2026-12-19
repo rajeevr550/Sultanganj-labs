@@ -88,8 +88,7 @@
     const statusEl = document.getElementById('saveStatus');
     if (!sync || !sync.isReady()) {
       if (immediate) {
-        switchPanel('reports');
-        showToast('Sign in with Google to publish changes live to server.');
+        showToast('Please sign in with Google to publish live.');
       }
       return;
     }
@@ -117,7 +116,7 @@
       const liveReady = Boolean(window.SULTANGANJ_CLOUD_SYNC?.isReady());
       el.textContent = liveReady
         ? 'Saving & syncing live to server…'
-        : `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Connect Google Sync to go live`;
+        : `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Sign in required for live sync`;
       updateCounts();
       showToast(message);
       if (liveReady) scheduleCloudPublish(false);
@@ -1197,6 +1196,7 @@
       }
       const statusEl = document.getElementById('saveStatus');
       if (statusEl) statusEl.textContent = 'Connected to live server ✓';
+      checkPinLock();
     });
 
     window.addEventListener('sultanganj-cloud-config-loaded', (ev) => {
@@ -1317,6 +1317,5 @@
   // Init
   updateCounts();
   renderDashboard();
-  checkPinLock();
   bindEvents();
 })();

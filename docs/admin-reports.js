@@ -1,9 +1,13 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {
+  browserLocalPersistence,
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
+  setPersistence,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {
@@ -22,7 +26,13 @@ const PROJECT_ID = 'gen-lang-client-0835277685';
 const DATABASE_ID = 'ai-studio-android-sultanga-4964c214-72ea-41d1-a7a3-866e4a3721a4';
 const AUTH_DOMAIN = `${PROJECT_ID}.firebaseapp.com`;
 const ADMIN_EMAIL = 'rajeevr550@gmail.com';
-const STORAGE_FB_CFG_KEY = 'sultanganj_labs_web_fb_cfg_v1';
+const BUILTIN_FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyBauNY3T6YVOMLyYJt-FXIp0TT8tykT8g0',
+  authDomain: AUTH_DOMAIN,
+  projectId: PROJECT_ID,
+  storageBucket: `${PROJECT_ID}.firebasestorage.app`,
+  appId: '1:776414281407:web:1cc10c270e3ea7ac71100a',
+};
 const MAX_PDF_BYTES = 600 * 1024;
 const MAX_IMG_BYTES = 450 * 1024;
 const MAX_FILES_PER_REPORT = 20;
@@ -31,6 +41,7 @@ let auth = null;
 let db = null;
 let isAdminVerified = false;
 let cloudConfigVersion = 0;
+let pendingGateError = '';
 let cachedOrders = [];
 let cachedReports = [];
 let cachedPrescriptions = [];
@@ -86,6 +97,18 @@ function buildWhatsappUrl(phone, text) {
   return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
 }
 
+function setGateError(msg) {
+  const el = $('authGateError');
+  if (!el) return;
+  if (!msg) {
+    el.classList.add('hidden');
+    el.textContent = '';
+  } else {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+}
+
 function setAuthError(msg) {
   const el = $('rptAuthError');
   if (!el) return;
@@ -98,36 +121,53 @@ function setAuthError(msg) {
   }
 }
 
-function loadSavedCfg() {
-  try {
-    const raw = localStorage.getItem(STORAGE_FB_CFG_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+function showAuthGate({ checking = false, showSignIn = false, showSignOut = false, error = '' } = {}) {
+  const gate = $('authGateOverlay');
+  const shell = $('adminShell');
+  const statusEl = $('authGateStatus');
+  const signInBtn = $('authGateSignInBtn');
+  const signOutBtn = $('authGateSignOutBtn');
+  if (gate) gate.classList.remove('hidden');
+  if (shell) shell.classList.add('hidden');
+  if (statusEl) statusEl.classList.toggle('hidden', !checking);
+  if (signInBtn) {
+    signInBtn.classList.toggle('hidden', !showSignIn);
+    signInBtn.disabled = false;
   }
+  if (signOutBtn) signOutBtn.classList.toggle('hidden', !showSignOut);
+  setGateError(error);
 }
 
-function initFirebaseFromCfg(cfg) {
-  if (!cfg || !cfg.apiKey || !cfg.appId) return false;
+function hideAuthGate() {
+  const gate = $('authGateOverlay');
+  const shell = $('adminShell');
+  if (gate) gate.classList.add('hidden');
+  if (shell) shell.classList.remove('hidden');
+  setGateError('');
+}
+
+async function initBuiltinFirebase() {
   try {
-    const app = initializeApp(
-      {
-        apiKey: cfg.apiKey,
-        authDomain: AUTH_DOMAIN,
-        projectId: PROJECT_ID,
-        appId: cfg.appId,
-      },
-      'sultanganj-admin-reports'
-    );
+    const app = initializeApp(BUILTIN_FIREBASE_CONFIG, 'sultanganj-admin-reports');
     auth = getAuth(app);
     db = getFirestore(app, DATABASE_ID);
-    $('rptAuthActions').classList.remove('hidden');
-    $('rptClearConfigBtn').classList.remove('hidden');
-    $('rptAuthBadge').textContent = 'Sign In Required';
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+    } catch {
+      // Fallback to default persistence if restricted by browser privacy mode
+    }
+    try {
+      await getRedirectResult(auth);
+    } catch (err) {
+      pendingGateError = `Google Sign-In failed: ${err.message || err}`;
+      setGateError(pendingGateError);
+    }
     onAuthStateChanged(auth, handleAuthChange);
     return true;
   } catch (err) {
-    setAuthError(`Firebase init failed: ${err.message || err}`);
+    const msg = `Could not initialize Firebase Login: ${err.message || err}`;
+    showAuthGate({ checking: false, showSignIn: false, showSignOut: false, error: msg });
+    setAuthError(msg);
     return false;
   }
 }
@@ -136,31 +176,84 @@ async function handleAuthChange(user) {
   setAuthError('');
   if (!user) {
     isAdminVerified = false;
-    $('rptAuthBadge').textContent = 'Signed Out';
-    $('rptGoogleSignInBtn').classList.remove('hidden');
-    $('rptSignOutBtn').classList.add('hidden');
-    $('rptUserEmail').textContent = '';
-    $('rptWorkspace').classList.add('hidden');
+    cachedOrders = [];
+    cachedReports = [];
+    cachedPrescriptions = [];
+    if ($('rptAuthBadge')) $('rptAuthBadge').textContent = 'Signed Out';
+    if ($('rptUserEmail')) $('rptUserEmail').textContent = '';
+    if ($('rptWorkspace')) $('rptWorkspace').classList.add('hidden');
+    const err = pendingGateError;
+    pendingGateError = '';
+    showAuthGate({ checking: false, showSignIn: true, showSignOut: false, error: err });
     return;
   }
+  pendingGateError = '';
   const email = (user.email || '').toLowerCase();
-  $('rptGoogleSignInBtn').classList.add('hidden');
-  $('rptSignOutBtn').classList.remove('hidden');
-  $('rptUserEmail').textContent = email;
+  if ($('rptUserEmail')) $('rptUserEmail').textContent = email;
 
   if (!user.emailVerified || email !== ADMIN_EMAIL) {
     isAdminVerified = false;
-    $('rptAuthBadge').textContent = 'Unauthorized';
-    $('rptWorkspace').classList.add('hidden');
-    setAuthError(`Only verified ${ADMIN_EMAIL} can upload reports or update live site settings.`);
+    cachedOrders = [];
+    cachedReports = [];
+    cachedPrescriptions = [];
+    if ($('rptAuthBadge')) $('rptAuthBadge').textContent = 'Unauthorized';
+    if ($('rptWorkspace')) $('rptWorkspace').classList.add('hidden');
+    showAuthGate({
+      checking: false,
+      showSignIn: false,
+      showSignOut: true,
+      error: `Access denied for ${email || 'this account'}. Please sign in with verified ${ADMIN_EMAIL}.`,
+    });
     return;
   }
 
   isAdminVerified = true;
-  $('rptAuthBadge').textContent = 'Admin Connected';
-  $('rptWorkspace').classList.remove('hidden');
+  if ($('rptAuthBadge')) $('rptAuthBadge').textContent = 'Admin Connected';
+  if ($('rptWorkspace')) $('rptWorkspace').classList.remove('hidden');
+  hideAuthGate();
   window.dispatchEvent(new CustomEvent('sultanganj-cloud-ready'));
   await Promise.all([fetchCloudSiteConfig(), refreshWebBookings(), refreshUploadedReports(), refreshPrescriptions()]);
+}
+
+async function performGoogleSignIn() {
+  if (!auth) return;
+  const signInBtn = $('authGateSignInBtn');
+  setGateError('');
+  if (signInBtn) signInBtn.disabled = true;
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    const code = err?.code || '';
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithRedirect(auth, provider);
+        return;
+      } catch (redirErr) {
+        setGateError(`Google Sign-In failed: ${redirErr.message || redirErr}`);
+      }
+    } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      setGateError('Sign-in popup was closed. Tap "Sign in with Google" to try again.');
+    } else {
+      setGateError(
+        `Google Sign-In failed: ${err.message || err}. Make sure sultanganjlab.online is added in Firebase Console → Authentication → Settings → Authorized domains.`
+      );
+    }
+  } finally {
+    if (signInBtn) signInBtn.disabled = false;
+  }
+}
+
+async function performSignOut() {
+  if (!auth) return;
+  try {
+    await signOut(auth);
+  } catch (err) {
+    setGateError(`Could not sign out: ${err.message || err}`);
+  }
 }
 
 async function fetchCloudSiteConfig() {
@@ -457,44 +550,15 @@ async function refreshUploadedReports() {
 }
 
 function bindReportEvents() {
-  const saved = loadSavedCfg();
-  if (saved) {
-    $('rptApiKeyInput').value = saved.apiKey || '';
-    $('rptAppIdInput').value = saved.appId || '';
-    initFirebaseFromCfg(saved);
-  }
+  const gateSignInBtn = $('authGateSignInBtn');
+  if (gateSignInBtn) gateSignInBtn.addEventListener('click', performGoogleSignIn);
 
-  $('rptFirebaseConfigForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const apiKey = $('rptApiKeyInput').value.trim();
-    const appId = $('rptAppIdInput').value.trim();
-    if (!apiKey || !appId) {
-      setAuthError('Enter both Firebase Web API Key and Web App ID.');
-      return;
-    }
-    const cfg = { apiKey, appId };
-    localStorage.setItem(STORAGE_FB_CFG_KEY, JSON.stringify(cfg));
-    window.location.reload();
+  ['authGateSignOutBtn', 'topbarSignOutBtn', 'sidebarSignOutBtn', 'rptSignOutBtn'].forEach((id) => {
+    const btn = $(id);
+    if (btn) btn.addEventListener('click', performSignOut);
   });
 
-  $('rptClearConfigBtn').addEventListener('click', () => {
-    localStorage.removeItem(STORAGE_FB_CFG_KEY);
-    window.location.reload();
-  });
-
-  $('rptGoogleSignInBtn').addEventListener('click', async () => {
-    setAuthError('');
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (err) {
-      setAuthError(
-        `Google Sign-In failed: ${err.message || err}. Make sure sultanganjlab.online is added in Firebase Console → Authentication → Settings → Authorized domains.`
-      );
-    }
-  });
-
-  $('rptSignOutBtn').addEventListener('click', () => signOut(auth));
+  initBuiltinFirebase();
   $('rptRefreshOrdersBtn').addEventListener('click', refreshWebBookings);
   $('rptRefreshReportsBtn').addEventListener('click', refreshUploadedReports);
   const rxRefreshBtn = $('rptRefreshRxBtn');
