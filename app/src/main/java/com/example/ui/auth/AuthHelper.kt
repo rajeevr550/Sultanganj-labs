@@ -3,7 +3,10 @@ package com.example.ui.auth
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
+import java.security.MessageDigest
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -78,8 +81,34 @@ private fun looksLikeConfigError(message: String?): Boolean {
         "mismatch" in m
 }
 
-private fun formatSignInError(e: Exception): String {
+private fun getApkSigningSha1(context: Context): String? {
+    return try {
+        val pm = context.packageManager
+        val sigBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            val signingInfo = info.signingInfo ?: return null
+            val sigs = if (signingInfo.hasMultipleSigners()) {
+                signingInfo.apkContentsSigners
+            } else {
+                signingInfo.signingCertificateHistory
+            }
+            sigs?.firstOrNull()?.toByteArray()
+        } else {
+            @Suppress("DEPRECATION")
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+            @Suppress("DEPRECATION")
+            info.signatures?.firstOrNull()?.toByteArray()
+        } ?: return null
+        val digest = MessageDigest.getInstance("SHA-1").digest(sigBytes)
+        digest.joinToString(":") { "%02X".format(it) }
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun formatSignInError(context: Context, e: Exception): String {
     val raw = e.localizedMessage?.trim().orEmpty()
+    val shaHint = getApkSigningSha1(context)?.let { "\nAPK SHA-1: $it" }.orEmpty()
     return when (e) {
         is NoCredentialException ->
             "Is device me koi Google account available nahi hai. Settings me Google account add karke dubara try karein. [NoCredential]"
@@ -91,7 +120,7 @@ private fun formatSignInError(e: Exception): String {
             "Sign-In beech me ruk gaya. Please dubara tap karein. [Interrupted]"
         is GetCredentialUnknownException -> {
             if (looksLikeConfigError(raw)) {
-                "Google Sign-In config/SHA-1 mismatch hai. ($raw) [ConfigError]"
+                "Google Sign-In config/SHA-1 mismatch hai. ($raw) [ConfigError]$shaHint"
             } else {
                 "Google Sign-In fail hua: ${raw.ifBlank { "Unknown error" }} [Unknown]"
             }
@@ -183,7 +212,8 @@ fun onGoogleSignInClicked(
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             if (looksLikeConfigError(e.message)) {
-                onAuthError("Google Sign-In config/SHA-1 error: ${e.message} [ConfigCancel]")
+                val shaHint = getApkSigningSha1(context)?.let { "\nAPK SHA-1: $it" }.orEmpty()
+                onAuthError("Google Sign-In config/SHA-1 error: ${e.message} [ConfigCancel]$shaHint")
             } else {
                 onAuthCancelled()
             }
@@ -191,7 +221,7 @@ fun onGoogleSignInClicked(
             throw e
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(formatSignInError(e))
+            onAuthError(formatSignInError(context, e))
         }
     }
 }
