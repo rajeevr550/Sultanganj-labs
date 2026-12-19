@@ -103,6 +103,20 @@
       noFastingBadge: 'No Fasting',
       fastingNoteReq: '8–10 hours overnight fasting required (plain water allowed).',
       fastingNoteNone: 'No fasting required. Sample can be collected any time during lab hours.',
+      faqTitle: 'Frequently Asked Questions',
+      faqSub: 'Quick answers about home collection, fasting & reports',
+      faqQ1: 'Is home blood sample collection free in Sultanganj?',
+      faqA1: 'Yes, home sample collection is free across Sultanganj town wards (Pin 813213) starting from 8:00 AM daily.',
+      faqQ2: 'How many hours of fasting is required?',
+      faqA2: 'Fasting Sugar, Lipid Profile, and full-body packages need 8–12 hours of overnight fasting. Plain drinking water is allowed. CBC, Dengue, Typhoid, and HbA1c need no fasting.',
+      faqQ3: 'How quickly will I get my digital report?',
+      faqA3: 'Most routine tests (CBC, Sugar, LFT, KFT, Urine, Thyroid) are ready the same day. You receive your report link on WhatsApp and inside Bookings.',
+      faqQ4: 'How can I download my lab report online?',
+      faqA4: 'Go to Bookings → Check Lab Report Online, enter your Booking ID and registered 10-digit mobile number, and tap View / Download Report.',
+      faqQ5: 'What payment options are accepted?',
+      faqA5: 'You can pay by Cash or UPI (PhonePe, Google Pay, Paytm) during home sample pickup or at the lab centre. You also get a printed/PDF bill receipt.',
+      faqQ6: "I have a doctor's prescription (parchi). How do I book?",
+      faqA6: 'Tap "Upload Parchi" on Home to submit a photo of your prescription directly, or send it on WhatsApp — our team will confirm your tests and pickup time quickly.',
     },
     hi: {
       toggleBtn: 'EN',
@@ -199,6 +213,20 @@
       noFastingBadge: 'खाकर भी',
       fastingNoteReq: 'रात भर 8–10 घंटे खाली पेट रहना ज़रूरी है (सादा पानी पी सकते हैं)।',
       fastingNoteNone: 'खाली पेट रहने की ज़रूरत नहीं है। कभी भी सैंपल दे सकते हैं।',
+      faqTitle: 'अक्सर पूछे जाने वाले सवाल (FAQ)',
+      faqSub: 'होम कलेक्शन, खाली पेट जांच और रिपोर्ट से जुड़ी जानकारी',
+      faqQ1: 'क्या सुल्तानगंज में घर से सैंपल कलेक्शन फ्री है?',
+      faqA1: 'जी हाँ, सुल्तानगंज टाउन (पिन 813213) में रोज़ सुबह 8:00 बजे से होम ब्लड सैंपल कलेक्शन बिल्कुल फ्री है।',
+      faqQ2: 'जांच के लिए कितने घंटे खाली पेट रहना ज़रूरी है?',
+      faqA2: 'फास्टिंग शुगर, लिपिड प्रोफाइल और फुल बॉडी पैकेज के लिए रात भर 8–12 घंटे खाली पेट रहना चाहिए (सादा पानी पी सकते हैं)। CBC, डेंगू, टाइफाइड और HbA1c के लिए खाली पेट ज़रूरी नहीं।',
+      faqQ3: 'डिजिटल रिपोर्ट कितनी देर में मिल जाती है?',
+      faqA3: 'ज़्यादातर रूटीन जांच (CBC, शुगर, LFT, KFT, यूरिन, थायरॉइड) की रिपोर्ट उसी दिन WhatsApp और वेबसाइट के Bookings सेक्शन में मिल जाती है।',
+      faqQ4: 'मैं अपनी रिपोर्ट ऑनलाइन कैसे डाउनलोड करूँ?',
+      faqA4: 'वेबसाइट के Bookings टैब में जाएँ, अपनी Booking ID और रजिस्टर्ड 10 अंकों का मोबाइल नंबर डालकर View / Download Report पर क्लिक करें।',
+      faqQ5: 'पेमेंट कैसे कर सकते हैं?',
+      faqA5: 'सैंपल कलेक्शन के समय या लैब सेंटर पर Cash या UPI (PhonePe, Google Pay, Paytm) दोनों से पेमेंट कर सकते हैं। पक्का बिल PDF भी मिलता है।',
+      faqQ6: 'मेरे पास डॉक्टर की पर्ची है, बुकिंग कैसे करूँ?',
+      faqA6: 'Home पेज पर "Upload Parchi" दबाकर पर्ची की फोटो सीधे अपलोड करें या WhatsApp पर भेज दें — हमारी टीम तुरंत जांच और पिकअप टाइम कन्फर्म करेगी।',
     },
   };
 
@@ -1046,12 +1074,17 @@
       .join('');
     const total = Number(booking.total) || 0;
     const payStatus = booking.paymentStatus || 'PENDING';
+    const logoUrl = config.branding?.logoUrl || 'assets/logo.jpg';
+    const hoursText = config.centre?.hours || 'Daily 8:00 AM – 8:00 PM';
     contentEl.innerHTML = `
       <div class="invoice-head">
-        <div>
-          <h3>${escapeHtml(brandName)}</h3>
-          <p class="small-muted">${escapeHtml(config.centre.address || '')}</p>
-          <p class="small-muted">Phone: ${escapeHtml(config.centre.phoneDisplay || '')}</p>
+        <div class="invoice-brand-row">
+          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" class="invoice-logo" />
+          <div>
+            <h3>${escapeHtml(brandName)}</h3>
+            <p class="small-muted">${escapeHtml(config.centre.address || '')}</p>
+            <p class="small-muted">Phone: ${escapeHtml(config.centre.phoneDisplay || '')} · ${escapeHtml(hoursText)}</p>
+          </div>
         </div>
         <div class="invoice-meta">
           <strong>BOOKING RECEIPT</strong>
@@ -1077,7 +1110,16 @@
           <tr><td colspan="2" style="text-align:right;"><strong>Total</strong></td><td style="text-align:right;"><strong>₹${total}</strong></td></tr>
         </tfoot>
       </table>
-      <p class="invoice-foot">Thank you for choosing ${escapeHtml(brandName)}. Keep this receipt &amp; Booking ID (${escapeHtml(booking.id)}) handy to download your lab report online at sultanganjlab.online.</p>
+      <div class="invoice-bottom">
+        <p class="invoice-foot">Thank you for choosing ${escapeHtml(brandName)}. Keep this receipt &amp; Booking ID (${escapeHtml(booking.id)}) handy to download your lab report online at <strong>sultanganjlab.online</strong>.</p>
+        <div class="invoice-sign-box">
+          <div class="invoice-stamp">
+            <span>VERIFIED</span>
+            <span>${escapeHtml(brandName)} · 813213</span>
+          </div>
+          <div class="invoice-sign-line">Authorized Signatory</div>
+        </div>
+      </div>
     `;
     openModal('billReceiptModal');
   }

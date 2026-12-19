@@ -33,6 +33,7 @@ html, body {
   background: var(--bg);
   color: var(--ink);
   line-height: 1.5;
+  overflow-x: clip;
 }
 
 h1, h2, h3 {
@@ -804,23 +805,39 @@ code {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  overflow-y: auto;
+  padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
 }
 
 .modal-sheet {
   width: 100%;
   max-width: 600px;
-  max-height: 92vh;
+  max-height: 90vh;
+  max-height: calc(100dvh - 24px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--surface);
   border-radius: 20px;
-  padding: 20px;
+  padding: 0 20px 20px;
   box-shadow: var(--shadow-md);
 }
 .modal-sheet.modal-sm { max-width: 420px; }
-.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.modal-close { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--outline); background: #fff; cursor: pointer; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--outline);
+}
+.modal-close { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--outline); background: #fff; cursor: pointer; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 
 /* Toast */
 .toast {
@@ -895,12 +912,20 @@ code {
 .invoice-table th { background: #eef8f9; color: var(--teal-dark); font-weight: 700; }
 .invoice-table tfoot td { border-top: 2px solid var(--teal); border-bottom: 0; font-size: 0.96rem; }
 .invoice-foot { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.invoice-brand-row { display: flex; align-items: center; gap: 10px; }
+.invoice-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; border: 1.5px solid var(--teal-soft); flex: 0 0 auto; }
+.invoice-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; border-top: 1px dashed var(--outline); padding-top: 12px; flex-wrap: wrap; }
+.invoice-bottom .invoice-foot { flex: 1 1 200px; }
+.invoice-sign-box { text-align: center; min-width: 145px; flex: 0 0 auto; }
+.invoice-stamp { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 12px; border: 2px dashed var(--teal); border-radius: 10px; color: var(--teal-dark); background: var(--teal-tint); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.invoice-sign-line { font-size: 0.72rem; color: var(--muted); border-top: 1px solid var(--outline); padding-top: 3px; }
 
 @media print {
   body * { visibility: hidden !important; }
   #adminBillModal, #adminBillModal #adminInvoiceContent, #adminBillModal #adminInvoiceContent * { visibility: visible !important; }
-  #adminBillModal { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
-  #adminBillModal .modal-sheet { box-shadow: none !important; max-width: 100% !important; max-height: none !important; padding: 0 !important; }
+  #adminBillModal { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; overflow: visible !important; }
+  #adminBillModal .modal-sheet { box-shadow: none !important; max-width: 100% !important; max-height: none !important; padding: 0 !important; overflow: visible !important; }
+  #adminBillModal .invoice-sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .no-print { display: none !important; }
 }
 

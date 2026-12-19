@@ -62,24 +62,38 @@ object InvoicePdfHelper {
                 color = Color.rgb(238, 248, 249)
             }
 
-            var y = 58f
-            canvas.drawText("Sultanganj Labs", 44f, y, titlePaint)
+            // Top official letterhead accent bar
+            val accentBarPaint = Paint().apply { color = teal }
+            canvas.drawRect(0f, 0f, 595f, 12f, accentBarPaint)
+
+            var y = 60f
+            // Circular SL logo monogram badge
+            canvas.drawCircle(64f, y - 8f, 20f, accentBarPaint)
+            val monoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = 15f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textAlign = Paint.Align.CENTER
+            }
+            canvas.drawText("SL", 64f, y - 3f, monoPaint)
+
+            canvas.drawText("Sultanganj Labs", 94f, y - 8f, titlePaint)
             val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = ink
                 textSize = 13f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 textAlign = Paint.Align.RIGHT
             }
-            canvas.drawText("LAB BILL / RECEIPT", 551f, y - 6f, badgePaint)
+            canvas.drawText("LAB BILL / RECEIPT", 551f, y - 10f, badgePaint)
             subPaint.textAlign = Paint.Align.RIGHT
-            canvas.drawText("Booking ID: ${order.bookingCode}", 551f, y + 12f, subPaint)
-            canvas.drawText("Payment: ${order.paymentStatus.ifBlank { "PENDING" }}", 551f, y + 27f, subPaint)
+            canvas.drawText("Booking ID: ${order.bookingCode}", 551f, y + 8f, subPaint)
+            canvas.drawText("Payment: ${order.paymentStatus.ifBlank { "PENDING" }}", 551f, y + 23f, subPaint)
             subPaint.textAlign = Paint.Align.LEFT
 
-            y += 18f
-            canvas.drawText("Station Road, Near Referral Hospital Gate, Sultanganj, Bhagalpur - 813213", 44f, y, subPaint)
-            y += 16f
-            canvas.drawText("Website: https://sultanganjlab.online", 44f, y, subPaint)
+            y += 10f
+            canvas.drawText("Station Road, Near Referral Hospital Gate, Sultanganj - 813213", 94f, y, subPaint)
+            y += 15f
+            canvas.drawText("Hours: Daily 8:00 AM - 8:00 PM  |  sultanganjlab.online", 94f, y, subPaint)
 
             y += 22f
             linePaint.color = teal
@@ -138,13 +152,41 @@ object InvoicePdfHelper {
 
             y += 48f
             canvas.drawText(
-                "Download your digital report online at sultanganjlab.online using Booking ID (${order.bookingCode}) & registered mobile.",
+                "Download your digital report online at sultanganjlab.online using Booking ID (${order.bookingCode}) & mobile.",
                 44f,
                 y,
                 subPaint
             )
             y += 16f
             canvas.drawText("Thank you for trusting Sultanganj Labs.", 44f, y, subPaint)
+
+            // Official Verified Stamp & Authorized Signatory block
+            val stampTop = y + 36f
+            val stampBg = Paint().apply { color = Color.rgb(238, 248, 249) }
+            val stampBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = teal
+                style = Paint.Style.STROKE
+                strokeWidth = 1.6f
+                pathEffect = android.graphics.DashPathEffect(floatArrayOf(5f, 4f), 0f)
+            }
+            canvas.drawRoundRect(390f, stampTop, 551f, stampTop + 44f, 8f, 8f, stampBg)
+            canvas.drawRoundRect(390f, stampTop, 551f, stampTop + 44f, 8f, 8f, stampBorder)
+            val stampText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = teal
+                textSize = 10.5f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textAlign = Paint.Align.CENTER
+            }
+            canvas.drawText("VERIFIED", 470.5f, stampTop + 18f, stampText)
+            stampText.textSize = 9.5f
+            canvas.drawText("SULTANGANJ LABS • 813213", 470.5f, stampTop + 34f, stampText)
+            canvas.drawLine(390f, stampTop + 56f, 551f, stampTop + 56f, linePaint)
+            subPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText("Authorized Signatory", 470.5f, stampTop + 70f, subPaint)
+            subPaint.textAlign = Paint.Align.LEFT
+
+            // Bottom subtle footer bar
+            canvas.drawRect(0f, 830f, 595f, 842f, accentBarPaint)
 
             doc.finishPage(page)
             FileOutputStream(pdfFile).use { doc.writeTo(it) }

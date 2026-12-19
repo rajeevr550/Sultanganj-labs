@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0A6C74" id="metaThemeColor" />
   <meta name="description" content="Sultanganj Labs - Easy home blood sample collection and complete diagnostic tests in Sultanganj, Bhagalpur, Bihar (Pin 813213)." />
   <meta name="keywords" content="Sultanganj Labs, blood test Sultanganj, home blood sample collection Sultanganj, pathology lab 813213, diagnostic centre Bhagalpur Bihar, CBC thyroid sugar test Sultanganj" />
@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261220b" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -48,6 +48,46 @@
       "name": "Sultanganj, Bhagalpur"
     },
     "openingHours": "Mo-Su 08:00-20:00"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is home blood sample collection free in Sultanganj?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, home sample collection is free across Sultanganj town wards (Pin 813213) starting from 8:00 AM daily."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How many hours of fasting is required for blood sugar or lipid tests?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Fasting Sugar, Lipid Profile, and Thyroid tests usually need 8 to 12 hours of overnight fasting. Plain drinking water is allowed."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How quickly will I receive my lab report?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Most routine blood tests like CBC, Sugar, LFT, KFT, and Thyroid reports are delivered the same day online and via WhatsApp."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can I download my digital report online?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Open the Bookings tab on sultanganjlab.online and enter your Booking ID and registered 10-digit mobile number to view or download your report."
+        }
+      }
+    ]
   }
   </script>
 </head>
@@ -309,6 +349,42 @@
           </div>
           <div class="cards-grid" id="homeReviewsGrid"></div>
         </div>
+
+        <!-- Frequently Asked Questions (Bilingual EN/HI) -->
+        <section class="faq-section" id="sectionFaq" aria-labelledby="faqHeading">
+          <div class="section-header">
+            <div>
+              <h2 id="faqHeading" data-i18n="faqTitle">Frequently Asked Questions</h2>
+              <p class="section-sub" data-i18n="faqSub">Quick answers about home collection, fasting &amp; reports</p>
+            </div>
+          </div>
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary data-i18n="faqQ1">Is home blood sample collection free in Sultanganj?</summary>
+              <p data-i18n="faqA1">Yes, home sample collection is free across Sultanganj town wards (Pin 813213) starting from 8:00 AM daily.</p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faqQ2">How many hours of fasting is required?</summary>
+              <p data-i18n="faqA2">Fasting Sugar, Lipid Profile, and full-body packages need 8–12 hours of overnight fasting. Plain drinking water is allowed. CBC, Dengue, Typhoid, and HbA1c need no fasting.</p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faqQ3">How quickly will I get my digital report?</summary>
+              <p data-i18n="faqA3">Most routine tests (CBC, Sugar, LFT, KFT, Urine, Thyroid) are ready the same day. You receive your report link on WhatsApp and inside Bookings.</p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faqQ4">How can I download my lab report online?</summary>
+              <p data-i18n="faqA4">Go to Bookings → Check Lab Report Online, enter your Booking ID and registered 10-digit mobile number, and tap View / Download Report.</p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faqQ5">What payment options are accepted?</summary>
+              <p data-i18n="faqA5">You can pay by Cash or UPI (PhonePe, Google Pay, Paytm) during home sample pickup or at the lab centre. You also get a printed/PDF bill receipt.</p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faqQ6">I have a doctor's prescription (parchi). How do I book?</summary>
+              <p data-i18n="faqA6">Tap "Upload Parchi" on Home to submit a photo of your prescription directly, or send it on WhatsApp — our team will confirm your tests and pickup time quickly.</p>
+            </details>
+          </div>
+        </section>
 
         <div class="apk-banner" id="apkBanner">
           <div>
@@ -755,7 +831,7 @@
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="site-config.js"></script>
-  <script src="app.js"></script>
+  <script src="site-config.js?v=20261220b"></script>
+  <script src="app.js?v=20261220b"></script>
 </body>
 </html>

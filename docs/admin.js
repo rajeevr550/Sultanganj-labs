@@ -549,12 +549,17 @@
       rowsHtml = `<tr><td>1</td><td>${escapeHtml(order.testsSummary || 'Diagnostic Tests')}</td><td style="text-align:right;">₹${total}</td></tr>`;
     }
 
+    const logoUrl = config.branding?.logoUrl || 'assets/logo.jpg';
+    const hoursText = config.centre?.hours || 'Daily 8:00 AM – 8:00 PM';
     el.innerHTML = `
       <div class="invoice-head">
-        <div>
-          <h3>${escapeHtml(brandName)}</h3>
-          <p class="muted" style="margin:2px 0;">${escapeHtml(config.centre?.address || '')}</p>
-          <p class="muted" style="margin:0;">Phone: ${escapeHtml(config.centre?.phoneDisplay || '')}</p>
+        <div class="invoice-brand-row">
+          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" class="invoice-logo" />
+          <div>
+            <h3>${escapeHtml(brandName)}</h3>
+            <p class="muted" style="margin:2px 0;">${escapeHtml(config.centre?.address || '')}</p>
+            <p class="muted" style="margin:0;">Phone: ${escapeHtml(config.centre?.phoneDisplay || '')} · ${escapeHtml(hoursText)}</p>
+          </div>
         </div>
         <div class="invoice-meta">
           <strong>LAB BILL / RECEIPT</strong>
@@ -576,7 +581,16 @@
         <tbody>${rowsHtml}</tbody>
         <tfoot><tr><td colspan="2" style="text-align:right;"><strong>Total</strong></td><td style="text-align:right;"><strong>₹${total}</strong></td></tr></tfoot>
       </table>
-      <p class="invoice-foot">Download reports online at <strong>sultanganjlab.online</strong> using Booking ID <strong>${escapeHtml(bookingId)}</strong> &amp; registered mobile number.</p>
+      <div class="invoice-bottom">
+        <p class="invoice-foot">Download reports online at <strong>sultanganjlab.online</strong> using Booking ID <strong>${escapeHtml(bookingId)}</strong> &amp; registered mobile number.</p>
+        <div class="invoice-sign-box">
+          <div class="invoice-stamp">
+            <span>VERIFIED</span>
+            <span>${escapeHtml(brandName)} · 813213</span>
+          </div>
+          <div class="invoice-sign-line">Authorized Signatory</div>
+        </div>
+      </div>
     `;
     openModal('adminBillModal');
   }
