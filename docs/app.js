@@ -443,7 +443,7 @@
     if (metaTheme && config.theme.primaryColor) metaTheme.setAttribute('content', config.theme.primaryColor);
 
     const brandName = config.branding.name || 'Sultanganj Labs';
-    document.title = `${brandName} — Blood Collection & Diagnostics`;
+    document.title = `${brandName} — Blood Test, Pathology Lab & Free Home Collection (813213)`;
     document.getElementById('brandTitleText').textContent = brandName;
     document.getElementById('brandSubText').textContent = config.branding.subtitle || '';
     document.getElementById('footerBrandName').textContent = brandName;
@@ -451,7 +451,10 @@
     document.getElementById('contactHeading').textContent = `Contact ${brandName}`;
     const logoUrl = safeUrl(config.branding.logoUrl, 'assets/logo.jpg');
     document.getElementById('brandLogoImg').src = logoUrl;
-    document.getElementById('faviconLink').href = logoUrl;
+    const favEl = document.getElementById('faviconLink');
+    if (favEl && config.branding.logoUrl && config.branding.logoUrl !== 'assets/logo.jpg') {
+      favEl.href = logoUrl;
+    }
 
     const annEl = document.getElementById('announcementBar');
     const showAnn = config.sections.showAnnouncement !== false && config.announcement.enabled && config.announcement.text;
@@ -2199,12 +2202,45 @@
     if (!document.hidden) fetchLiveServerConfig();
   });
 
+  function handleUrlQueryParams() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('q') || '').trim();
+      const cat = (params.get('cat') || '').trim().toUpperCase();
+      const tab = (params.get('tab') || '').trim().toLowerCase();
+      let openTests = false;
+
+      if (q) {
+        state.search = q;
+        const searchInput = document.getElementById('testSearchInput');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        if (searchInput) searchInput.value = q;
+        if (clearBtn) clearBtn.classList.remove('hidden');
+        openTests = true;
+      }
+      if (cat && (cat === 'ALL' || (config.categories || []).some((c) => c.key === cat))) {
+        state.category = cat;
+        renderCategoryChips();
+        openTests = true;
+      }
+      if (openTests) {
+        renderAllTestsGrid();
+        switchTab('tests');
+      } else if (tab === 'tests' || tab === 'bookings' || tab === 'contact' || tab === 'home') {
+        switchTab(tab);
+      }
+    } catch {
+      // Ignore malformed query strings
+    }
+  }
+
   // Init
   applyThemeAndContent();
   populateSelects();
   applyLanguage();
   updateBookingsUI();
   bindEvents();
+  handleUrlQueryParams();
   fetchLiveServerConfig();
   if (state.bookings.some((b) => b.reportKey)) {
     checkReportsForMyBookings(false);

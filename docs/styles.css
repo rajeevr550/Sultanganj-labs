@@ -2181,6 +2181,108 @@ form { display: grid; gap: 12px; margin-top: 14px; }
   border-top: 1px solid #ecf2f3;
 }
 
+/* Local SEO Directory & Rate List Page */
+.seo-directory {
+  margin: 26px 0 8px;
+}
+.seo-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.seo-card {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-xs);
+}
+.seo-card h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--teal-dark);
+  margin: 0 0 6px;
+}
+.seo-card p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.87rem;
+  line-height: 1.56;
+}
+.seo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seo-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--teal-tint);
+  border: 1px solid rgba(10, 108, 116, 0.18);
+  color: var(--teal-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.seo-links a:hover {
+  background: var(--teal);
+  color: #fff;
+}
+@media (min-width: 720px) {
+  .seo-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.rate-category-block {
+  margin-bottom: 24px;
+}
+.rate-category-block h2 {
+  font-size: 1.2rem;
+  color: var(--teal-dark);
+  margin: 0 0 10px;
+}
+.rate-table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.rate-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 540px;
+  font-size: 0.9rem;
+}
+.rate-table th,
+.rate-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--surface-alt);
+  text-align: left;
+  vertical-align: middle;
+}
+.rate-table th {
+  background: var(--teal-tint);
+  color: var(--teal-dark);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 800;
+}
+.rate-table tr:last-child td { border-bottom: 0; }
+.rate-table .rate-name strong { display: block; color: var(--ink); }
+.rate-table .rate-name span { display: block; font-size: 0.8rem; color: var(--muted); }
+.rate-table .rate-price {
+  font-family: "Outfit", sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--teal-dark);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

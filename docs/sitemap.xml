@@ -1,15 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://sultanganjlab.online/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://sultanganjlab.online/assets/hero.jpg</image:loc>
+      <image:title>Sultanganj Labs Diagnostic Centre and Home Blood Collection</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://sultanganjlab.online/assets/home-collection.jpg</image:loc>
+      <image:title>Doorstep Blood Sample Collection in Sultanganj 813213</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://sultanganjlab.online/assets/favicon-192.png</image:loc>
+      <image:title>Sultanganj Labs Official Logo</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://sultanganjlab.online/tests.html</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://sultanganjlab.online/assets/health-checkup.jpg</image:loc>
+      <image:title>Blood Test Rate List and Full Body Checkup Packages in Sultanganj</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://sultanganjlab.online/privacy.html</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.4</priority>
   </url>
 </urlset>

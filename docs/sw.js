@@ -1,12 +1,18 @@
-const CACHE_NAME = 'sultanganj-labs-v6';
+const CACHE_NAME = 'sultanganj-labs-v8';
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './tests.html',
   './privacy.html',
-  './styles.css?v=20261220e',
-  './site-config.js?v=20261220e',
-  './app.js?v=20261220e',
+  './favicon.ico',
+  './styles.css?v=20261220g',
+  './site-config.js?v=20261220g',
+  './app.js?v=20261220g',
   './manifest.webmanifest',
+  './assets/favicon-48.png',
+  './assets/favicon-96.png',
+  './assets/favicon-192.png',
+  './assets/apple-touch-icon.png',
   './assets/logo.jpg',
   './assets/hero.jpg',
   './assets/home-collection.jpg',

@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
+Allow: /tests.html
+Allow: /privacy.html
 Disallow: /admin.html
+Disallow: /admin.js
+Disallow: /admin-reports.js
+Disallow: /admin.css
 
 Sitemap: https://sultanganjlab.online/sitemap.xml
