@@ -1,11 +1,11 @@
-const CACHE_NAME = 'sultanganj-labs-v8';
+const CACHE_NAME = 'sultanganj-labs-v9';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './tests.html',
   './privacy.html',
   './favicon.ico',
-  './styles.css?v=20261220g',
+  './styles.css?v=20261220h',
   './site-config.js?v=20261220g',
   './app.js?v=20261220g',
   './manifest.webmanifest',
