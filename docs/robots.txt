@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Allow: /tests.html
+Allow: /home-sample-collection-sultanganj.html
+Allow: /full-body-checkup-sultanganj.html
 Allow: /privacy.html
 Disallow: /admin.html
 Disallow: /admin.js

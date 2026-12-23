@@ -443,7 +443,7 @@
     if (metaTheme && config.theme.primaryColor) metaTheme.setAttribute('content', config.theme.primaryColor);
 
     const brandName = config.branding.name || 'Sultanganj Labs';
-    document.title = `${brandName} — Blood Test, Pathology Lab & Free Home Collection (813213)`;
+    document.title = `Best Pathology Lab & Blood Test in Sultanganj | ${brandName}`;
     document.getElementById('brandTitleText').textContent = brandName;
     document.getElementById('brandSubText').textContent = config.branding.subtitle || '';
     document.getElementById('footerBrandName').textContent = brandName;

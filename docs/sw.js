@@ -1,13 +1,15 @@
-const CACHE_NAME = 'sultanganj-labs-v9';
+const CACHE_NAME = 'sultanganj-labs-v10';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './tests.html',
+  './home-sample-collection-sultanganj.html',
+  './full-body-checkup-sultanganj.html',
   './privacy.html',
   './favicon.ico',
-  './styles.css?v=20261220h',
-  './site-config.js?v=20261220g',
-  './app.js?v=20261220g',
+  './styles.css?v=20261223a',
+  './site-config.js?v=20261223a',
+  './app.js?v=20261223a',
   './manifest.webmanifest',
   './assets/favicon-48.png',
   './assets/favicon-96.png',
@@ -15,6 +17,8 @@ const SHELL_ASSETS = [
   './assets/apple-touch-icon.png',
   './assets/logo.jpg',
   './assets/hero.jpg',
+  './assets/hero-square.jpg',
+  './assets/hero-4x3.jpg',
   './assets/home-collection.jpg',
   './assets/health-checkup.jpg',
 ];

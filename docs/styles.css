@@ -356,6 +356,16 @@ button, input, select, textarea {
   z-index: 1;
 }
 
+.hero-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.hero-status-pill {
+  order: -1;
+}
+
 .pill-badge {
   display: inline-flex;
   align-items: center;
@@ -874,7 +884,7 @@ button, input, select, textarea {
 }
 
 .section-header.compact { margin-top: 8px; }
-.section-header h2, .page-head h1 {
+.section-header h2, .page-head h1, .page-head h2.page-title {
   font-size: clamp(1.32rem, 2.5vw, 1.62rem);
   font-weight: 800;
   color: var(--ink);

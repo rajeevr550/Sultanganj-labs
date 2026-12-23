@@ -29,10 +29,10 @@ window.SULTANGANJ_DEFAULT_CONFIG = {
   },
   hero: {
     badge: 'Open Daily · 8:00 AM – 8:00 PM',
-    titlePrefix: 'Ghar Baithe Blood Sample Collection in',
+    titlePrefix: 'Best Pathology Lab & Blood Test in',
     titleAccent: 'Sultanganj',
     description:
-      'Trusted pathology & complete diagnostic checkups across all Sultanganj wards (Pin 813213). Trained phlebotomists, same-day reports, and transparent prices.',
+      'Trusted diagnostic centre near Referral Hospital Gate offering free ghar baithe home blood sample collection across all Sultanganj wards (Pin 813213). Trained phlebotomists, transparent rates from ₹80, and same-day digital PDF reports.',
     primaryCta: 'Book Home Collection',
     secondaryCta: 'Browse All Tests',
     imageUrl: 'assets/hero.jpg',
