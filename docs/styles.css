@@ -2364,6 +2364,21 @@ form { display: grid; gap: 12px; margin-top: 14px; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.rate-table .rate-price span {
+  display: block;
+}
+.rate-table .rate-mrp {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: line-through;
+  line-height: 1.2;
+}
+.rate-offer-chip {
+  margin-bottom: 5px;
+  font-size: 0.69rem;
+  padding: 2px 8px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

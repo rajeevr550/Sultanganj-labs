@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sultanganj-labs-v11';
+const CACHE_NAME = 'sultanganj-labs-v12';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -7,9 +7,10 @@ const SHELL_ASSETS = [
   './full-body-checkup-sultanganj.html',
   './privacy.html',
   './favicon.ico',
-  './styles.css?v=20261224a',
-  './site-config.js?v=20261224a',
-  './app.js?v=20261224a',
+  './styles.css?v=20261224c',
+  './site-config.js?v=20261224c',
+  './app.js?v=20261224c',
+  './live-rates.js?v=20261224c',
   './manifest.webmanifest',
   './assets/favicon-48.png',
   './assets/favicon-96.png',
