@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -47,8 +48,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.DiagnosticTest
@@ -63,6 +66,7 @@ fun TestsCatalogScreen(
     onSearchChange: (String) -> Unit,
     onCategorySelect: (TestCategory) -> Unit,
     onToggleFasting: () -> Unit,
+    onToggleOffers: () -> Unit = {},
     onToggleTest: (String) -> Unit,
     onInspectTest: (DiagnosticTest) -> Unit,
     onProceedToBook: () -> Unit,
@@ -126,6 +130,28 @@ fun TestsCatalogScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (catalogState.hasAnySpecialOffers) {
+                            item {
+                                FilterChip(
+                                    selected = catalogState.offersOnly,
+                                    onClick = onToggleOffers,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.LocalOffer,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    },
+                                    label = { Text("Special Offers") },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = clinical.goldAccent,
+                                        selectedLabelColor = Color.White,
+                                        selectedLeadingIconColor = Color.White
+                                    ),
+                                    modifier = Modifier.testTag("offers_filter_chip")
+                                )
+                            }
+                        }
                         item {
                             FilterChip(
                                 selected = catalogState.fastingOnly,
@@ -212,6 +238,7 @@ fun TestsCatalogScreen(
                             onSearchChange("")
                             onCategorySelect(TestCategory.ALL)
                             if (catalogState.fastingOnly) onToggleFasting()
+                            if (catalogState.offersOnly) onToggleOffers()
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.height(48.dp)
@@ -336,8 +363,12 @@ private fun DiagnosticTestCard(
             }
         ),
         border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else clinical.cardBorder
+            width = if (isSelected || test.hasValidOffer) 1.5.dp else 1.dp,
+            color = when {
+                isSelected -> MaterialTheme.colorScheme.primary
+                test.hasValidOffer -> clinical.goldAccent.copy(alpha = 0.72f)
+                else -> clinical.cardBorder
+            }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 1.dp),
         modifier = Modifier
@@ -347,23 +378,53 @@ private fun DiagnosticTestCard(
             .testTag("test_card_${test.id}")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            if (test.isHealthPackage) {
+            if (test.isHealthPackage || test.hasValidOffer) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(3.dp)
+                        .height(if (test.hasValidOffer) 4.dp else 3.dp)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(
-                                    clinical.brandGradientStart,
-                                    clinical.brandGradientEnd,
-                                    clinical.goldAccent
-                                )
+                                if (test.hasValidOffer) {
+                                    listOf(clinical.goldAccent, MaterialTheme.colorScheme.error.copy(alpha = 0.85f), clinical.goldAccent)
+                                } else {
+                                    listOf(clinical.brandGradientStart, clinical.brandGradientEnd, clinical.goldAccent)
+                                }
                             )
                         )
                 )
             }
             Column(modifier = Modifier.padding(16.dp)) {
+                if (test.hasValidOffer) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = clinical.goldAccent,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.LocalOffer,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = buildString {
+                                    append(test.displayOfferLabel)
+                                    test.discountPercent?.let { append(" • $it% OFF") }
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top,
@@ -373,7 +434,7 @@ private fun DiagnosticTestCard(
                         Text(
                             text = test.category.label.uppercase(),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (test.isHealthPackage) clinical.goldAccent else MaterialTheme.colorScheme.secondary
+                            color = if (test.isHealthPackage || test.hasValidOffer) clinical.goldAccent else MaterialTheme.colorScheme.secondary
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -394,12 +455,25 @@ private fun DiagnosticTestCard(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
                     ) {
-                        Text(
-                            text = "₹${test.priceInr}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
+                        Column(
+                            horizontalAlignment = Alignment.End,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+                        ) {
+                            Text(
+                                text = "₹${test.priceInr}",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            test.originalPriceInr?.takeIf { it > test.priceInr }?.let { mrp ->
+                                Text(
+                                    text = "₹$mrp",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        textDecoration = TextDecoration.LineThrough
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -411,6 +485,14 @@ private fun DiagnosticTestCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (test.hasValidOffer && test.offerNote.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = test.offerNote,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = clinical.goldAccent
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(

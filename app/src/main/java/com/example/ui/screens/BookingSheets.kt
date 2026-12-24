@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.HomeWork
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -50,10 +52,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.data.model.BloodBooking
 import com.example.data.model.DiagnosticTest
 import com.example.data.model.SultanganjAreas
+import com.example.ui.theme.clinicalColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,11 +97,66 @@ fun TestDetailSheet(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                Text(
-                    text = "₹${test.priceInr}",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "₹${test.priceInr}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    test.originalPriceInr?.takeIf { it > test.priceInr }?.let { mrp ->
+                        Text(
+                            text = "₹$mrp",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                textDecoration = TextDecoration.LineThrough
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (test.hasValidOffer) {
+                val clinical = MaterialTheme.clinicalColors
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = clinical.goldContainer,
+                    border = BorderStroke(1.dp, clinical.goldAccent.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.LocalOffer,
+                            contentDescription = null,
+                            tint = clinical.onGoldContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = buildString {
+                                    append(test.displayOfferLabel)
+                                    val savings = test.savingsInr
+                                    val pct = test.discountPercent
+                                    if (savings != null && pct != null) {
+                                        append(" • Save ₹$savings ($pct% OFF)")
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = clinical.onGoldContainer
+                            )
+                            if (test.offerNote.isNotBlank()) {
+                                Text(
+                                    text = test.offerNote,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = clinical.onGoldContainer.copy(alpha = 0.88f)
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Surface(

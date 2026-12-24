@@ -36,6 +36,8 @@ data class CatalogUiState(
     val searchQuery: String = "",
     val selectedCategory: TestCategory = TestCategory.ALL,
     val fastingOnly: Boolean = false,
+    val offersOnly: Boolean = false,
+    val hasAnySpecialOffers: Boolean = false,
     val selectedTestIds: Set<String> = emptySet(),
     val filteredTests: List<DiagnosticTest> = SultanganjDiagnosticCatalog.allTests,
     val selectedTests: List<DiagnosticTest> = emptyList(),
@@ -108,31 +110,38 @@ class SultanganjLabViewModel(
     private val _searchQuery = MutableStateFlow("")
     private val _selectedCategory = MutableStateFlow(TestCategory.ALL)
     private val _fastingOnly = MutableStateFlow(false)
+    private val _offersOnly = MutableStateFlow(false)
     private val _selectedTestIds = MutableStateFlow<Set<String>>(emptySet())
 
     val catalogState: StateFlow<CatalogUiState> = combine(
-        _searchQuery,
-        _selectedCategory,
-        _fastingOnly,
+        combine(_searchQuery, _selectedCategory, _fastingOnly, _offersOnly) { q, cat, fast, offers ->
+            FilterParams(q, cat, fast, offers)
+        },
         _selectedTestIds,
         liveConfigState
-    ) { query, category, fasting, selectedIds, liveConfig ->
+    ) { filters, selectedIds, liveConfig ->
         val sourceTests = liveConfig.tests.ifEmpty { SultanganjDiagnosticCatalog.allTests }
-        val trimmed = query.trim().lowercase()
+        val hasOffers = sourceTests.any { it.hasValidOffer }
+        val effectiveOffersOnly = filters.offersOnly && hasOffers
+        val trimmed = filters.query.trim().lowercase()
         val filtered = sourceTests.filter { test ->
-            val matchesCategory = category == TestCategory.ALL || test.category == category
-            val matchesFasting = !fasting || test.fastingRequired
+            val matchesCategory = filters.category == TestCategory.ALL || test.category == filters.category
+            val matchesFasting = !filters.fastingOnly || test.fastingRequired
+            val matchesOffers = !effectiveOffersOnly || test.hasValidOffer
             val matchesQuery = trimmed.isEmpty() ||
                 test.name.lowercase().contains(trimmed) ||
                 test.shortHindiHint.lowercase().contains(trimmed) ||
-                test.description.lowercase().contains(trimmed)
-            matchesCategory && matchesFasting && matchesQuery
+                test.description.lowercase().contains(trimmed) ||
+                (test.hasValidOffer && test.displayOfferLabel.lowercase().contains(trimmed))
+            matchesCategory && matchesFasting && matchesOffers && matchesQuery
         }
         val selectedTests = sourceTests.filter { it.id in selectedIds }
         CatalogUiState(
-            searchQuery = query,
-            selectedCategory = category,
-            fastingOnly = fasting,
+            searchQuery = filters.query,
+            selectedCategory = filters.category,
+            fastingOnly = filters.fastingOnly,
+            offersOnly = effectiveOffersOnly,
+            hasAnySpecialOffers = hasOffers,
             selectedTestIds = selectedIds.intersect(sourceTests.map { it.id }.toSet()),
             filteredTests = filtered,
             selectedTests = selectedTests,
@@ -142,6 +151,13 @@ class SultanganjLabViewModel(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         initialValue = CatalogUiState()
+    )
+
+    private data class FilterParams(
+        val query: String,
+        val category: TestCategory,
+        val fastingOnly: Boolean,
+        val offersOnly: Boolean
     )
 
     val bookingsState: StateFlow<UiState<List<BloodBooking>>> = repository.observeBookings(currentUserId)
@@ -255,6 +271,10 @@ class SultanganjLabViewModel(
 
     fun toggleFastingFilter() {
         _fastingOnly.update { !it }
+    }
+
+    fun toggleOffersFilter() {
+        _offersOnly.update { !it }
     }
 
     fun toggleTestSelection(testId: String) {

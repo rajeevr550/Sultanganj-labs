@@ -544,6 +544,7 @@ code {
 .chip-amber { background: var(--amber-soft); color: #6b4100; }
 .chip-green { background: var(--green-soft); color: #114d2d; }
 .chip-muted { background: var(--surface-alt); color: var(--muted); }
+.chip-offer { background: linear-gradient(135deg, #fff1c2, #ffe28a); color: #5f3800; border: 1px solid rgba(186, 122, 0, 0.28); }
 
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .icon-btn {
@@ -794,6 +795,44 @@ code {
   padding: 8px 10px;
   border-radius: 10px;
   cursor: pointer;
+}
+
+.offer-settings-box {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf4 0%, #fff7dd 100%);
+  border: 1px solid rgba(186, 122, 0, 0.32);
+}
+
+.offer-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.offer-toggle-item {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(186, 122, 0, 0.25);
+  color: #5f3800;
+}
+
+.offer-settings-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #6f4c12;
+}
+
+.price-mrp-admin {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: line-through;
 }
 
 /* Modals */

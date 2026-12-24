@@ -751,7 +751,8 @@
     if (cachedSearchConfigRef === config && cachedSearchLang === state.lang) return;
     for (let i = 0; i < list.length; i += 1) {
       const t = list[i];
-      t._searchBlob = `${t.name || ''}\n${t.hint || ''}\n${t.desc || ''}\n${categoryLabel(t.category)}`.toLowerCase();
+      const offerLabel = String(t.offerLabel || '').trim();
+      t._searchBlob = `${t.name || ''}\n${t.hint || ''}\n${t.desc || ''}\n${offerLabel}\n${categoryLabel(t.category)}`.toLowerCase();
     }
     cachedSearchConfigRef = config;
     cachedSearchLang = state.lang;
@@ -822,23 +823,53 @@
     renderBookingSummary();
   }
 
+  function getOfferInfo(test) {
+    const price = Math.max(0, parseInt(test.price, 10) || 0);
+    const rawMrp = Math.max(0, parseInt(test.originalPrice, 10) || 0);
+    const mrp = rawMrp > price ? rawMrp : 0;
+    const active = Boolean(test.isSpecialOffer) || mrp > price;
+    const savings = mrp > price ? mrp - price : 0;
+    const pct = mrp > price ? Math.min(99, Math.max(1, Math.round((savings * 100) / mrp))) : 0;
+    const label = String(test.offerLabel || '').trim() || (state.lang === 'hi' ? 'स्पेशल ऑफर' : 'Special Offer');
+    const note = String(test.offerNote || '').trim();
+    return { active, mrp, savings, pct, label, note };
+  }
+
   function renderTestCard(test) {
     const isSelected = state.cart.includes(test.id);
+    const offer = getOfferInfo(test);
     const fastingBadge = test.fasting
       ? `<span class="chip chip-amber">${escapeHtml(tr('fastingBadge'))}</span>`
       : `<span class="chip chip-green">${escapeHtml(tr('noFastingBadge'))}</span>`;
     const pkgBadge = test.isPackage
       ? '<span class="chip chip-coral">Package</span>'
       : `<span class="chip chip-teal">${escapeHtml(categoryLabel(test.category))}</span>`;
+    const offerBadge = offer.active
+      ? `<span class="chip chip-offer">🏷 ${escapeHtml(offer.pct > 0 ? `${offer.label} • ${offer.pct}% OFF` : offer.label)}</span>`
+      : '';
+    const offerNoteHtml = offer.active && offer.note
+      ? `<p class="offer-note">${escapeHtml(offer.note)}</p>`
+      : '';
+    const mrpHtml = offer.mrp > 0
+      ? `<span class="price-mrp">₹${offer.mrp}</span>`
+      : '';
 
     const actionBtn = config.sections.enableBooking !== false
       ? `<button type="button" class="btn btn-sm ${isSelected ? 'btn-primary' : 'btn-outline'}" data-toggle-cart="${escapeHtml(test.id)}">${isSelected ? escapeHtml(tr('selectedBtn')) : escapeHtml(tr('addBtn'))}</button>`
       : `<button type="button" class="btn btn-sm btn-outline" data-detail="${escapeHtml(test.id)}">${escapeHtml(tr('detailsBtn'))}</button>`;
 
+    const cardClasses = [
+      'test-card',
+      test.isPackage ? 'test-card--package' : '',
+      offer.active ? 'test-card--offer' : '',
+      isSelected ? 'selected' : '',
+    ].filter(Boolean).join(' ');
+
     return `
-      <article class="test-card ${test.isPackage ? 'test-card--package ' : ''}${isSelected ? 'selected' : ''}">
+      <article class="${cardClasses}">
         <div class="test-card-top" data-detail="${escapeHtml(test.id)}" role="button" tabindex="0">
           <div class="badge-row">
+            ${offerBadge}
             ${pkgBadge}
             ${fastingBadge}
           </div>
@@ -848,10 +879,14 @@
             <span>⏱ ${escapeHtml(test.report)}</span>
             <span>🧪 ${escapeHtml(test.params)} param${test.params > 1 ? 's' : ''}</span>
           </div>
+          ${offerNoteHtml}
         </div>
         <div class="test-card-footer">
           <div class="price-block">
-            <span class="price-value">₹${Number(test.price) || 0}</span>
+            <div class="price-value-row">
+              <span class="price-value">₹${Number(test.price) || 0}</span>
+              ${mrpHtml}
+            </div>
             <span class="price-label">${escapeHtml(test.sample)}</span>
           </div>
           ${actionBtn}
@@ -861,7 +896,15 @@
   }
 
   function renderCategoryChips() {
-    const allCats = [{ key: 'ALL', label: state.lang === 'hi' ? 'सभी जांच' : 'All Tests' }, ...config.categories];
+    const hasOffers = activeTests().some((t) => getOfferInfo(t).active);
+    if (!hasOffers && state.category === 'OFFERS') {
+      state.category = 'ALL';
+    }
+    const allCats = [
+      { key: 'ALL', label: state.lang === 'hi' ? 'सभी जांच' : 'All Tests' },
+      ...(hasOffers ? [{ key: 'OFFERS', label: state.lang === 'hi' ? '🏷 स्पेशल ऑफर' : '🏷 Special Offers' }] : []),
+      ...config.categories,
+    ];
     const container = document.getElementById('categoryChips');
     container.innerHTML = allCats
       .map(
@@ -885,7 +928,11 @@
     const list = activeTests();
     if (q) ensureTestSearchIndex(list);
     return list.filter((t) => {
-      if (state.category !== 'ALL' && t.category !== state.category) return false;
+      if (state.category === 'OFFERS') {
+        if (!getOfferInfo(t).active) return false;
+      } else if (state.category !== 'ALL' && t.category !== state.category) {
+        return false;
+      }
       if (!q) return true;
       return (t._searchBlob || '').includes(q);
     });
@@ -1455,6 +1502,35 @@
     document.getElementById('detailModalTitle').textContent = test.name;
     document.getElementById('detailHindiHint').textContent = test.hint;
     document.getElementById('detailPrice').textContent = `₹${Number(test.price) || 0}`;
+    const offer = getOfferInfo(test);
+    const mrpEl = document.getElementById('detailMrpPrice');
+    if (mrpEl) {
+      if (offer.mrp > 0) {
+        mrpEl.textContent = `₹${offer.mrp}`;
+        mrpEl.classList.remove('hidden');
+      } else {
+        mrpEl.classList.add('hidden');
+      }
+    }
+    const offerBanner = document.getElementById('detailOfferBanner');
+    const offerTitle = document.getElementById('detailOfferTitle');
+    const offerSub = document.getElementById('detailOfferSub');
+    if (offerBanner && offerTitle && offerSub) {
+      if (offer.active) {
+        offerTitle.textContent = offer.pct > 0
+          ? `🏷 ${offer.label} • Save ₹${offer.savings} (${offer.pct}% OFF)`
+          : `🏷 ${offer.label}`;
+        if (offer.note) {
+          offerSub.textContent = offer.note;
+          offerSub.classList.remove('hidden');
+        } else {
+          offerSub.classList.add('hidden');
+        }
+        offerBanner.classList.remove('hidden');
+      } else {
+        offerBanner.classList.add('hidden');
+      }
+    }
     document.getElementById('detailReportTime').textContent = test.report;
     document.getElementById('detailSampleType').textContent = test.sample;
     document.getElementById('detailParams').textContent = `${test.params} parameter${test.params > 1 ? 's' : ''}`;

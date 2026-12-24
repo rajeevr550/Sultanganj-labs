@@ -63,7 +63,7 @@
   <link rel="preload" as="image" href="assets/hero.jpg" fetchpriority="high" />
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261223a" />
+  <link rel="stylesheet" href="styles.css?v=20261224a" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -874,8 +874,18 @@
         <button class="modal-close" type="button" data-close="testDetailModal" aria-label="Close modal">✕</button>
       </div>
       <div class="modal-body">
+        <div class="detail-offer-banner hidden" id="detailOfferBanner">
+          <div class="detail-offer-title" id="detailOfferTitle">Special Offer</div>
+          <div class="detail-offer-sub hidden" id="detailOfferSub"></div>
+        </div>
         <div class="detail-meta-grid">
-          <div class="meta-box"><span data-i18n="metaPrice">Price</span><strong id="detailPrice">₹0</strong></div>
+          <div class="meta-box">
+            <span data-i18n="metaPrice">Price</span>
+            <div class="price-value-row">
+              <strong id="detailPrice">₹0</strong>
+              <span class="price-mrp hidden" id="detailMrpPrice"></span>
+            </div>
+          </div>
           <div class="meta-box"><span data-i18n="metaReport">Report Time</span><strong id="detailReportTime">-</strong></div>
           <div class="meta-box"><span data-i18n="metaSample">Sample</span><strong id="detailSampleType">-</strong></div>
           <div class="meta-box"><span data-i18n="metaParams">Parameters</span><strong id="detailParams">-</strong></div>
@@ -1114,7 +1124,7 @@
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="site-config.js?v=20261223a"></script>
-  <script defer src="app.js?v=20261223a"></script>
+  <script defer src="site-config.js?v=20261224a"></script>
+  <script defer src="app.js?v=20261224a"></script>
 </body>
 </html>

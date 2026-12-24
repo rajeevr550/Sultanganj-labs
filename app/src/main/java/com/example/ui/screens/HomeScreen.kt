@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HomeWork
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Medication
@@ -67,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -933,49 +935,99 @@ private fun PackageHighlightCard(
             }
         ),
         border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else clinical.cardBorder
+            width = if (isSelected || test.hasValidOffer) 1.5.dp else 1.dp,
+            color = when {
+                isSelected -> MaterialTheme.colorScheme.primary
+                test.hasValidOffer -> clinical.goldAccent.copy(alpha = 0.72f)
+                else -> clinical.cardBorder
+            }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (clinical.isDark) 0.dp else 2.dp),
-        modifier = Modifier.width(278.dp)
+        modifier = Modifier.width(282.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(4.dp)
+                    .height(if (test.hasValidOffer) 5.dp else 4.dp)
                     .background(
                         Brush.horizontalGradient(
-                            listOf(
-                                clinical.brandGradientStart,
-                                clinical.brandGradientEnd,
-                                clinical.goldAccent
-                            )
+                            if (test.hasValidOffer) {
+                                listOf(clinical.goldAccent, MaterialTheme.colorScheme.error.copy(alpha = 0.85f), clinical.goldAccent)
+                            } else {
+                                listOf(clinical.brandGradientStart, clinical.brandGradientEnd, clinical.goldAccent)
+                            }
                         )
                     )
             )
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = clinical.goldContainer
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Text(
-                            text = "${test.parametersCount} Parameters",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = clinical.onGoldContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                        if (test.hasValidOffer) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = clinical.goldAccent
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.LocalOffer,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        text = buildString {
+                                            append(test.displayOfferLabel)
+                                            test.discountPercent?.let { append(" • $it% OFF") }
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = clinical.goldContainer
+                        ) {
+                            Text(
+                                text = "${test.parametersCount} Parameters",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = clinical.onGoldContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
-                    Text(
-                        text = "₹${test.priceInr}",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "₹${test.priceInr}",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        test.originalPriceInr?.takeIf { it > test.priceInr }?.let { mrp ->
+                            Text(
+                                text = "₹$mrp",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    textDecoration = TextDecoration.LineThrough
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -993,6 +1045,16 @@ private fun PackageHighlightCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (test.hasValidOffer && test.offerNote.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = test.offerNote,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = clinical.goldAccent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),

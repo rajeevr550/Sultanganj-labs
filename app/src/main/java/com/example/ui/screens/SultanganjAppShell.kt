@@ -563,6 +563,7 @@ fun SultanganjAppShell(
                             onSearchChange = viewModel::updateSearchQuery,
                             onCategorySelect = viewModel::selectCategory,
                             onToggleFasting = viewModel::toggleFastingFilter,
+                            onToggleOffers = viewModel::toggleOffersFilter,
                             onToggleTest = { id ->
                                 if (liveConfig.enableBooking) {
                                     viewModel.toggleTestSelection(id)

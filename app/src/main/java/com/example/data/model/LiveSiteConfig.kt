@@ -191,6 +191,15 @@ data class LiveSiteConfig(
                 val categoryKey = obj.optNonBlank("category")?.uppercase() ?: "BLOOD"
                 val category = mapCategory(categoryKey)
                 val isPkg = obj.optBoolean("isPackage", category == TestCategory.PACKAGES)
+                val rawOriginalPrice = if (obj.has("originalPrice") && !obj.isNull("originalPrice")) {
+                    obj.optInt("originalPrice", 0)
+                } else {
+                    0
+                }
+                val validOriginalPrice = rawOriginalPrice.takeIf { it > price }
+                val offerLabel = obj.optNonBlank("offerLabel") ?: ""
+                val offerNote = obj.optNonBlank("offerNote") ?: ""
+                val isSpecialOffer = obj.optBoolean("isSpecialOffer", false) || validOriginalPrice != null
                 out.add(
                     DiagnosticTest(
                         id = id,
@@ -204,7 +213,11 @@ data class LiveSiteConfig(
                         parametersCount = obj.optInt("params", 1).coerceAtLeast(1),
                         description = obj.optNonBlank("desc") ?: "",
                         isHealthPackage = isPkg,
-                        isPopular = obj.optBoolean("popular", false)
+                        isPopular = obj.optBoolean("popular", false),
+                        isSpecialOffer = isSpecialOffer,
+                        originalPriceInr = validOriginalPrice,
+                        offerLabel = offerLabel,
+                        offerNote = offerNote
                     )
                 )
             }

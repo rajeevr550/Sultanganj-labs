@@ -23,8 +23,26 @@ data class DiagnosticTest(
     val parametersCount: Int,
     val description: String,
     val isHealthPackage: Boolean = false,
-    val isPopular: Boolean = false
-)
+    val isPopular: Boolean = false,
+    val isSpecialOffer: Boolean = false,
+    val originalPriceInr: Int? = null,
+    val offerLabel: String = "",
+    val offerNote: String = ""
+) {
+    val hasValidOffer: Boolean
+        get() = isSpecialOffer || (originalPriceInr != null && originalPriceInr > priceInr)
+
+    val savingsInr: Int?
+        get() = originalPriceInr?.takeIf { it > priceInr }?.let { it - priceInr }
+
+    val discountPercent: Int?
+        get() = originalPriceInr?.takeIf { it > priceInr && it > 0 }?.let { mrp ->
+            (((mrp - priceInr) * 100f) / mrp).toInt().coerceIn(1, 99)
+        }
+
+    val displayOfferLabel: String
+        get() = offerLabel.trim().ifBlank { "Special Offer" }
+}
 
 object SultanganjAreas {
     val localities: List<String> = listOf(

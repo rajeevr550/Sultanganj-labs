@@ -945,6 +945,22 @@ button, input, select, textarea {
   background: linear-gradient(90deg, var(--teal) 0%, var(--mint) 62%, var(--gold) 100%);
 }
 
+.test-card--offer {
+  background: linear-gradient(175deg, #fffdf7 0%, #fff8e4 100%);
+  border-color: rgba(196, 132, 0, 0.42);
+  box-shadow: 0 10px 26px -12px rgba(176, 114, 0, 0.24);
+}
+
+.test-card--offer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #b87300 0%, #f5b400 55%, #0a6c74 100%);
+}
+
 .test-card.selected {
   border-color: var(--teal);
   box-shadow: 0 0 0 2px rgba(10, 108, 116, 0.26), 0 12px 28px -8px rgba(10, 108, 116, 0.22);
@@ -975,6 +991,11 @@ button, input, select, textarea {
 .chip-amber { background: var(--amber-soft); color: #6e4100; }
 .chip-green { background: var(--green-soft); color: #114d2d; }
 .chip-muted { background: var(--surface-alt); color: var(--muted); }
+.chip-offer {
+  background: linear-gradient(135deg, #fff0b8 0%, #ffd966 100%);
+  color: #5a3400;
+  border: 1px solid rgba(180, 116, 0, 0.30);
+}
 
 .test-card h3 {
   font-size: 1.11rem;
@@ -1021,6 +1042,13 @@ button, input, select, textarea {
 
 .price-block { display: flex; flex-direction: column; }
 
+.price-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
 .price-value {
   font-family: "Outfit", sans-serif;
   font-size: 1.42rem;
@@ -1028,6 +1056,45 @@ button, input, select, textarea {
   font-variant-numeric: tabular-nums;
   color: var(--teal-dark);
   line-height: 1.1;
+}
+
+.price-mrp {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+.offer-note {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #7c4d00;
+  line-height: 1.35;
+}
+
+.detail-offer-banner {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff7d6 0%, #ffea9e 100%);
+  border: 1px solid rgba(180, 116, 0, 0.32);
+  color: #573300;
+  display: grid;
+  gap: 3px;
+}
+
+.detail-offer-title {
+  font-family: "Outfit", sans-serif;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.detail-offer-sub {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #6b4200;
 }
 
 .price-label {

@@ -345,6 +345,36 @@
       .join('');
   }
 
+  function getOfferInfo(t) {
+    const price = Math.max(0, parseInt(t.price, 10) || 0);
+    const rawMrp = Math.max(0, parseInt(t.originalPrice, 10) || 0);
+    const mrp = rawMrp > price ? rawMrp : 0;
+    const active = Boolean(t.isSpecialOffer) || mrp > price;
+    const savings = mrp > price ? mrp - price : 0;
+    const pct = mrp > price ? Math.min(99, Math.max(1, Math.round((savings * 100) / mrp))) : 0;
+    const label = String(t.offerLabel || '').trim() || 'Special Offer';
+    const note = String(t.offerNote || '').trim();
+    return { active, mrp, savings, pct, label, note };
+  }
+
+  function updateOfferPreview() {
+    const preview = document.getElementById('teOfferPreview');
+    if (!preview) return;
+    const price = Math.max(0, parseInt(document.getElementById('tePrice').value, 10) || 0);
+    const mrp = Math.max(0, parseInt(document.getElementById('teOriginalPrice').value, 10) || 0);
+    const isChecked = document.getElementById('teIsOffer').checked;
+    if (mrp > price && price > 0) {
+      const pct = Math.min(99, Math.max(1, Math.round(((mrp - price) * 100) / mrp)));
+      preview.textContent = `${pct}% OFF • Save ₹${mrp - price}`;
+      preview.classList.remove('hidden');
+    } else if (isChecked) {
+      preview.textContent = document.getElementById('teOfferLabel').value.trim() || 'Special Offer';
+      preview.classList.remove('hidden');
+    } else {
+      preview.classList.add('hidden');
+    }
+  }
+
   function renderTestsTable() {
     populateTestCategorySelects();
     const q = document.getElementById('adminTestSearch').value.trim().toLowerCase();
@@ -355,13 +385,15 @@
       if (cat !== 'ALL' && t.category !== cat) return false;
       if (type === 'TESTS' && t.isPackage) return false;
       if (type === 'PACKAGES' && !t.isPackage) return false;
+      if (type === 'OFFERS' && !getOfferInfo(t).active) return false;
       if (type === 'POPULAR' && !t.popular) return false;
       if (type === 'HIDDEN' && t.active !== false) return false;
       if (!q) return true;
       return (
         t.name.toLowerCase().includes(q) ||
         t.hint.toLowerCase().includes(q) ||
-        t.id.toLowerCase().includes(q)
+        t.id.toLowerCase().includes(q) ||
+        String(t.offerLabel || '').toLowerCase().includes(q)
       );
     });
 
@@ -373,11 +405,17 @@
 
     tbody.innerHTML = list
       .map((t) => {
+        const offer = getOfferInfo(t);
         const flags = [];
+        if (offer.active) {
+          const offerText = offer.pct > 0 ? `${offer.label} · ${offer.pct}% OFF` : offer.label;
+          flags.push(`<span class="chip chip-offer">${escapeHtml(offerText)}</span>`);
+        }
         if (t.isPackage) flags.push('<span class="chip chip-coral">Package</span>');
         if (t.popular) flags.push('<span class="chip chip-teal">Popular</span>');
         if (t.fasting) flags.push('<span class="chip chip-amber">Fasting</span>');
         if (t.active === false) flags.push('<span class="chip chip-muted">Hidden</span>');
+        const mrpHtml = offer.mrp > 0 ? `<span class="price-mrp-admin">₹${offer.mrp}</span>` : '';
         return `
           <tr class="${t.active === false ? 'row-hidden' : ''}">
             <td>
@@ -385,7 +423,7 @@
               <span class="t-hint">${escapeHtml(t.hint)}</span>
             </td>
             <td>${escapeHtml(categoryLabel(t.category))}</td>
-            <td><strong>₹${Number(t.price) || 0}</strong></td>
+            <td><strong>₹${Number(t.price) || 0}</strong>${mrpHtml}</td>
             <td>${escapeHtml(t.report)}<br><small style="color:var(--muted)">${escapeHtml(t.params)} params</small></td>
             <td><div class="flag-group">${flags.join('') || '<span class="chip chip-green">Active</span>'}</div></td>
             <td>
@@ -418,6 +456,12 @@
     document.getElementById('teIsPackage').checked = test ? Boolean(test.isPackage) : presetPackage;
     document.getElementById('tePopular').checked = test ? Boolean(test.popular) : false;
     document.getElementById('teActive').checked = test ? test.active !== false : true;
+    const offer = test ? getOfferInfo(test) : { active: false, mrp: 0, label: '', note: '' };
+    document.getElementById('teIsOffer').checked = test ? Boolean(test.isSpecialOffer || offer.mrp > 0) : false;
+    document.getElementById('teOriginalPrice').value = offer.mrp > 0 ? offer.mrp : '';
+    document.getElementById('teOfferLabel').value = test ? String(test.offerLabel || '') : '';
+    document.getElementById('teOfferNote').value = test ? String(test.offerNote || '') : '';
+    updateOfferPreview();
     openModal('testEditorModal');
   }
 
@@ -1001,18 +1045,32 @@
     document.getElementById('adminTestTypeFilter').addEventListener('change', renderTestsTable);
     document.getElementById('addTestBtn').addEventListener('click', () => openTestEditor(null, false));
 
+    ['tePrice', 'teOriginalPrice', 'teOfferLabel', 'teIsOffer'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', updateOfferPreview);
+      el.addEventListener('change', updateOfferPreview);
+    });
+
     document.getElementById('testEditorForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const origId = document.getElementById('teOriginalId').value;
       const name = document.getElementById('teName').value.trim();
       if (!name) return;
 
+      const price = Math.max(1, parseInt(document.getElementById('tePrice').value, 10) || 1);
+      const rawMrp = Math.max(0, parseInt(document.getElementById('teOriginalPrice').value, 10) || 0);
+      const originalPrice = rawMrp > price ? rawMrp : 0;
+      const isSpecialOffer = document.getElementById('teIsOffer').checked || originalPrice > price;
+      const offerLabel = document.getElementById('teOfferLabel').value.trim();
+      const offerNote = document.getElementById('teOfferNote').value.trim();
+
       const payload = {
         id: origId || `${slugify(name)}_${Date.now().toString(36).slice(-4)}`,
         name,
         category: document.getElementById('teCategory').value,
         hint: document.getElementById('teHint').value.trim(),
-        price: Math.max(1, parseInt(document.getElementById('tePrice').value, 10) || 1),
+        price,
         params: Math.max(1, parseInt(document.getElementById('teParams').value, 10) || 1),
         report: document.getElementById('teReport').value.trim(),
         sample: document.getElementById('teSample').value.trim(),
@@ -1021,6 +1079,10 @@
         isPackage: document.getElementById('teIsPackage').checked,
         popular: document.getElementById('tePopular').checked,
         active: document.getElementById('teActive').checked,
+        isSpecialOffer,
+        originalPrice,
+        offerLabel,
+        offerNote,
       };
 
       if (origId) {

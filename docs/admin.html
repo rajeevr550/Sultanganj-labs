@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=20261220c" />
+  <link rel="stylesheet" href="admin.css?v=20261224a" />
 </head>
 <body>
   <!-- Mandatory Google Sign-In Admin Gate -->
@@ -207,6 +207,7 @@
               <option value="ALL">All Types</option>
               <option value="TESTS">Single Tests</option>
               <option value="PACKAGES">Health Packages</option>
+              <option value="OFFERS">Special Offers</option>
               <option value="POPULAR">Popular on Home</option>
               <option value="HIDDEN">Hidden / Disabled</option>
             </select>
@@ -877,6 +878,27 @@
           <label class="check-item"><input type="checkbox" id="tePopular" /> <span>Show in Popular on Home</span></label>
           <label class="check-item"><input type="checkbox" id="teActive" checked /> <span>Visible on Website</span></label>
         </div>
+        <div class="offer-settings-box">
+          <div class="offer-settings-head">
+            <label class="check-item offer-toggle-item"><input type="checkbox" id="teIsOffer" /> <span>Mark as Special Offer</span></label>
+            <span class="chip chip-offer hidden" id="teOfferPreview">0% OFF</span>
+          </div>
+          <p class="offer-settings-hint">Full body packages ya kisi bhi test par strike-through MRP, discount badge aur short note dikhane ke liye use karein. Website aur Android App dono par live sync hota hai.</p>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Original / MRP Price (₹) — Optional</span>
+              <input type="number" id="teOriginalPrice" min="0" max="200000" placeholder="e.g. 1999" />
+            </label>
+            <label class="field">
+              <span>Offer Badge Text</span>
+              <input type="text" id="teOfferLabel" maxlength="32" placeholder="e.g. Special Offer / Festival Offer" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Short Offer Note (Optional)</span>
+            <input type="text" id="teOfferNote" maxlength="90" placeholder="e.g. Limited time • Free home sample pickup" />
+          </label>
+        </div>
         <div class="modal-actions">
           <button class="btn btn-outline" type="button" data-close="testEditorModal">Cancel</button>
           <button class="btn btn-primary" type="submit">Save Test</button>
@@ -943,8 +965,8 @@
 
   <div class="toast hidden" id="adminToast" role="status" aria-live="polite"></div>
 
-  <script src="site-config.js?v=20261220c"></script>
-  <script src="admin.js?v=20261220c"></script>
+  <script src="site-config.js?v=20261224a"></script>
+  <script src="admin.js?v=20261224a"></script>
   <script type="module" src="admin-reports.js?v=20261220d"></script>
 </body>
 </html>
