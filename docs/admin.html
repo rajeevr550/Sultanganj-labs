@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=20261224a" />
+  <link rel="stylesheet" href="admin.css?v=20261224b" />
 </head>
 <body>
   <!-- Mandatory Google Sign-In Admin Gate -->
@@ -852,7 +852,7 @@
         </label>
         <div class="form-grid-3">
           <label class="field">
-            <span>Price (₹) *</span>
+            <span>Normal / MRP Price (₹) *</span>
             <input type="number" id="tePrice" min="1" max="100000" required />
           </label>
           <label class="field">
@@ -883,17 +883,19 @@
             <label class="check-item offer-toggle-item"><input type="checkbox" id="teIsOffer" /> <span>Mark as Special Offer</span></label>
             <span class="chip chip-offer hidden" id="teOfferPreview">0% OFF</span>
           </div>
-          <p class="offer-settings-hint">Full body packages ya kisi bhi test par strike-through MRP, discount badge aur short note dikhane ke liye use karein. Website aur Android App dono par live sync hota hai.</p>
+          <p class="offer-settings-hint">Upar <strong>Normal / MRP Price</strong> (jaise ₹2050) rehne dein, aur neeche <strong>Offer Price</strong> (jaise ₹1700) dalein. Website aur App par automatic <s>₹2050</s> <strong>₹1700</strong> aur <strong>% OFF</strong> dikhega.</p>
           <div class="form-grid-2">
             <label class="field">
-              <span>Original / MRP Price (₹) — Optional</span>
-              <input type="number" id="teOriginalPrice" min="0" max="200000" placeholder="e.g. 1999" />
+              <span>Offer Price (₹) — Discounted Rate</span>
+              <input type="number" id="teOfferPrice" min="0" max="200000" placeholder="e.g. 1700" />
             </label>
             <label class="field">
-              <span>Offer Badge Text</span>
+              <span>Offer Badge Text (Number nahi)</span>
               <input type="text" id="teOfferLabel" maxlength="32" placeholder="e.g. Special Offer / Festival Offer" />
             </label>
           </div>
+          <div class="offer-preview-bar hidden" id="teOfferPricePreview"></div>
+          <div class="offer-warn-msg hidden" id="teOfferWarn"></div>
           <label class="field">
             <span>Short Offer Note (Optional)</span>
             <input type="text" id="teOfferNote" maxlength="90" placeholder="e.g. Limited time • Free home sample pickup" />
@@ -965,8 +967,8 @@
 
   <div class="toast hidden" id="adminToast" role="status" aria-live="polite"></div>
 
-  <script src="site-config.js?v=20261224a"></script>
-  <script src="admin.js?v=20261224a"></script>
+  <script src="site-config.js?v=20261224b"></script>
+  <script src="admin.js?v=20261224b"></script>
   <script type="module" src="admin-reports.js?v=20261220d"></script>
 </body>
 </html>

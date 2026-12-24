@@ -835,6 +835,41 @@ code {
   text-decoration: line-through;
 }
 
+.offer-preview-bar {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px dashed rgba(10, 108, 116, 0.35);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.offer-preview-bar s {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.offer-preview-bar strong {
+  color: var(--teal-dark);
+  font-size: 0.96rem;
+}
+
+.offer-warn-msg {
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #fff0e5;
+  border: 1px solid rgba(196, 86, 0, 0.32);
+  color: #7a2d00;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.38;
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;

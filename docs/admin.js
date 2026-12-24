@@ -359,16 +359,49 @@
 
   function updateOfferPreview() {
     const preview = document.getElementById('teOfferPreview');
-    if (!preview) return;
-    const price = Math.max(0, parseInt(document.getElementById('tePrice').value, 10) || 0);
-    const mrp = Math.max(0, parseInt(document.getElementById('teOriginalPrice').value, 10) || 0);
+    const bar = document.getElementById('teOfferPricePreview');
+    const warn = document.getElementById('teOfferWarn');
+    if (!preview || !bar || !warn) return;
+
+    const regularPrice = Math.max(0, parseInt(document.getElementById('tePrice').value, 10) || 0);
+    const offerPrice = Math.max(0, parseInt(document.getElementById('teOfferPrice').value, 10) || 0);
+    const badgeRaw = document.getElementById('teOfferLabel').value.trim();
     const isChecked = document.getElementById('teIsOffer').checked;
-    if (mrp > price && price > 0) {
-      const pct = Math.min(99, Math.max(1, Math.round(((mrp - price) * 100) / mrp)));
-      preview.textContent = `${pct}% OFF • Save ₹${mrp - price}`;
+    const badgeLooksNumeric = /^₹?\s*\d+(?:\.\d+)?$/.test(badgeRaw);
+
+    warn.classList.add('hidden');
+    warn.textContent = '';
+
+    if (offerPrice > 0 && regularPrice > 0 && offerPrice < regularPrice) {
+      const savings = regularPrice - offerPrice;
+      const pct = Math.min(99, Math.max(1, Math.round((savings * 100) / regularPrice)));
+      const badgeText = badgeRaw && !badgeLooksNumeric ? badgeRaw : 'Special Offer';
+      preview.textContent = `${pct}% OFF • Save ₹${savings}`;
       preview.classList.remove('hidden');
-    } else if (isChecked) {
-      preview.textContent = document.getElementById('teOfferLabel').value.trim() || 'Special Offer';
+      bar.innerHTML = `<span class="chip chip-offer">${escapeHtml(badgeText)}</span> <s>₹${regularPrice}</s> <strong>₹${offerPrice}</strong> <span>(${pct}% OFF • Save ₹${savings})</span>`;
+      bar.classList.remove('hidden');
+      if (badgeLooksNumeric) {
+        warn.textContent = `Badge Text "${badgeRaw}" ek number hai — save karne par ye automatic "Special Offer" badge ban jayega.`;
+        warn.classList.remove('hidden');
+      }
+      return;
+    }
+
+    bar.classList.add('hidden');
+    if (offerPrice > 0 && regularPrice > 0 && offerPrice >= regularPrice) {
+      preview.classList.add('hidden');
+      warn.textContent = `Offer Price (₹${offerPrice}) ko Normal / MRP Price (₹${regularPrice}) se kam rakhein.`;
+      warn.classList.remove('hidden');
+      return;
+    }
+
+    if (badgeLooksNumeric) {
+      warn.textContent = `Aapne "${badgeRaw}" Badge Text me likha hai — discounted price ko upar "Offer Price (₹)" box me dalein.`;
+      warn.classList.remove('hidden');
+    }
+
+    if (isChecked) {
+      preview.textContent = badgeRaw && !badgeLooksNumeric ? badgeRaw : 'Special Offer';
       preview.classList.remove('hidden');
     } else {
       preview.classList.add('hidden');
@@ -447,7 +480,9 @@
     document.getElementById('teName').value = test ? test.name : '';
     document.getElementById('teCategory').value = test ? test.category : presetPackage ? 'PACKAGES' : (config.categories[0]?.key || 'BLOOD');
     document.getElementById('teHint').value = test ? test.hint : '';
-    document.getElementById('tePrice').value = test ? test.price : 300;
+    const offer = test ? getOfferInfo(test) : { active: false, mrp: 0, label: '', note: '' };
+    const hasDiscount = Boolean(test && offer.mrp > (Number(test.price) || 0));
+    document.getElementById('tePrice').value = test ? (hasDiscount ? offer.mrp : test.price) : 300;
     document.getElementById('teParams').value = test ? test.params : 1;
     document.getElementById('teReport').value = test ? test.report : 'Same Day';
     document.getElementById('teSample').value = test ? test.sample : 'Blood (Serum)';
@@ -456,9 +491,8 @@
     document.getElementById('teIsPackage').checked = test ? Boolean(test.isPackage) : presetPackage;
     document.getElementById('tePopular').checked = test ? Boolean(test.popular) : false;
     document.getElementById('teActive').checked = test ? test.active !== false : true;
-    const offer = test ? getOfferInfo(test) : { active: false, mrp: 0, label: '', note: '' };
-    document.getElementById('teIsOffer').checked = test ? Boolean(test.isSpecialOffer || offer.mrp > 0) : false;
-    document.getElementById('teOriginalPrice').value = offer.mrp > 0 ? offer.mrp : '';
+    document.getElementById('teIsOffer').checked = test ? Boolean(test.isSpecialOffer || hasDiscount) : false;
+    document.getElementById('teOfferPrice').value = hasDiscount ? test.price : '';
     document.getElementById('teOfferLabel').value = test ? String(test.offerLabel || '') : '';
     document.getElementById('teOfferNote').value = test ? String(test.offerNote || '') : '';
     updateOfferPreview();
@@ -1045,10 +1079,15 @@
     document.getElementById('adminTestTypeFilter').addEventListener('change', renderTestsTable);
     document.getElementById('addTestBtn').addEventListener('click', () => openTestEditor(null, false));
 
-    ['tePrice', 'teOriginalPrice', 'teOfferLabel', 'teIsOffer'].forEach((id) => {
+    ['tePrice', 'teOfferPrice', 'teOfferLabel', 'teIsOffer'].forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.addEventListener('input', updateOfferPreview);
+      el.addEventListener('input', () => {
+        if (id === 'teOfferPrice' && (parseInt(el.value, 10) || 0) > 0) {
+          document.getElementById('teIsOffer').checked = true;
+        }
+        updateOfferPreview();
+      });
       el.addEventListener('change', updateOfferPreview);
     });
 
@@ -1058,12 +1097,26 @@
       const name = document.getElementById('teName').value.trim();
       if (!name) return;
 
-      const price = Math.max(1, parseInt(document.getElementById('tePrice').value, 10) || 1);
-      const rawMrp = Math.max(0, parseInt(document.getElementById('teOriginalPrice').value, 10) || 0);
-      const originalPrice = rawMrp > price ? rawMrp : 0;
-      const isSpecialOffer = document.getElementById('teIsOffer').checked || originalPrice > price;
-      const offerLabel = document.getElementById('teOfferLabel').value.trim();
+      const regularPrice = Math.max(1, parseInt(document.getElementById('tePrice').value, 10) || 1);
+      const rawOfferPrice = Math.max(0, parseInt(document.getElementById('teOfferPrice').value, 10) || 0);
+      const offerChecked = document.getElementById('teIsOffer').checked;
+      let offerLabel = document.getElementById('teOfferLabel').value.trim();
       const offerNote = document.getElementById('teOfferNote').value.trim();
+
+      if (rawOfferPrice > 0 && rawOfferPrice >= regularPrice) {
+        updateOfferPreview();
+        showToast(`Offer Price normal price (₹${regularPrice}) se kam hona chahiye`);
+        document.getElementById('teOfferPrice').focus();
+        return;
+      }
+
+      const useDiscount = rawOfferPrice > 0 && rawOfferPrice < regularPrice;
+      const price = useDiscount ? rawOfferPrice : regularPrice;
+      const originalPrice = useDiscount ? regularPrice : 0;
+      const isSpecialOffer = offerChecked || useDiscount;
+      if (useDiscount && /^₹?\s*\d+(?:\.\d+)?$/.test(offerLabel)) {
+        offerLabel = '';
+      }
 
       const payload = {
         id: origId || `${slugify(name)}_${Date.now().toString(36).slice(-4)}`,
