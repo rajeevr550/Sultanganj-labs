@@ -368,7 +368,7 @@
   }
 
   function whatsappUrl(message) {
-    const digits = String(config.centre.whatsappNumber || '919801234567').replace(/\D/g, '');
+    const digits = String(config.centre.whatsappNumber || '916201551500').replace(/\D/g, '');
     return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
   }
 
@@ -480,7 +480,7 @@
     document.getElementById('heroStat3Val').textContent = config.hero.stat3Value || '';
     document.getElementById('heroStat3Lbl').textContent = config.hero.stat3Label || '';
 
-    const telHref = `tel:${String(config.centre.phoneDigits || '+919801234567').replace(/[^\d+]/g, '')}`;
+    const telHref = `tel:${String(config.centre.phoneDigits || '+916201551500').replace(/[^\d+]/g, '')}`;
     const mapsUrl = safeUrl(config.centre.mapsUrl, 'https://www.google.com/maps/search/?api=1&query=Sultanganj,+Bhagalpur,+Bihar+813213');
     const waIntro = whatsappUrl(`Namaste ${brandName}, mujhe blood test ki jankari chahiye.`);
     const waRx = whatsappUrl(`Namaste ${brandName}, main apni doctor ki parchi bhej raha/rahi hoon. Kripya test aur charge bataye.`);

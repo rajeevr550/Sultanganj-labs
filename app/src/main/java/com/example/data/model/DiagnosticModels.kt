@@ -71,9 +71,9 @@ object SultanganjAreas {
         "Day After Tomorrow"
     )
 
-    const val CENTRE_PHONE_DISPLAY = "+91 98012 34567"
-    const val CENTRE_PHONE_URI = "tel:+919801234567"
-    const val CENTRE_WHATSAPP_NUMBER = "919801234567"
+    const val CENTRE_PHONE_DISPLAY = "+916201551500"
+    const val CENTRE_PHONE_URI = "tel:+916201551500"
+    const val CENTRE_WHATSAPP_NUMBER = "916201551500"
     const val CENTRE_NAME = "Sultanganj Diagnostic & Blood Collection Centre"
     const val CENTRE_ADDRESS = "Station Road, Near Referral Hospital Gate, Sultanganj, Bhagalpur, Bihar - 813213"
     const val CENTRE_GEO_URI = "geo:25.2435,86.7365?q=Sultanganj,+Bhagalpur,+Bihar+813213"

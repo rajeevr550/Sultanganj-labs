@@ -47,9 +47,9 @@ window.SULTANGANJ_DEFAULT_CONFIG = {
   },
   centre: {
     name: 'Sultanganj Diagnostic & Blood Collection Centre',
-    phoneDisplay: '+91 98012 34567',
-    phoneDigits: '+919801234567',
-    whatsappNumber: '919801234567',
+    phoneDisplay: '+916201551500',
+    phoneDigits: '+916201551500',
+    whatsappNumber: '916201551500',
     address: 'Station Road, Near Referral Hospital Gate, Sultanganj, Bhagalpur, Bihar - 813213',
     hours: '8:00 AM – 8:00 PM (Home pickup from 8:00 AM)',
     pinCode: '813213 (Sultanganj & nearby wards)',
